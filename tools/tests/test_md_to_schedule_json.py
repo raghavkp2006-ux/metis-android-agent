@@ -161,13 +161,18 @@ class TestMdToScheduleJson(unittest.TestCase):
     def test_free_tuesday_morning(self):
         with redirect_stdout(io.StringIO()):
             result = converter.parse_markdown_schedule(ANONYMIZED_FIXTURE)
-        tue_blocks = [b for b in result["blocks"] if b["weekday"] == 2]
-        # Tuesday has NO morning block, only 1 afternoon block
-        self.assertEqual(len(tue_blocks), 1)
-        self.assertEqual(tue_blocks[0]["start"], "14:00")
-        self.assertEqual(tue_blocks[0]["end"], "17:35")
-        self.assertEqual(tue_blocks[0]["kind"], "CLASS")
-        self.assertTrue(tue_blocks[0]["fixed"])
+        tue_fixed = [b for b in result["blocks"] if b["weekday"] == 2 and b["fixed"]]
+        # Tuesday has NO fixed morning block, only 1 fixed afternoon block
+        self.assertEqual(len(tue_fixed), 1)
+        self.assertEqual(tue_fixed[0]["start"], "14:00")
+        self.assertEqual(tue_fixed[0]["end"], "17:35")
+        self.assertEqual(tue_fixed[0]["kind"], "CLASS")
+        self.assertTrue(tue_fixed[0]["fixed"])
+
+        # Tuesday also has flexible ROUTINE activity blocks (e.g. project, meal, break, transition)
+        tue_flex = [b for b in result["blocks"] if b["weekday"] == 2 and not b["fixed"]]
+        self.assertGreater(len(tue_flex), 0)
+        self.assertTrue(all(b["kind"] == "ROUTINE" for b in tue_flex))
 
         # Tuesday has routine rules inherited from weekday evening + Tuesday morning
         tue_rules = [r for r in result["rules"] if 2 in r["weekdays"]]
@@ -180,10 +185,16 @@ class TestMdToScheduleJson(unittest.TestCase):
     def test_sat_sun_no_blocks_and_rules(self):
         with redirect_stdout(io.StringIO()):
             result = converter.parse_markdown_schedule(ANONYMIZED_FIXTURE)
-        sat_blocks = [b for b in result["blocks"] if b["weekday"] == 6]
-        sun_blocks = [b for b in result["blocks"] if b["weekday"] == 7]
-        self.assertEqual(len(sat_blocks), 0)
-        self.assertEqual(len(sun_blocks), 0)
+        sat_fixed = [b for b in result["blocks"] if b["weekday"] == 6 and b["fixed"]]
+        sun_fixed = [b for b in result["blocks"] if b["weekday"] == 7 and b["fixed"]]
+        self.assertEqual(len(sat_fixed), 0)
+        self.assertEqual(len(sun_fixed), 0)
+
+        # Weekend activity blocks (dsa, project, study, review, meal, break) are preserved as flexible ROUTINE
+        sat_tags = {b["tag"] for b in result["blocks"] if b["weekday"] == 6}
+        sun_tags = {b["tag"] for b in result["blocks"] if b["weekday"] == 7}
+        self.assertTrue({"project", "dsa", "meal", "break", "transition"}.issubset(sat_tags))
+        self.assertTrue({"study", "dsa", "review", "meal", "break"}.issubset(sun_tags))
 
         sat_rules = [r for r in result["rules"] if 6 in r["weekdays"]]
         sat_keys = {r["key"] for r in sat_rules}
@@ -197,18 +208,16 @@ class TestMdToScheduleJson(unittest.TestCase):
         self.assertIn("gym", sun_keys)
         self.assertIn("walk", sun_keys)
 
-    def test_warning_on_unparsed_row(self):
-        buf = io.StringIO()
-        with redirect_stdout(buf):
-            converter.parse_markdown_schedule(ANONYMIZED_FIXTURE)
-        out = buf.getvalue()
-        # Verify lines that are not blocks/rules emit WARN
-        self.assertIn("WARN line", out)
-        self.assertIn("Breakfast", out)
-        self.assertIn("Shower + change", out)
-        self.assertIn("Lunch", out)
-        self.assertIn("Nap / reset", out)
-        self.assertIn("Break", out)
+    def test_ignored_vs_failed_on_fixture(self):
+        result, ignored, failed, conflicts = converter.parse_markdown_schedule_detailed(ANONYMIZED_FIXTURE)
+        self.assertEqual(failed, [])
+        self.assertEqual(conflicts, [])
+        self.assertGreater(len(ignored), 0)
+        # Straight to library (17:35-17:45) must be a transition block, not a library rule
+        transitions = [b for b in result["blocks"] if b.get("tag") == "transition" and b["start"] == "17:35"]
+        self.assertGreater(len(transitions), 0)
+        lib_1735 = [r for r in result["rules"] if r["key"] == "library" and r["start"] == "17:35"]
+        self.assertEqual(lib_1735, [])
 
     def test_non_zero_exit_on_empty_output(self):
         empty_md = "# Empty\n\nNo tables here.\n"
@@ -231,7 +240,8 @@ class TestMdToScheduleJson(unittest.TestCase):
         blocks = result["blocks"]
         rules = result["rules"]
 
-        self.assertEqual(len(blocks), 9)
+        self.assertGreater(len(blocks), 9)
+        self.assertEqual(len([b for b in blocks if b["fixed"]]), 9)
         self.assertGreaterEqual(len(rules), 10)
 
         # Validate blocks
@@ -272,37 +282,42 @@ class TestMdToScheduleJson(unittest.TestCase):
             for wd in r["weekdays"]:
                 self.assertIn(wd, range(1, 8))
 
-    def test_numbered_prose_rules(self):
+    def test_numbered_prose_rules_and_walk_firm(self):
         md = """## 🔍 Your timetable at a glance
 
 | Day | Morning | Afternoon (2:00 – 5:35 PM) |
 |---|---|---|
 | **Mon** | 8:00 – 9:45 · CS101A (theory) | CS201L |
 
+## 📅 Weekday template (Mon, Wed, Thu, Fri)
+
+| Time | Block | What to do |
+|---|---|---|
+| **7:00 – 7:50 PM** | 🍽️ Dinner + walk | Evening stroll |
+
 ## 🛡️ Rules that make or break this
 
 1. **Phone in your bag, on silent, from 5:45 PM until the 9:20 break.** Library focus window.
-2. **gym: 10:00 - 11:10 AM (weekdays: Mon, Wed, Fri, hardness: FIRM, note: Morning lift)**
-3. **Never skip lunch or dinner to gain time.**
+2. **Your 7 PM walk is non-negotiable.**
+3. **gym: 10:00 - 11:10 AM (weekdays: Mon, Wed, Fri, hardness: FIRM, note: Morning lift)**
+4. **Never skip lunch or dinner to gain time.**
 """
-        buf = io.StringIO()
-        with redirect_stdout(buf):
-            result, unparsed = converter.parse_markdown_schedule_with_warnings(md)
+        result, ignored, failed, conflicts = converter.parse_markdown_schedule_detailed(md)
+        self.assertEqual(failed, [])
+        self.assertEqual(conflicts, [])
         rules = result["rules"]
+        # Rule 1 (phone-silence advice) must NOT create a duplicate/overlapping library rule;
+        # Rule 2 upgrades walk to FIRM; Rule 3 parses structured gym rule; Rule 4 is IGNORED.
         self.assertEqual(len(rules), 2)
-        self.assertEqual(rules[0]["key"], "library")
-        self.assertEqual(rules[0]["start"], "17:45")
-        self.assertEqual(rules[0]["end"], "21:20")
-        self.assertEqual(rules[0]["hardness"], "FIRM")
-        self.assertEqual(rules[1]["key"], "gym")
-        self.assertEqual(rules[1]["start"], "10:00")
-        self.assertEqual(rules[1]["end"], "11:10")
-        self.assertEqual(rules[1]["weekdays"], [1, 3, 5])
-        # Rule 3 has no clock window so it must be reported as unparsed
-        self.assertEqual(len(unparsed), 1)
-        self.assertIn("Never skip lunch", unparsed[0][1])
+        walk_rule = next(r for r in rules if r["key"] == "walk")
+        self.assertEqual(walk_rule["hardness"], "FIRM")
+        gym_rule = next(r for r in rules if r["key"] == "gym")
+        self.assertEqual(gym_rule["start"], "10:00")
+        self.assertEqual(gym_rule["end"], "11:10")
+        self.assertEqual(gym_rule["weekdays"], [1, 3, 5])
+        self.assertTrue(any("Never skip lunch" in txt for _, txt in ignored))
 
-    def test_non_zero_exit_on_unparsed_row(self):
+    def test_non_zero_exit_on_failed_row(self):
         md = """## 🔍 Your timetable at a glance
 
 | Day | Morning | Afternoon (2:00 – 5:35 PM) |
@@ -314,7 +329,7 @@ class TestMdToScheduleJson(unittest.TestCase):
 | Time | Block | What to do |
 |---|---|---|
 | **10:00 – 11:10** | 🏋️ **GYM** | Lift |
-| **11:10 – 11:40** | 🚿 Shower + change | Quick shower |
+| **bad-time** | ❓ Unknown activity | Mystery |
 """
         with tempfile.TemporaryDirectory() as tmpdir:
             in_path = os.path.join(tmpdir, "plan.md")
@@ -332,9 +347,46 @@ class TestMdToScheduleJson(unittest.TestCase):
                 self.assertNotEqual(cm.exception.code, 0)
             finally:
                 sys.argv = old_argv
-            self.assertIn("WARN line", stdout_buf.getvalue())
-            self.assertIn("Shower + change", stdout_buf.getvalue())
-            self.assertIn("unparsed", stderr_buf.getvalue())
+            self.assertIn("FAILED line", stdout_buf.getvalue())
+            self.assertIn("Unknown activity", stdout_buf.getvalue())
+            self.assertIn("FAILED line(s)", stderr_buf.getvalue())
+
+    def test_overlap_conflict_detected(self):
+        md = """## 🔍 Your timetable at a glance
+
+| Day | Morning | Afternoon (2:00 – 5:35 PM) |
+|---|---|---|
+| **Mon** | 8:00 – 9:45 · CS101A (theory) | CS201L |
+
+## 📅 Weekday template (Mon, Wed, Thu, Fri)
+
+| Time | Block | What to do |
+|---|---|---|
+| **9:00 – 10:10** | 🏋️ **GYM** | Overlaps Monday 8:00-9:45 class |
+"""
+        result, _, failed, conflicts = converter.parse_markdown_schedule_detailed(md)
+        self.assertEqual(failed, [])
+        self.assertGreater(len(conflicts), 0)
+        self.assertTrue(any("Monday" in c and "overlaps" in c for c in conflicts))
+
+        with tempfile.TemporaryDirectory() as tmpdir:
+            in_path = os.path.join(tmpdir, "plan.md")
+            out_path = os.path.join(tmpdir, "out.json")
+            with open(in_path, "w", encoding="utf-8") as f:
+                f.write(md)
+            old_argv = sys.argv
+            sys.argv = ["md_to_schedule_json.py", in_path, "-o", out_path]
+            stdout_buf = io.StringIO()
+            stderr_buf = io.StringIO()
+            try:
+                with self.assertRaises(SystemExit) as cm:
+                    with redirect_stdout(stdout_buf), redirect_stderr(stderr_buf):
+                        converter.main()
+                self.assertNotEqual(cm.exception.code, 0)
+            finally:
+                sys.argv = old_argv
+            self.assertIn("CONFLICT on Monday", stdout_buf.getvalue())
+            self.assertIn("overlap conflict", stderr_buf.getvalue())
 
 if __name__ == "__main__":
     unittest.main()
