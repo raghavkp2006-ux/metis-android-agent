@@ -272,5 +272,69 @@ class TestMdToScheduleJson(unittest.TestCase):
             for wd in r["weekdays"]:
                 self.assertIn(wd, range(1, 8))
 
+    def test_numbered_prose_rules(self):
+        md = """## 🔍 Your timetable at a glance
+
+| Day | Morning | Afternoon (2:00 – 5:35 PM) |
+|---|---|---|
+| **Mon** | 8:00 – 9:45 · CS101A (theory) | CS201L |
+
+## 🛡️ Rules that make or break this
+
+1. **Phone in your bag, on silent, from 5:45 PM until the 9:20 break.** Library focus window.
+2. **gym: 10:00 - 11:10 AM (weekdays: Mon, Wed, Fri, hardness: FIRM, note: Morning lift)**
+3. **Never skip lunch or dinner to gain time.**
+"""
+        buf = io.StringIO()
+        with redirect_stdout(buf):
+            result, unparsed = converter.parse_markdown_schedule_with_warnings(md)
+        rules = result["rules"]
+        self.assertEqual(len(rules), 2)
+        self.assertEqual(rules[0]["key"], "library")
+        self.assertEqual(rules[0]["start"], "17:45")
+        self.assertEqual(rules[0]["end"], "21:20")
+        self.assertEqual(rules[0]["hardness"], "FIRM")
+        self.assertEqual(rules[1]["key"], "gym")
+        self.assertEqual(rules[1]["start"], "10:00")
+        self.assertEqual(rules[1]["end"], "11:10")
+        self.assertEqual(rules[1]["weekdays"], [1, 3, 5])
+        # Rule 3 has no clock window so it must be reported as unparsed
+        self.assertEqual(len(unparsed), 1)
+        self.assertIn("Never skip lunch", unparsed[0][1])
+
+    def test_non_zero_exit_on_unparsed_row(self):
+        md = """## 🔍 Your timetable at a glance
+
+| Day | Morning | Afternoon (2:00 – 5:35 PM) |
+|---|---|---|
+| **Mon** | 8:00 – 9:45 · CS101A (theory) | CS201L |
+
+## 📅 Weekday template (Mon, Wed, Thu, Fri)
+
+| Time | Block | What to do |
+|---|---|---|
+| **10:00 – 11:10** | 🏋️ **GYM** | Lift |
+| **11:10 – 11:40** | 🚿 Shower + change | Quick shower |
+"""
+        with tempfile.TemporaryDirectory() as tmpdir:
+            in_path = os.path.join(tmpdir, "plan.md")
+            out_path = os.path.join(tmpdir, "out.json")
+            with open(in_path, "w", encoding="utf-8") as f:
+                f.write(md)
+            old_argv = sys.argv
+            sys.argv = ["md_to_schedule_json.py", in_path, "-o", out_path]
+            stdout_buf = io.StringIO()
+            stderr_buf = io.StringIO()
+            try:
+                with self.assertRaises(SystemExit) as cm:
+                    with redirect_stdout(stdout_buf), redirect_stderr(stderr_buf):
+                        converter.main()
+                self.assertNotEqual(cm.exception.code, 0)
+            finally:
+                sys.argv = old_argv
+            self.assertIn("WARN line", stdout_buf.getvalue())
+            self.assertIn("Shower + change", stdout_buf.getvalue())
+            self.assertIn("unparsed", stderr_buf.getvalue())
+
 if __name__ == "__main__":
     unittest.main()

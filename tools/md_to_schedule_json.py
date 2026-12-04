@@ -148,12 +148,22 @@ def parse_time_range(range_str: str, prev_end_min: int | None = None) -> tuple[s
 def parse_markdown_schedule(md_content: str):
     """
     Parses Markdown schedules into timetable blocks and routine rules.
-    Detects glance matrix and day templates; unparsed data rows print a warning.
+    Raises SystemExit(1) if 0 blocks or 0 rules are produced.
+    """
+    result, _ = parse_markdown_schedule_with_warnings(md_content)
+    return result
+
+
+def parse_markdown_schedule_with_warnings(md_content: str) -> tuple[dict, list[tuple[int, str]]]:
+    """
+    Parses Markdown schedules into timetable blocks, routine rules, and a list of
+    (line_number, raw_line) for any unparsed schedule row or rule.
     """
     blocks = []
     rules = []
     weekday_evening_rules = []
-    
+    unparsed: list[tuple[int, str]] = []
+
     lines = md_content.splitlines()
     section = None  # "glance", "weekday_template", "tuesday", "saturday", "sunday", "rules", "other"
     prev_end_min = None
@@ -185,13 +195,21 @@ def parse_markdown_schedule(md_content: str):
                 section = "other"
             continue
 
+        # Numbered or bulleted prose rules under Rules section
+        if section == "rules" and not raw_stripped.startswith("|"):
+            if re.match(r"^(?:\d+[.)]|[-*])\s+", raw_stripped):
+                parsed = parse_prose_rule_line(raw_stripped, rules)
+                if not parsed:
+                    print(f"WARN line {line_idx}: {raw_stripped}")
+                    unparsed.append((line_idx, raw_stripped))
+                continue
+
         # Table rows
         if raw_stripped.startswith("|"):
             if re.match(r"^\|(?:\s*:?-+:?\s*\|)+$", raw_stripped):
                 # Markdown separator row (|---|---|)
                 continue
 
-            normalized_line = normalize_text(raw_stripped)
             cells = [normalize_text(c) for c in raw_stripped.strip("|").split("|")]
 
             # Table Header rows
@@ -214,6 +232,7 @@ def parse_markdown_schedule(md_content: str):
                 parsed = parse_glance_row(cells, matrix_afternoon_range, blocks)
                 if not parsed:
                     print(f"WARN line {line_idx}: {raw_stripped}")
+                    unparsed.append((line_idx, raw_stripped))
                 continue
 
             elif section in ("weekday_template", "tuesday", "saturday", "sunday"):
@@ -223,17 +242,20 @@ def parse_markdown_schedule(md_content: str):
                 )
                 if not parsed:
                     print(f"WARN line {line_idx}: {raw_stripped}")
+                    unparsed.append((line_idx, raw_stripped))
                 continue
 
             elif section == "rules":
                 parsed = parse_simple_rule_table_row(cells, rules)
                 if not parsed:
                     print(f"WARN line {line_idx}: {raw_stripped}")
+                    unparsed.append((line_idx, raw_stripped))
                 continue
 
             else:
                 # Any other table in the document
                 print(f"WARN line {line_idx}: {raw_stripped}")
+                unparsed.append((line_idx, raw_stripped))
                 continue
 
     # Exit non-zero if 0 blocks or 0 rules produced
@@ -245,7 +267,7 @@ def parse_markdown_schedule(md_content: str):
         "version": 1,
         "blocks": blocks,
         "rules": rules
-    }
+    }, unparsed
 
 def parse_glance_row(cells: list[str], afternoon_range: tuple, blocks: list) -> bool:
     if len(cells) < 2:
@@ -427,6 +449,117 @@ def parse_simple_rule_table_row(cells: list[str], rules: list) -> bool:
     except Exception:
         return False
 
+
+def _pad_hour_token(tok: str) -> str:
+    """Convert '7 PM' -> '7:00 PM' while leaving '7:30 PM' untouched."""
+    m = re.match(r"^(\d{1,2})(\s*[ap]m)?$", tok.strip(), re.IGNORECASE)
+    if m:
+        return f"{m.group(1)}:00{m.group(2) or ''}"
+    return tok.strip()
+
+
+def parse_prose_rule_line(raw_line: str, rules: list) -> bool:
+    """
+    Parse a numbered or bulleted prose rule under a Rules section.
+    Returns True if a valid RoutineRule with a time window was extracted, else False.
+    """
+    norm = normalize_text(raw_line)
+    body = re.sub(r"^(?:\d+[.)]|[-*])\s+", "", norm).strip()
+    if not body:
+        return False
+
+    # 1. Structured key: HH:MM - HH:MM (meta)
+    struct_m = re.match(
+        r"^([a-zA-Z0-9_-]+)\s*:\s*(\d{1,2}(?::\d{2})?(?:\s*[ap]m)?)\s*-\s*(\d{1,2}(?::\d{2})?(?:\s*[ap]m)?)(?:\s*\((.*?)\))?$",
+        body,
+        re.IGNORECASE,
+    )
+    if struct_m:
+        key = struct_m.group(1).strip().lower()
+        t1 = _pad_hour_token(struct_m.group(2))
+        t2 = _pad_hour_token(struct_m.group(3))
+        try:
+            s_str, e_str, _, _ = parse_time_range(f"{t1} - {t2}")
+        except Exception:
+            return False
+        meta_str = struct_m.group(4) or ""
+        weekdays = [1, 2, 3, 4, 5]
+        hardness = "SOFT"
+        note = None
+        for part in re.split(r",\s*(?=[a-zA-Z0-9_-]+\s*:)", meta_str):
+            if ":" in part:
+                k, v = [x.strip() for x in part.split(":", 1)]
+                kl = k.lower()
+                if "weekday" in kl:
+                    days = [WEEKDAY_PARSE_MAP[t] for t in re.split(r"[,;\s]+", v.lower()) if t in WEEKDAY_PARSE_MAP]
+                    if days:
+                        weekdays = sorted(set(days))
+                elif "hard" in kl and v.upper() in ("SOFT", "FIRM"):
+                    hardness = v.upper()
+                elif "note" in kl:
+                    note = v
+        rules.append({
+            "id": str(uuid.uuid4()),
+            "key": key,
+            "start": s_str,
+            "end": e_str,
+            "weekdays": weekdays,
+            "hardness": hardness,
+            "note": note,
+        })
+        return True
+
+    # 2. Natural prose rule with explicit time range (e.g. "from 5:45 PM until the 9:20 break" or "5:35 - 11:20 PM")
+    lower = body.lower()
+    range_m = re.search(
+        r"(\d{1,2}(?::\d{2})?(?:\s*[ap]m)?)\s*(?:-|until(?:\s+the)?)\s*(\d{1,2}(?::\d{2})?(?:\s*[ap]m)?)",
+        body,
+        re.IGNORECASE,
+    )
+    if not range_m:
+        return False
+
+    t1 = _pad_hour_token(range_m.group(1))
+    t2 = _pad_hour_token(range_m.group(2))
+    # If start has PM and end has no AM/PM, inherit PM onto end
+    if re.search(r"\bpm\b", t1, re.I) and not re.search(r"\b[ap]m\b", t2, re.I):
+        t2 = f"{t2} PM"
+    try:
+        s_str, e_str, _, _ = parse_time_range(f"{t1} - {t2}")
+    except Exception:
+        return False
+
+    if "gym" in lower or "workout" in lower:
+        key = "gym"
+    elif "library" in lower or "deep work" in lower or "phone in your bag" in lower:
+        key = "library"
+    elif "walk" in lower or "dinner" in lower:
+        key = "walk"
+    elif "sleep" in lower or "wind-down" in lower or "wake-up" in lower:
+        key = "sleep"
+    else:
+        return False
+
+    found_days = sorted({v for k, v in WEEKDAY_PARSE_MAP.items() if re.search(rf"\b{k}\b", lower)})
+    if "weekend" in lower or "sat/sun" in lower:
+        weekdays = sorted(set(found_days) | {6, 7})
+    elif found_days:
+        weekdays = found_days
+    else:
+        weekdays = [1, 2, 3, 4, 5]
+
+    hardness = "FIRM" if ("firm" in lower or "non-negotiable" in lower or key in ("gym", "library", "sleep")) else "SOFT"
+    rules.append({
+        "id": str(uuid.uuid4()),
+        "key": key,
+        "start": s_str,
+        "end": e_str,
+        "weekdays": weekdays,
+        "hardness": hardness,
+        "note": body,
+    })
+    return True
+
 def print_summary(result: dict):
     print("\n" + "=" * 55)
     print("           METIS TIMETABLE SUMMARY")
@@ -482,7 +615,7 @@ def main():
         sys.stderr.write(f"Error reading {input_path}: {e}\n")
         sys.exit(1)
 
-    result = parse_markdown_schedule(content)
+    result, unparsed = parse_markdown_schedule_with_warnings(content)
 
     print_summary(result)
 
@@ -499,6 +632,10 @@ def main():
             sys.exit(1)
     else:
         sys.stdout.write(json_str + "\n")
+
+    if unparsed:
+        sys.stderr.write(f"Error: {len(unparsed)} unparsed schedule/rule line(s) encountered.\n")
+        sys.exit(2)
 
 if __name__ == "__main__":
     main()
