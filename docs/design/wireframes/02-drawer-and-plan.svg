@@ -1,0 +1,148 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 760" width="820" height="760">
+  <defs>
+    <style>
+      .bg { fill: #160D13; }
+      .s1 { fill: #20131C; }
+      .s2 { fill: #2A1A25; }
+      .s3 { fill: #362330; }
+      .lime { fill: #A5B717; }
+      .limeSoft { fill: #363E16; }
+      .border { stroke: #947D8B; stroke-width: 1.5; fill: none; }
+      .hairline { stroke: #4E3746; stroke-width: 1; fill: none; }
+      .tp { fill: #F5EEF2; font-family: sans-serif; }
+      .ts { fill: #C9B8C3; font-family: sans-serif; }
+      .td { fill: #160D13; font-family: sans-serif; font-weight: 600; }
+      .tl { fill: #A5B717; font-family: sans-serif; font-weight: 600; }
+    </style>
+  </defs>
+
+  <rect width="820" height="760" fill="#0F080D"/>
+  <text x="200" y="26" text-anchor="middle" class="ts" font-size="13" font-weight="600">WIREFRAME C · LEFT NAVIGATION DRAWER</text>
+  <text x="620" y="26" text-anchor="middle" class="ts" font-size="13" font-weight="600">WIREFRAME D · PLAN &amp; TASKS TABS</text>
+
+  <!-- PHONE C: Drawer open over scrim -->
+  <g transform="translate(20,40)">
+    <rect width="360" height="700" rx="28" class="bg"/>
+    <!-- Dimmed underlying screen -->
+    <rect width="360" height="700" rx="28" fill="#0D060A" opacity="0.72"/>
+    <!-- Drawer Sheet (300dp wide) -->
+    <rect x="0" y="0" width="300" height="700" rx="24" class="s1"/>
+    <line x1="300" y1="0" x2="300" y2="700" stroke="#4E3746" stroke-width="1"/>
+
+    <!-- Brand Header -->
+    <circle cx="38" cy="48" r="18" class="s2"/>
+    <path d="M28,46 A10,10 0 0,1 48,46 Z" class="lime"/>
+    <path d="M28,49 L28,58 L33,53 L38,58 L43,53 L48,58 L48,49 Z" class="lime"/>
+    <text x="68" y="47" class="tp" font-size="17" font-weight="700">METIS</text>
+    <text x="68" y="63" class="ts" font-size="11">On-device · Private</text>
+
+    <!-- Current temporary session pill -->
+    <rect x="16" y="88" width="268" height="48" rx="16" class="s2"/>
+    <rect x="16" y="88" width="268" height="48" rx="16" class="hairline"/>
+    <text x="32" y="110" class="tp" font-size="13" font-weight="600">Current temporary chat</text>
+    <text x="32" y="126" class="ts" font-size="11">In-memory only · 2 turns</text>
+
+    <!-- Pinned / Active Tasks -->
+    <text x="20" y="164" class="ts" font-size="11" font-weight="600">PINNED &amp; DUE TASKS</text>
+    <rect x="16" y="176" width="268" height="48" rx="14" class="s2"/>
+    <circle cx="34" cy="200" r="6" class="lime"/>
+    <text x="50" y="198" class="tp" font-size="13">Submit DSP lab report</text>
+    <text x="50" y="214" class="ts" font-size="11">Due today · High</text>
+
+    <rect x="16" y="232" width="268" height="48" rx="14" class="s2"/>
+    <circle cx="34" cy="256" r="6" class="border"/>
+    <text x="50" y="254" class="tp" font-size="13">Review RF notes</text>
+    <text x="50" y="270" class="ts" font-size="11">Open · Tasks</text>
+
+    <!-- Saved Context Workspaces -->
+    <text x="20" y="310" class="ts" font-size="11" font-weight="600">KNOWLEDGE &amp; CONTEXT</text>
+    <rect x="16" y="322" width="268" height="48" rx="14" class="s2"/>
+    <text x="32" y="351" class="tp" font-size="14">Memory</text>
+    <text x="268" y="351" text-anchor="end" class="ts" font-size="12">Search</text>
+
+    <rect x="16" y="378" width="268" height="48" rx="14" class="s2"/>
+    <text x="32" y="407" class="tp" font-size="14">People</text>
+    <text x="268" y="407" text-anchor="end" class="ts" font-size="12">Contacts</text>
+
+    <rect x="16" y="434" width="268" height="48" rx="14" class="s2"/>
+    <text x="32" y="463" class="tp" font-size="14">Projects &amp; Goals</text>
+
+    <rect x="16" y="490" width="268" height="48" rx="14" class="s2"/>
+    <text x="32" y="519" class="tp" font-size="14">Privacy &amp; Access</text>
+
+    <!-- Bottom Drawer Footer: Settings gear bottom-left, New chat bottom-right -->
+    <line x1="16" y1="620" x2="284" y2="620" stroke="#4E3746" stroke-width="1"/>
+    <circle cx="40" cy="656" r="24" class="s2"/>
+    <circle cx="40" cy="656" r="8" class="border"/>
+    <text x="74" y="661" class="ts" font-size="13">Settings</text>
+
+    <rect x="164" y="632" width="120" height="48" rx="24" class="lime"/>
+    <text x="224" y="661" text-anchor="middle" class="td" font-size="13">+ New chat</text>
+  </g>
+
+  <!-- PHONE D: Plan Tab (top half) + Tasks Tab (bottom half schematic) -->
+  <g transform="translate(440,40)">
+    <rect width="360" height="700" rx="28" class="bg"/>
+    <rect width="360" height="700" rx="28" class="hairline"/>
+
+    <!-- Top bar -->
+    <circle cx="36" cy="40" r="20" class="s2"/>
+    <line x1="27" y1="35" x2="45" y2="35" stroke="#F5EEF2" stroke-width="2" stroke-linecap="round"/>
+    <line x1="27" y1="40" x2="45" y2="40" stroke="#F5EEF2" stroke-width="2" stroke-linecap="round"/>
+    <line x1="27" y1="45" x2="39" y2="45" stroke="#F5EEF2" stroke-width="2" stroke-linecap="round"/>
+    <text x="72" y="45" class="tp" font-size="16" font-weight="600">Plan</text>
+    <circle cx="324" cy="40" r="20" class="s2"/>
+    <text x="324" y="45" text-anchor="middle" class="tl" font-size="18">+</text>
+
+    <!-- Sub-view segment pills -->
+    <rect x="16" y="74" width="102" height="36" rx="18" class="limeSoft"/>
+    <text x="67" y="97" text-anchor="middle" class="tl" font-size="12">Calendar</text>
+    <rect x="126" y="74" width="102" height="36" rx="18" class="s2"/>
+    <text x="177" y="97" text-anchor="middle" class="ts" font-size="12">Timetable</text>
+    <rect x="236" y="74" width="108" height="36" rx="18" class="s2"/>
+    <text x="290" y="97" text-anchor="middle" class="ts" font-size="12">Planner</text>
+
+    <!-- Calendar Card -->
+    <rect x="16" y="124" width="328" height="170" rx="20" class="s2"/>
+    <rect x="16" y="124" width="328" height="170" rx="20" class="hairline"/>
+    <text x="32" y="150" class="tp" font-size="14" font-weight="600">December 2026</text>
+    <text x="328" y="150" text-anchor="end" class="tl" font-size="12">&lt;   &gt;</text>
+    <text x="32" y="176" class="ts" font-size="11">M   T   W   T   F   S   S</text>
+    <circle cx="152" cy="212" r="14" class="lime"/>
+    <text x="152" y="216" text-anchor="middle" class="td" font-size="12">16</text>
+    <text x="32" y="274" class="ts" font-size="12">Saved local calendar · Tap day to inspect</text>
+
+    <!-- Schedule / Timetable Blocks -->
+    <text x="20" y="320" class="ts" font-size="12" font-weight="600">TODAY'S SCHEDULE &amp; TIMETABLE</text>
+    <rect x="16" y="334" width="328" height="68" rx="16" class="s2"/>
+    <rect x="20" y="346" width="4" height="44" rx="2" class="lime"/>
+    <text x="34" y="356" class="tl" font-size="11">09:00 - 10:30 · TIMETABLE FIXED</text>
+    <text x="34" y="376" class="tp" font-size="14">RF &amp; Microwave Lab</text>
+    <text x="34" y="392" class="ts" font-size="11">Blocks planner free windows</text>
+
+    <rect x="16" y="412" width="328" height="68" rx="16" class="s2"/>
+    <text x="30" y="434" class="ts" font-size="11">16:00 - 17:00 · ACCEPTED BLOCK</text>
+    <text x="30" y="454" class="tp" font-size="14">Deep work: DSP assignment</text>
+    <text x="30" y="470" class="tl" font-size="11">Review reminder -&gt;</text>
+
+    <!-- Compact persistent composer -->
+    <rect x="16" y="556" width="328" height="54" rx="27" class="s2"/>
+    <rect x="16" y="556" width="328" height="54" rx="27" class="border"/>
+    <circle cx="43" cy="583" r="18" class="s3"/>
+    <text x="43" y="588" text-anchor="middle" class="tp" font-size="18">+</text>
+    <text x="74" y="588" class="ts" font-size="14">Ask about your plan...</text>
+    <circle cx="272" cy="583" r="18" class="s3"/>
+    <text x="272" y="587" text-anchor="middle" class="ts" font-size="11">MIC</text>
+    <circle cx="316" cy="583" r="20" class="lime"/>
+    <text x="316" y="587" text-anchor="middle" class="td" font-size="11">GO</text>
+
+    <!-- Bottom Tab Bar (Plan selected pill) -->
+    <rect x="0" y="624" width="360" height="76" class="s1"/>
+    <line x1="0" y1="624" x2="360" y2="624" stroke="#4E3746" stroke-width="1"/>
+    <text x="52" y="662" text-anchor="middle" class="ts" font-size="12">Chat</text>
+    <rect x="99" y="636" width="76" height="42" rx="21" class="limeSoft"/>
+    <text x="137" y="662" text-anchor="middle" class="tl" font-size="12">Plan</text>
+    <text x="223" y="662" text-anchor="middle" class="ts" font-size="12">Tasks</text>
+    <text x="308" y="662" text-anchor="middle" class="ts" font-size="12">History</text>
+  </g>
+</svg>

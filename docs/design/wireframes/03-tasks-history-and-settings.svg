@@ -1,0 +1,143 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 760" width="820" height="760">
+  <defs>
+    <style>
+      .bg { fill: #160D13; }
+      .s1 { fill: #20131C; }
+      .s2 { fill: #2A1A25; }
+      .s3 { fill: #362330; }
+      .lime { fill: #A5B717; }
+      .limeSoft { fill: #363E16; }
+      .errSoft { fill: #5C1B19; }
+      .border { stroke: #947D8B; stroke-width: 1.5; fill: none; }
+      .hairline { stroke: #4E3746; stroke-width: 1; fill: none; }
+      .tp { fill: #F5EEF2; font-family: sans-serif; }
+      .ts { fill: #C9B8C3; font-family: sans-serif; }
+      .td { fill: #160D13; font-family: sans-serif; font-weight: 600; }
+      .tl { fill: #A5B717; font-family: sans-serif; font-weight: 600; }
+      .tr { fill: #F28B82; font-family: sans-serif; font-weight: 600; }
+    </style>
+  </defs>
+
+  <rect width="820" height="760" fill="#0F080D"/>
+  <text x="200" y="26" text-anchor="middle" class="ts" font-size="13" font-weight="600">WIREFRAME E · TASKS &amp; HISTORY TABS</text>
+  <text x="620" y="26" text-anchor="middle" class="ts" font-size="13" font-weight="600">WIREFRAME F · SETTINGS SCREEN</text>
+
+  <!-- PHONE E: Tasks / History combined view -->
+  <g transform="translate(20,40)">
+    <rect width="360" height="700" rx="28" class="bg"/>
+    <rect width="360" height="700" rx="28" class="hairline"/>
+
+    <!-- Top bar -->
+    <circle cx="36" cy="40" r="20" class="s2"/>
+    <text x="36" y="45" text-anchor="middle" class="tp" font-size="15">=</text>
+    <text x="72" y="45" class="tp" font-size="16" font-weight="600">Tasks &amp; History</text>
+
+    <!-- Tasks section -->
+    <rect x="16" y="74" width="76" height="34" rx="17" class="limeSoft"/>
+    <text x="54" y="95" text-anchor="middle" class="tl" font-size="11">Today</text>
+    <rect x="98" y="74" width="66" height="34" rx="17" class="s2"/>
+    <text x="131" y="95" text-anchor="middle" class="ts" font-size="11">All</text>
+    <rect x="170" y="74" width="74" height="34" rx="17" class="s2"/>
+    <text x="207" y="95" text-anchor="middle" class="ts" font-size="11">Habits</text>
+    <rect x="250" y="74" width="94" height="34" rx="17" class="s2"/>
+    <text x="297" y="95" text-anchor="middle" class="ts" font-size="11">Projects</text>
+
+    <rect x="16" y="122" width="328" height="72" rx="16" class="s2"/>
+    <rect x="28" y="144" width="22" height="22" rx="6" class="border"/>
+    <text x="62" y="152" class="tp" font-size="14">Submit DSP lab report</text>
+    <text x="62" y="172" class="ts" font-size="11">Due today 18:00 · High · RF Project</text>
+
+    <!-- History & Productivity section -->
+    <line x1="16" y1="214" x2="344" y2="214" stroke="#4E3746" stroke-width="1"/>
+    <text x="20" y="240" class="ts" font-size="11" font-weight="600">HISTORY TAB · ACTIONS (UNDO) &amp; PRODUCTIVITY</text>
+
+    <rect x="16" y="254" width="158" height="34" rx="17" class="limeSoft"/>
+    <text x="95" y="275" text-anchor="middle" class="tl" font-size="11">Actions &amp; Undo</text>
+    <rect x="184" y="254" width="160" height="34" rx="17" class="s2"/>
+    <text x="264" y="275" text-anchor="middle" class="ts" font-size="11">Productivity (53w)</text>
+
+    <rect x="16" y="300" width="328" height="84" rx="16" class="s2"/>
+    <text x="30" y="324" class="tp" font-size="13" font-weight="600">Completed task: Lab 2</text>
+    <text x="30" y="344" class="ts" font-size="11">Verified local outcome · 14:20 IST</text>
+    <rect x="234" y="344" width="96" height="32" rx="16" class="s3"/>
+    <rect x="234" y="344" width="96" height="32" rx="16" class="border"/>
+    <text x="282" y="364" text-anchor="middle" class="tp" font-size="12">Undo</text>
+
+    <!-- Productivity Heatmap Preview -->
+    <rect x="16" y="396" width="328" height="140" rx="16" class="s2"/>
+    <text x="30" y="420" class="tp" font-size="13" font-weight="600">Daily Productivity Heatmap &amp; Trends</text>
+    <text x="30" y="438" class="ts" font-size="11">53-week check-ins · streaks · 30/60/90d trends</text>
+    <rect x="30" y="454" width="16" height="16" rx="3" class="s3"/>
+    <rect x="52" y="454" width="16" height="16" rx="3" class="limeSoft"/>
+    <rect x="74" y="454" width="16" height="16" rx="3" fill="#6E7B11"/>
+    <rect x="96" y="454" width="16" height="16" rx="3" class="lime"/>
+    <text x="30" y="514" class="ts" font-size="11">Expanded daily productivity metrics (Phase 5/6+)</text>
+
+    <!-- Composer + Tab Bar -->
+    <rect x="16" y="556" width="328" height="54" rx="27" class="s2"/>
+    <rect x="16" y="556" width="328" height="54" rx="27" class="border"/>
+    <text x="74" y="588" class="ts" font-size="14">Ask METIS...</text>
+    <circle cx="316" cy="583" r="20" class="lime"/>
+    <text x="316" y="587" text-anchor="middle" class="td" font-size="11">GO</text>
+
+    <rect x="0" y="624" width="360" height="76" class="s1"/>
+    <line x1="0" y1="624" x2="360" y2="624" stroke="#4E3746" stroke-width="1"/>
+    <text x="52" y="662" text-anchor="middle" class="ts" font-size="12">Chat</text>
+    <text x="137" y="662" text-anchor="middle" class="ts" font-size="12">Plan</text>
+    <rect x="185" y="636" width="76" height="42" rx="21" class="limeSoft"/>
+    <text x="223" y="662" text-anchor="middle" class="tl" font-size="12">Tasks</text>
+    <text x="308" y="662" text-anchor="middle" class="ts" font-size="12">History</text>
+  </g>
+
+  <!-- PHONE F: Settings -->
+  <g transform="translate(440,40)">
+    <rect width="360" height="700" rx="28" class="bg"/>
+    <rect width="360" height="700" rx="28" class="hairline"/>
+
+    <!-- Top bar (back arrow left) -->
+    <circle cx="36" cy="40" r="20" class="s2"/>
+    <text x="36" y="45" text-anchor="middle" class="tp" font-size="15">&lt;-</text>
+    <text x="72" y="45" class="tp" font-size="16" font-weight="600">Settings</text>
+
+    <!-- Profile Card -->
+    <rect x="16" y="76" width="328" height="86" rx="20" class="s2"/>
+    <rect x="16" y="76" width="328" height="86" rx="20" class="hairline"/>
+    <circle cx="54" cy="119" r="24" class="s3"/>
+    <path d="M44,117 A10,10 0 0,1 64,117 Z" class="lime"/>
+    <path d="M44,120 L44,129 L49,124 L54,129 L59,124 L64,129 L64,120 Z" class="lime"/>
+    <text x="92" y="114" class="tp" font-size="15" font-weight="600">Local Profile</text>
+    <text x="92" y="134" class="ts" font-size="12">Asia/Kolkata · en-IN · On-device</text>
+
+    <!-- Grouped Rows 1: Assistant & Schedule -->
+    <text x="24" y="190" class="ts" font-size="11" font-weight="600">PREFERENCES &amp; SCHEDULE</text>
+    <rect x="16" y="200" width="328" height="156" rx="16" class="s2"/>
+    <text x="34" y="232" class="tp" font-size="14">Planning preferences</text>
+    <text x="326" y="232" text-anchor="end" class="ts" font-size="12">&gt;</text>
+    <line x1="34" y1="252" x2="326" y2="252" stroke="#4E3746" stroke-width="1"/>
+    <text x="34" y="284" class="tp" font-size="14">Timetable &amp; schedule JSON</text>
+    <text x="326" y="284" text-anchor="end" class="ts" font-size="12">Import / Undo</text>
+    <line x1="34" y1="304" x2="326" y2="304" stroke="#4E3746" stroke-width="1"/>
+    <text x="34" y="336" class="tp" font-size="14">Proactive updates</text>
+    <rect x="284" y="318" width="44" height="24" rx="12" class="s3"/>
+
+    <!-- Grouped Rows 2: Voice & Data -->
+    <text x="24" y="384" class="ts" font-size="11" font-weight="600">VOICE, BACKUP &amp; PRIVACY</text>
+    <rect x="16" y="394" width="328" height="156" rx="16" class="s2"/>
+    <text x="34" y="426" class="tp" font-size="14">Speech input &amp; fallback</text>
+    <rect x="284" y="408" width="44" height="24" rx="12" class="s3"/>
+    <line x1="34" y1="446" x2="326" y2="446" stroke="#4E3746" stroke-width="1"/>
+    <text x="34" y="478" class="tp" font-size="14">Encrypted discipline backup</text>
+    <text x="326" y="478" text-anchor="end" class="ts" font-size="12">&gt;</text>
+    <line x1="34" y1="498" x2="326" y2="498" stroke="#4E3746" stroke-width="1"/>
+    <text x="34" y="530" class="tp" font-size="14">Privacy &amp; access</text>
+    <text x="326" y="530" text-anchor="end" class="ts" font-size="12">&gt;</text>
+
+    <!-- Destructive Group in Warm Red -->
+    <rect x="16" y="570" width="328" height="56" rx="16" class="s2"/>
+    <rect x="16" y="570" width="328" height="56" rx="16" class="hairline"/>
+    <circle cx="40" cy="598" r="10" class="errSoft"/>
+    <text x="62" y="603" class="tr" font-size="14">Delete expired / derived records</text>
+
+    <text x="180" y="662" text-anchor="middle" class="ts" font-size="11">METIS v0.1.0 · Zero cloud · Zero internet</text>
+  </g>
+</svg>

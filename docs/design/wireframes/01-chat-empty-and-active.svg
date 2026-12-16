@@ -1,0 +1,167 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 760" width="820" height="760">
+  <defs>
+    <style>
+      .bg { fill: #160D13; }
+      .s1 { fill: #20131C; }
+      .s2 { fill: #2A1A25; }
+      .s3 { fill: #362330; }
+      .lime { fill: #A5B717; }
+      .limeSoft { fill: #363E16; }
+      .secCont { fill: #3D2736; }
+      .successCont { fill: #164528; }
+      .border { stroke: #947D8B; stroke-width: 1.5; fill: none; }
+      .hairline { stroke: #4E3746; stroke-width: 1; fill: none; }
+      .limeStroke { stroke: #A5B717; stroke-width: 2; fill: none; }
+      .tp { fill: #F5EEF2; font-family: sans-serif; }
+      .ts { fill: #C9B8C3; font-family: sans-serif; }
+      .td { fill: #160D13; font-family: sans-serif; font-weight: 600; }
+      .tl { fill: #A5B717; font-family: sans-serif; font-weight: 600; }
+      .tg { fill: #B4F2C6; font-family: sans-serif; font-weight: 600; }
+    </style>
+  </defs>
+
+  <!-- Canvas background -->
+  <rect width="820" height="760" fill="#0F080D"/>
+  <text x="200" y="26" text-anchor="middle" class="ts" font-size="13" font-weight="600">WIREFRAME A · CHAT (EMPTY STATE)</text>
+  <text x="620" y="26" text-anchor="middle" class="ts" font-size="13" font-weight="600">WIREFRAME B · CHAT (PROPOSAL, RECEIPT &amp; UNDO)</text>
+
+  <!-- PHONE A: Empty Chat -->
+  <g transform="translate(20,40)">
+    <rect width="360" height="700" rx="28" class="bg"/>
+    <rect width="360" height="700" rx="28" class="hairline"/>
+
+    <!-- Top bar -->
+    <circle cx="36" cy="40" r="20" class="s2"/>
+    <line x1="27" y1="35" x2="45" y2="35" stroke="#F5EEF2" stroke-width="2" stroke-linecap="round"/>
+    <line x1="27" y1="40" x2="45" y2="40" stroke="#F5EEF2" stroke-width="2" stroke-linecap="round"/>
+    <line x1="27" y1="45" x2="39" y2="45" stroke="#F5EEF2" stroke-width="2" stroke-linecap="round"/>
+    <text x="72" y="45" class="tp" font-size="16" font-weight="600">METIS</text>
+    <!-- 2 round icon buttons right: privacy shield + new chat -->
+    <circle cx="276" cy="40" r="20" class="s2"/>
+    <rect x="269" y="33" width="14" height="14" rx="4" class="border"/>
+    <circle cx="324" cy="40" r="20" class="s2"/>
+    <line x1="318" y1="40" x2="330" y2="40" stroke="#A5B717" stroke-width="2" stroke-linecap="round"/>
+    <line x1="324" y1="34" x2="324" y2="46" stroke="#A5B717" stroke-width="2" stroke-linecap="round"/>
+
+    <!-- Centered METIS mascot emblem (generic schematic) -->
+    <circle cx="180" cy="220" r="46" class="s2"/>
+    <circle cx="180" cy="220" r="46" class="hairline"/>
+    <path d="M156,216 A24,24 0 0,1 204,216 Z" class="lime"/>
+    <path d="M156,222 L156,242 L168,232 L180,244 L192,232 L204,242 L204,222 Z" class="lime"/>
+    <circle cx="170" cy="206" r="3" fill="#2A1A25"/>
+    <circle cx="190" cy="206" r="3" fill="#2A1A25"/>
+
+    <!-- One greeting line + sub-pill -->
+    <text x="180" y="298" text-anchor="middle" class="tp" font-size="24" font-family="serif">Good evening.</text>
+    <rect x="92" y="314" width="176" height="24" rx="12" class="s1"/>
+    <text x="180" y="330" text-anchor="middle" class="ts" font-size="11">Temporary chat · On-device</text>
+
+    <!-- 2 quick starter pills -->
+    <rect x="54" y="362" width="252" height="44" rx="22" class="s2"/>
+    <rect x="54" y="362" width="252" height="44" rx="22" class="hairline"/>
+    <text x="76" y="389" class="tp" font-size="13">Plan my day</text>
+    <text x="288" y="389" text-anchor="end" class="tl" font-size="13">-&gt;</text>
+
+    <rect x="54" y="416" width="252" height="44" rx="22" class="s2"/>
+    <rect x="54" y="416" width="252" height="44" rx="22" class="hairline"/>
+    <text x="76" y="443" class="tp" font-size="13">What should I do?</text>
+    <text x="288" y="443" text-anchor="end" class="tl" font-size="13">-&gt;</text>
+
+    <!-- Pill Composer -->
+    <rect x="16" y="556" width="328" height="54" rx="27" class="s2"/>
+    <rect x="16" y="556" width="328" height="54" rx="27" class="border"/>
+    <circle cx="43" cy="583" r="18" class="s3"/>
+    <text x="43" y="588" text-anchor="middle" class="tp" font-size="18">+</text>
+    <text x="74" y="588" class="ts" font-size="14">Ask METIS...</text>
+    <circle cx="272" cy="583" r="18" class="s3"/>
+    <text x="272" y="587" text-anchor="middle" class="ts" font-size="11">MIC</text>
+    <circle cx="316" cy="583" r="20" class="lime"/>
+    <text x="316" y="587" text-anchor="middle" class="td" font-size="11">GO</text>
+
+    <!-- Bottom Tab Bar (4 destinations, Chat selected pill) -->
+    <rect x="0" y="624" width="360" height="76" rx="0" class="s1"/>
+    <line x1="0" y1="624" x2="360" y2="624" stroke="#4E3746" stroke-width="1"/>
+    <rect x="14" y="636" width="76" height="42" rx="21" class="limeSoft"/>
+    <text x="52" y="662" text-anchor="middle" class="tl" font-size="12">Chat</text>
+    <text x="137" y="662" text-anchor="middle" class="ts" font-size="12">Plan</text>
+    <text x="223" y="662" text-anchor="middle" class="ts" font-size="12">Tasks</text>
+    <text x="308" y="662" text-anchor="middle" class="ts" font-size="12">History</text>
+  </g>
+
+  <!-- PHONE B: Active Chat with Proposal + Receipt + Undo -->
+  <g transform="translate(440,40)">
+    <rect width="360" height="700" rx="28" class="bg"/>
+    <rect width="360" height="700" rx="28" class="hairline"/>
+
+    <!-- Top bar -->
+    <circle cx="36" cy="40" r="20" class="s2"/>
+    <line x1="27" y1="35" x2="45" y2="35" stroke="#F5EEF2" stroke-width="2" stroke-linecap="round"/>
+    <line x1="27" y1="40" x2="45" y2="40" stroke="#F5EEF2" stroke-width="2" stroke-linecap="round"/>
+    <line x1="27" y1="45" x2="39" y2="45" stroke="#F5EEF2" stroke-width="2" stroke-linecap="round"/>
+    <text x="72" y="45" class="tp" font-size="16" font-weight="600">METIS</text>
+    <circle cx="276" cy="40" r="20" class="s2"/>
+    <rect x="269" y="33" width="14" height="14" rx="4" class="border"/>
+    <circle cx="324" cy="40" r="20" class="s2"/>
+    <line x1="318" y1="40" x2="330" y2="40" stroke="#A5B717" stroke-width="2" stroke-linecap="round"/>
+    <line x1="324" y1="34" x2="324" y2="46" stroke="#A5B717" stroke-width="2" stroke-linecap="round"/>
+
+    <!-- Turn 1: User Bubble + Verified Receipt + Prominent Undo -->
+    <rect x="116" y="76" width="228" height="44" rx="18" class="secCont"/>
+    <text x="132" y="103" class="tp" font-size="13">Add task finish RF report</text>
+
+    <text x="20" y="142" class="tl" font-size="11">METIS</text>
+    <text x="20" y="160" class="tp" font-size="13">Task created locally.</text>
+
+    <!-- Receipt card -->
+    <rect x="16" y="172" width="328" height="84" rx="16" class="s2"/>
+    <rect x="16" y="172" width="328" height="84" rx="16" class="hairline"/>
+    <rect x="28" y="184" width="148" height="22" rx="11" class="successCont"/>
+    <text x="102" y="199" text-anchor="middle" class="tg" font-size="11">Completed · Verified</text>
+    <text x="28" y="224" class="tp" font-size="13">finish RF report (No deadline)</text>
+    <rect x="242" y="206" width="90" height="36" rx="18" class="s3"/>
+    <rect x="242" y="206" width="90" height="36" rx="18" class="border"/>
+    <text x="287" y="229" text-anchor="middle" class="tp" font-size="12" font-weight="600">Undo</text>
+
+    <!-- Turn 2: User Bubble + Active Proposal Card -->
+    <rect x="92" y="274" width="252" height="44" rx="18" class="secCont"/>
+    <text x="108" y="301" class="tp" font-size="13">Remind me tomorrow at 8 to call Rahul</text>
+
+    <text x="20" y="340" class="tl" font-size="11">METIS</text>
+    <rect x="16" y="352" width="328" height="186" rx="20" class="s2"/>
+    <rect x="16" y="352" width="328" height="186" rx="20" class="limeStroke"/>
+    <rect x="20" y="368" width="4" height="154" rx="2" class="lime"/>
+    <text x="34" y="378" class="tp" font-size="15" font-weight="600">Schedule reminder</text>
+    <rect x="214" y="362" width="116" height="22" rx="11" class="limeSoft"/>
+    <text x="272" y="377" text-anchor="middle" class="tl" font-size="11">R1 · Notification</text>
+    <text x="34" y="402" class="ts" font-size="12">Call Rahul · Tomorrow 08:00 (IST)</text>
+    <text x="34" y="422" class="ts" font-size="12">Approximate delivery · Reason: explicit time</text>
+    <text x="34" y="442" class="ts" font-size="11">Expires in 4m 55s</text>
+
+    <!-- Prominent Accept + Cancel pill buttons -->
+    <rect x="34" y="464" width="194" height="48" rx="24" class="lime"/>
+    <text x="131" y="493" text-anchor="middle" class="td" font-size="14">Accept proposal</text>
+    <rect x="238" y="464" width="92" height="48" rx="24" class="s3"/>
+    <rect x="238" y="464" width="92" height="48" rx="24" class="border"/>
+    <text x="284" y="493" text-anchor="middle" class="tp" font-size="13">Cancel</text>
+
+    <!-- Pill Composer -->
+    <rect x="16" y="556" width="328" height="54" rx="27" class="s2"/>
+    <rect x="16" y="556" width="328" height="54" rx="27" class="border"/>
+    <circle cx="43" cy="583" r="18" class="s3"/>
+    <text x="43" y="588" text-anchor="middle" class="tp" font-size="18">+</text>
+    <text x="74" y="588" class="ts" font-size="14">Ask METIS...</text>
+    <circle cx="272" cy="583" r="18" class="s3"/>
+    <text x="272" y="587" text-anchor="middle" class="ts" font-size="11">MIC</text>
+    <circle cx="316" cy="583" r="20" class="lime"/>
+    <text x="316" y="587" text-anchor="middle" class="td" font-size="11">GO</text>
+
+    <!-- Bottom Tab Bar -->
+    <rect x="0" y="624" width="360" height="76" class="s1"/>
+    <line x1="0" y1="624" x2="360" y2="624" stroke="#4E3746" stroke-width="1"/>
+    <rect x="14" y="636" width="76" height="42" rx="21" class="limeSoft"/>
+    <text x="52" y="662" text-anchor="middle" class="tl" font-size="12">Chat</text>
+    <text x="137" y="662" text-anchor="middle" class="ts" font-size="12">Plan</text>
+    <text x="223" y="662" text-anchor="middle" class="ts" font-size="12">Tasks</text>
+    <text x="308" y="662" text-anchor="middle" class="ts" font-size="12">History</text>
+  </g>
+</svg>
