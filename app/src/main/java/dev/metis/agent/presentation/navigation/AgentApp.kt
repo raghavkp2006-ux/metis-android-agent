@@ -14,6 +14,7 @@ import androidx.core.net.toUri
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.platform.LocalContext
@@ -46,6 +47,7 @@ import java.util.UUID
 @Suppress("CyclomaticComplexMethod") // Permission and navigation transitions are wired in this composition root.
 fun AgentApp(viewModel: ShellViewModel = viewModel()) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val draftState = rememberSaveable { mutableStateOf(state.draft) }
     val uiContext = LocalContext.current
     val context = uiContext.applicationContext
     val contactsPermission = remember(context) { ContactsPermissionPolicy(context) }
@@ -151,7 +153,11 @@ fun AgentApp(viewModel: ShellViewModel = viewModel()) {
                     }
                     viewModel.selectWorkspace(it)
                 },
-                onDraft = viewModel::updateDraft,
+                onDraft = { text ->
+                    val bounded = text.take(ShellViewModel.MAX_DRAFT_LENGTH)
+                    if (draftState.value != bounded) draftState.value = bounded
+                    viewModel.updateDraft(bounded)
+                },
                 onSubmit = { source ->
                     val current = viewModel.uiState.value
                     if (current.draft.isNotBlank() && !requestModel.uiState.value.busy) {
@@ -161,12 +167,14 @@ fun AgentApp(viewModel: ShellViewModel = viewModel()) {
                         requestModel.submit(current.draft, origin, source)
                         if (current.workspace == Workspace.PEOPLE) requestModel.cancelContactLookup()
                         viewModel.updateDraft("")
+                        draftState.value = ""
                         viewModel.selectWorkspace(Workspace.CHAT)
                     }
                 },
                 onNewChat = {
                     if (!requestModel.uiState.value.accepting) {
                         requestModel.dismiss()
+                        draftState.value = ""
                         viewModel.updateDraft("")
                         viewModel.selectWorkspace(Workspace.CHAT)
                     }
@@ -230,6 +238,7 @@ fun AgentApp(viewModel: ShellViewModel = viewModel()) {
                         requestModel.onActionContactPermissionResult(questionId, false)
                     }
                 },
+                draftState = draftState,
             )
         }
     }

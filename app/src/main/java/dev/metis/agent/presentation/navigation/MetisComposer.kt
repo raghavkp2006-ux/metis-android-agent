@@ -10,12 +10,15 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import dev.metis.agent.R
 import dev.metis.agent.domain.agent.InputSource
 import dev.metis.agent.platform.AndroidVoiceInput
@@ -27,14 +30,16 @@ import dev.metis.agent.presentation.designsystem.ComposerState
 
 @Composable
 internal fun MetisComposer(
+    draftState: MutableState<String>,
     draft: String,
     onDraft: (String) -> Unit,
     request: RequestUiState,
     onSubmit: (InputSource) -> Unit,
 ) {
     val context = LocalContext.current
-    val currentDraft = rememberUpdatedState(draft)
+    val currentExternalDraft = rememberUpdatedState(draft)
     val currentOnDraft = rememberUpdatedState(onDraft)
+    val lastExternalDraft = remember { mutableStateOf(draft) }
     val voicePhase = remember { mutableStateOf(VoiceInputPhase.IDLE) }
     val voiceMessage = remember { mutableStateOf<String?>(null) }
     val onlineRetryAvailable = remember { mutableStateOf(false) }
@@ -48,8 +53,10 @@ internal fun MetisComposer(
             context,
             onTranscript = { transcript ->
                 source.value = InputSource.VOICE
-                lastTranscript.value = transcript.take(ShellViewModel.MAX_DRAFT_LENGTH)
-                currentOnDraft.value(transcript.take(ShellViewModel.MAX_DRAFT_LENGTH))
+                val bounded = transcript.take(ShellViewModel.MAX_DRAFT_LENGTH)
+                lastTranscript.value = bounded
+                draftState.value = bounded
+                currentOnDraft.value(bounded)
                 onlineRetryAvailable.value = false
                 voiceMessage.value = if (transcript.length > ShellViewModel.MAX_DRAFT_LENGTH) {
                     context.getString(R.string.voice_transcript_too_long)
@@ -73,7 +80,7 @@ internal fun MetisComposer(
     }
     fun startAfterDisclosure() {
         showVoicePurpose.value = false
-        originalDraft.value = currentDraft.value
+        originalDraft.value = draftState.value
         originalSource.value = source.value
         voiceMessage.value = null
         onlineRetryAvailable.value = false
@@ -93,46 +100,63 @@ internal fun MetisComposer(
         showVoicePurpose.value = false
     }
     LaunchedEffect(draft) {
-        // Workspace shortcuts and reset can replace a draft without typing in the field.
-        if (draft != lastTranscript.value) source.value = InputSource.TEXT
+        if (draft != lastExternalDraft.value) {
+            // Workspace shortcuts and reset can replace a draft without typing in the field.
+            lastExternalDraft.value = draft
+            if (draft != draftState.value) draftState.value = draft
+            if (draft != lastTranscript.value) source.value = InputSource.TEXT
+        }
     }
-            AgentComposer(
-                value = draft,
-                onValueChange = {
-                    value -> source.value = InputSource.TEXT
-                    voiceMessage.value = null
-                    onlineRetryAvailable.value = false
-                    onDraft(value)
-                },
-                onSubmit = { onSubmit(source.value) },
-                state = ComposerState(
-                    busy = request.busy,
-                    listening = voicePhase.value != VoiceInputPhase.IDLE,
-                    finishingVoice = voicePhase.value == VoiceInputPhase.FINISHING,
-                    onlineRetryAvailable = onlineRetryAvailable.value,
-                    error = voiceMessage.value,
-                ),
-                onMicrophoneClick = {
-                    if (voicePhase.value == VoiceInputPhase.LISTENING) controller.stop()
-                    else showVoicePurpose.value = true
-                },
-                onCancelVoice = {
-                    controller.cancel()
-                    currentOnDraft.value(originalDraft.value)
-                    source.value = originalSource.value
-                    lastTranscript.value = if (originalSource.value == InputSource.VOICE) originalDraft.value else null
-                    voiceMessage.value = null
-                    onlineRetryAvailable.value = false
-                },
-                onRetryOnline = {
-                    onlineRetryAvailable.value = false
-                    voiceMessage.value = null
-                    controller.start(
-                        onlineFallbackAllowed = VoiceRuntime.onlineFallbackAllowed(context),
-                        forceOnline = true,
-                    )
-                },
+    LaunchedEffect(Unit) {
+        // A locally restored draft can be newer than the ViewModel snapshot after process death.
+        if (draftState.value != currentExternalDraft.value) currentOnDraft.value(draftState.value)
+    }
+    LifecycleEventEffect(Lifecycle.Event.ON_PAUSE) {
+        // Typing stays local to the composer; the shell state is only updated when leaving or sending.
+        if (draftState.value != currentExternalDraft.value) currentOnDraft.value(draftState.value)
+    }
+    AgentComposer(
+        value = draftState.value,
+        onValueChange = { value ->
+            source.value = InputSource.TEXT
+            voiceMessage.value = null
+            onlineRetryAvailable.value = false
+            draftState.value = value.take(ShellViewModel.MAX_DRAFT_LENGTH)
+        },
+        onSubmit = {
+            // Sync the live text before the shell validates and submits the request.
+            currentOnDraft.value(draftState.value)
+            onSubmit(source.value)
+        },
+        state = ComposerState(
+            busy = request.busy,
+            listening = voicePhase.value != VoiceInputPhase.IDLE,
+            finishingVoice = voicePhase.value == VoiceInputPhase.FINISHING,
+            onlineRetryAvailable = onlineRetryAvailable.value,
+            error = voiceMessage.value,
+        ),
+        onMicrophoneClick = {
+            if (voicePhase.value == VoiceInputPhase.LISTENING) controller.stop()
+            else showVoicePurpose.value = true
+        },
+        onCancelVoice = {
+            controller.cancel()
+            draftState.value = originalDraft.value
+            currentOnDraft.value(originalDraft.value)
+            source.value = originalSource.value
+            lastTranscript.value = if (originalSource.value == InputSource.VOICE) originalDraft.value else null
+            voiceMessage.value = null
+            onlineRetryAvailable.value = false
+        },
+        onRetryOnline = {
+            onlineRetryAvailable.value = false
+            voiceMessage.value = null
+            controller.start(
+                onlineFallbackAllowed = VoiceRuntime.onlineFallbackAllowed(context),
+                forceOnline = true,
             )
+        },
+    )
     if (showVoicePurpose.value) {
         AlertDialog(
             onDismissRequest = { showVoicePurpose.value = false },
