@@ -1,5 +1,6 @@
 package dev.metis.agent
 
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertTextContains
@@ -10,8 +11,11 @@ import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
+import androidx.lifecycle.ViewModelProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import dev.metis.agent.presentation.navigation.RequestViewModel
 import dev.metis.agent.presentation.navigation.Workspace
+import org.junit.Assert.assertEquals
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -40,6 +44,21 @@ class NavigationShellTest {
         composeRule.onNodeWithTag("composer_input").assertTextContains("Synthetic unsent draft")
         composeRule.navigateWorkspace("CHAT")
         composeRule.onNodeWithTag("composer_input").assertTextContains("Synthetic unsent draft")
+    }
+
+    @Test fun typedDraftIsSubmittedAndClearedWithoutLoss() {
+        val draft = "Synthetic draft submitted without loss"
+        composeRule.onNodeWithTag("composer_input").performTextInput(draft)
+        composeRule.onNodeWithTag("send_request").performClick()
+        val model = composeRule.runOnIdle {
+            ViewModelProvider(composeRule.activity)[RequestViewModel::class.java]
+        }
+        composeRule.awaitState("typed composer draft submitted") {
+            model.uiState.value.turns.any { it.text == draft }
+        }
+        assertEquals("", composeRule.onNodeWithTag("composer_input").fetchSemanticsNode()
+            .config[SemanticsProperties.EditableText].text)
+        composeRule.onNodeWithTag("send_request").assertIsNotEnabled()
     }
 
     @Test fun shortcutPrefillsWithoutSubmittingAndNewChatClearsDraft() {

@@ -57,6 +57,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberCoroutineScope
@@ -93,7 +94,14 @@ internal fun MetisAppShell(
     onActionPersonChoice: (Int) -> Unit = {}, onActionContactPermission: (UUID) -> Unit = {},
     onActionContactSkip: (UUID) -> Unit = {},
     onRejectProposal: ((ActionProposal) -> Unit)? = null,
+    draftState: MutableState<String>? = null,
 ) {
+    val fallbackDraft = rememberSaveable { mutableStateOf(state.draft) }
+    val liveDraft = draftState ?: fallbackDraft
+    LaunchedEffect(draftState, state.draft) {
+        // Hosts without the composer-owned draft state still follow external draft changes.
+        if (draftState == null && fallbackDraft.value != state.draft) fallbackDraft.value = state.draft
+    }
     val drawer = rememberDrawerState(DrawerValue.Closed)
     val scope = rememberCoroutineScope()
     var sidebarExpanded by rememberSaveable { mutableStateOf(true) }
@@ -107,7 +115,7 @@ internal fun MetisAppShell(
     val reset: () -> Unit = {
         if (!request.accepting) {
             scope.launch { drawer.close() }
-            if (request.turns.isNotEmpty() || state.draft.isNotBlank()) resetDialog = true else onNewChat()
+            if (request.turns.isNotEmpty() || liveDraft.value.isNotBlank()) resetDialog = true else onNewChat()
         }
     }
     val navigate: (Workspace) -> Unit = {
@@ -167,7 +175,7 @@ internal fun MetisAppShell(
                             Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
                                 Box(Modifier.widthIn(max = 800.dp).fillMaxWidth()
                                     .padding(horizontal = AgentSpacing.screen, vertical = AgentSpacing.small)) {
-                                    MetisComposer(state.draft, onDraft, request, onSubmit)
+                                    MetisComposer(liveDraft, state.draft, onDraft, request, onSubmit)
                                 }
                             }
                         }
