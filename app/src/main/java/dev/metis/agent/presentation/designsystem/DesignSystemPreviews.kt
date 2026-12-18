@@ -1,6 +1,5 @@
 package dev.metis.agent.presentation.designsystem
 
-import android.content.res.Configuration
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -17,18 +16,29 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 
 /** Synthetic examples for the IDE preview only; never included in the user-facing foundation. */
-@Preview(name = "Light", showBackground = true, widthDp = 360, heightDp = 800)
-@Preview(name = "Dark", showBackground = true, uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Preview(name = "Dark", showBackground = true, widthDp = 360, heightDp = 800)
 @Preview(name = "Large text", showBackground = true, widthDp = 320, fontScale = 2f)
 @Preview(name = "Tablet", showBackground = true, widthDp = 800, heightDp = 1000)
 @Composable
 internal fun DesignSystemPreview() {
-    AgentTheme {
+    DesignSystemPreviewContent(darkTheme = true)
+}
+
+@Preview(name = "Light", showBackground = true, widthDp = 360, heightDp = 800)
+@Composable
+internal fun DesignSystemLightPreview() {
+    DesignSystemPreviewContent(darkTheme = false)
+}
+
+@Composable
+private fun DesignSystemPreviewContent(darkTheme: Boolean) {
+    AgentTheme(darkTheme = darkTheme) {
         Surface(color = MaterialTheme.colorScheme.background) {
             Column(
                 Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(AgentSpacing.screen),
                 verticalArrangement = Arrangement.spacedBy(AgentSpacing.large),
             ) {
+                Text("Good evening.", style = MaterialTheme.metisText.greetingDisplay)
                 Text("Synthetic component preview", style = MaterialTheme.typography.headlineMedium)
                 PrimaryButton("Primary action", {})
                 PrimaryButton("Working", {}, loading = true)

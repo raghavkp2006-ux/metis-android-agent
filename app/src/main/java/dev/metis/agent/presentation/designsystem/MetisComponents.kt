@@ -2,8 +2,6 @@
 
 package dev.metis.agent.presentation.designsystem
 
-import androidx.compose.ui.graphics.luminance
-
 import android.provider.Settings
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
@@ -39,14 +37,10 @@ data class MetisSemanticColors(
 
 object MetisTokens {
     val colors: MetisSemanticColors
-        @Composable get() = if (MaterialTheme.colorScheme.background.luminanceIsDark()) {
-            MetisSemanticColors(Color(0xFF82DEB4), Color(0xFFFFD18C), Color(0xFFB6D8FF), Color(0xFF4E8EFF))
-        } else {
-            MetisSemanticColors(Color(0xFF16734D), Color(0xFF875100), Color(0xFF285BDA), Color(0xFF79ADFF))
+        @Composable get() = with(MaterialTheme.metisColors) {
+            MetisSemanticColors(success = success, warning = warning, orbCore = orbCore, orbGlow = orbGlow)
         }
 }
-
-private fun Color.luminanceIsDark() = luminance() < 0.5f
 
 @Composable
 fun MetisCard(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
@@ -68,16 +62,17 @@ fun MetisSectionHeader(title: String) {
 @Composable
 fun MetisOrb(modifier: Modifier = Modifier, diameter: Dp = 72.dp, active: Boolean = false) {
     val tokens = MetisTokens.colors
+    val pulseMs = MaterialTheme.metisMotion.pulseMs
     val pulse = remember { Animatable(0.65f) }
     val resolver = LocalContext.current.contentResolver
     val animate = remember(resolver, active) {
         active && Settings.Global.getFloat(resolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) > 0f
     }
-    LaunchedEffect(animate) {
+    LaunchedEffect(animate, pulseMs) {
         if (animate) {
             while (true) {
-                pulse.animateTo(1f, tween(1600))
-                pulse.animateTo(0.65f, tween(1600))
+                pulse.animateTo(1f, tween(pulseMs))
+                pulse.animateTo(0.65f, tween(pulseMs))
             }
         } else pulse.snapTo(0.65f)
     }

@@ -3,6 +3,8 @@ package dev.metis.agent
 import androidx.compose.ui.graphics.Color
 import dev.metis.agent.presentation.designsystem.AgentDarkColors
 import dev.metis.agent.presentation.designsystem.AgentLightColors
+import dev.metis.agent.presentation.designsystem.MetisDarkColors
+import dev.metis.agent.presentation.designsystem.MetisLightColors
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.pow
@@ -31,6 +33,40 @@ class DesignContrastTest {
                 assertTrue("$role contrast $contrast must be at least 4.5:1", contrast >= 4.5)
             }
             assertTrue("Input boundary must be at least 3:1", contrast(colors.outline, colors.background) >= 3.0)
+        }
+    }
+
+    @Test
+    fun `metis surface ladder and semantic tokens meet WCAG AA contrast`() {
+        listOf("dark" to MetisDarkColors, "light" to MetisLightColors).forEach { (mode, metis) ->
+            val surfaces = listOf(
+                "bg" to metis.background,
+                "s1" to metis.surface1,
+                "s2" to metis.surface2,
+                "s3" to metis.surface3,
+            )
+            surfaces.forEach { (surfaceName, bg) ->
+                assertTrue("$mode textPrimary on $surfaceName", contrast(metis.textPrimary, bg) >= 4.5)
+                assertTrue("$mode textSecondary on $surfaceName", contrast(metis.textSecondary, bg) >= 4.5)
+                assertTrue("$mode accent on $surfaceName", contrast(metis.accent, bg) >= 4.5)
+                assertTrue("$mode error on $surfaceName", contrast(metis.error, bg) >= 4.5)
+                assertTrue("$mode success on $surfaceName", contrast(metis.success, bg) >= 4.5)
+                assertTrue("$mode warning on $surfaceName", contrast(metis.warning, bg) >= 4.5)
+                assertTrue("$mode outline on $surfaceName", contrast(metis.outline, bg) >= 3.0)
+            }
+            assertTrue("$mode onAccent on accent", contrast(metis.onAccent, metis.accent) >= 4.5)
+            assertTrue(
+                "$mode onSuccessContainer",
+                contrast(metis.onSuccessContainer, metis.successContainer) >= 4.5,
+            )
+            assertTrue(
+                "$mode onWarningContainer",
+                contrast(metis.onWarningContainer, metis.warningContainer) >= 4.5,
+            )
+            assertTrue(
+                "$mode onErrorContainer",
+                contrast(metis.onErrorContainer, metis.errorContainer) >= 4.5,
+            )
         }
     }
 

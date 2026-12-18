@@ -192,4 +192,10 @@
     </plurals>
     <string name="contribution_done_label">Completed habits</string>
     <string name="contribution_none_done">No habits completed.</string>
+    <string name="open_source_licenses">Open-source licenses</string>
+    <string name="licenses_title">Open-source font licenses</string>
+    <string name="licenses_intro">METIS bundles open-licensed typefaces locally on your device. No internet access is used.</string>
+    <string name="licenses_plus_jakarta">Plus Jakarta Sans (SIL OFL 1.1)</string>
+    <string name="licenses_instrument_serif">Instrument Serif (SIL OFL 1.1)</string>
+    <string name="action_close">Close</string>
 </resources>

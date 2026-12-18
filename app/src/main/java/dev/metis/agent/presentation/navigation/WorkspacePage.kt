@@ -4,22 +4,28 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.FilterChip
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.unit.dp
@@ -229,6 +235,7 @@ private fun ActivityWorkspace() {
 
 @Composable
 private fun SettingsWorkspace(records: RecordsUiState, onPrivacy: () -> Unit) {
+    var showLicenses by rememberSaveable { mutableStateOf(false) }
     ProfileCard()
     MetisCard { PreferenceRecords(records.preferences) }
     MetisCard { VoiceSettingsWorkspace() }
@@ -239,9 +246,68 @@ private fun SettingsWorkspace(records: RecordsUiState, onPrivacy: () -> Unit) {
         MetisSectionHeader("Privacy & data")
         Text("Your saved data is local. Conversations are temporary.")
         SecondaryButton("Privacy", onPrivacy, Modifier.testTag("open_privacy"))
+        SecondaryButton(
+            stringResource(dev.metis.agent.R.string.open_source_licenses),
+            { showLicenses = true },
+            Modifier.testTag("open_licenses"),
+        )
         StorageDeveloperTools(records)
     }
+    if (showLicenses) OpenSourceLicensesDialog { showLicenses = false }
 }
+
+@Composable
+private fun OpenSourceLicensesDialog(onDismiss: () -> Unit) {
+    val context = LocalContext.current
+    val hostDensity = LocalDensity.current
+    val plusJakartaLicense = remember(context) {
+        context.resources.openRawResource(dev.metis.agent.R.raw.plus_jakarta_sans_ofl)
+            .bufferedReader().use { it.readText() }
+    }
+    val instrumentSerifLicense = remember(context) {
+        context.resources.openRawResource(dev.metis.agent.R.raw.instrument_serif_ofl)
+            .bufferedReader().use { it.readText() }
+    }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        modifier = Modifier.testTag("licenses_dialog"),
+        title = {
+            CompositionLocalProvider(LocalDensity provides hostDensity) {
+                Text(stringResource(dev.metis.agent.R.string.licenses_title))
+            }
+        },
+        text = {
+            CompositionLocalProvider(LocalDensity provides hostDensity) {
+                Column(
+                    Modifier.heightIn(max = LICENSES_DIALOG_MAX_HEIGHT).verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(AgentSpacing.medium),
+                ) {
+                    Text(stringResource(dev.metis.agent.R.string.licenses_intro))
+                    Text(
+                        stringResource(dev.metis.agent.R.string.licenses_plus_jakarta),
+                        style = MaterialTheme.typography.titleMedium,
+                    )
+                    Text(plusJakartaLicense, style = MaterialTheme.typography.bodySmall)
+                    Text(
+                        stringResource(dev.metis.agent.R.string.licenses_instrument_serif),
+                        style = MaterialTheme.typography.titleMedium,
+                    )
+                    Text(instrumentSerifLicense, style = MaterialTheme.typography.bodySmall)
+                }
+            }
+        },
+        confirmButton = {
+            CompositionLocalProvider(LocalDensity provides hostDensity) {
+                TextButton(
+                    onClick = onDismiss,
+                    modifier = Modifier.heightIn(min = AgentSpacing.touchTarget).testTag("close_licenses"),
+                ) { Text(stringResource(dev.metis.agent.R.string.action_close)) }
+            }
+        },
+    )
+}
+
+private val LICENSES_DIALOG_MAX_HEIGHT = 420.dp
 
 @Composable
 private fun ProfileCard() {

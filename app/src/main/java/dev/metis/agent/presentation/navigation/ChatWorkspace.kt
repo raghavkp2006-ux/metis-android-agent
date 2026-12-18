@@ -48,6 +48,7 @@ import dev.metis.agent.domain.agent.AgentResult
 import dev.metis.agent.domain.agent.AgentResultStatus
 import dev.metis.agent.presentation.designsystem.MetisCard
 import dev.metis.agent.presentation.designsystem.MetisOrb
+import dev.metis.agent.presentation.designsystem.metisText
 import java.time.LocalTime
 import java.util.UUID
 import kotlinx.coroutines.launch
@@ -143,7 +144,7 @@ private fun ChatGreeting(onDraft: (String) -> Unit) {
         verticalArrangement = Arrangement.spacedBy(16.dp)) {
         MetisOrb(diameter = 96.dp)
         Text("M E T I S", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
-        Text(greeting, style = MaterialTheme.typography.headlineMedium)
+        Text(greeting, style = MaterialTheme.metisText.greetingDisplay)
         Text("What can I help with?", style = MaterialTheme.typography.titleLarge)
         Text("A little clarity. A more intentional day.", style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant)
