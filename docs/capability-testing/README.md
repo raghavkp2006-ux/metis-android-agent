@@ -29,7 +29,7 @@ python -B -m unittest discover -s tools/capability_testing -p test_harness.py -v
 
 Device tests run on a physical phone only. The harness refuses emulators, and CI runs no device tests.
 
-Before starting: enable USB debugging, keep the screen on and unlocked, set the three animation scales to off in Developer options, and install SDK `cmdline-tools/latest` (needed for `apkanalyzer`).
+Before starting: enable USB debugging, keep the screen on and unlocked, set the three animation scales to off in Developer options, turn on `Disable permission monitoring` there (OPPO and OnePlus phones), and install SDK `cmdline-tools/latest` (needed for `apkanalyzer`).
 
 ```powershell
 adb devices

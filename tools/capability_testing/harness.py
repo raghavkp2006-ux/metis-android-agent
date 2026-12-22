@@ -62,6 +62,12 @@ def run(command, *, timeout=180, check=True):
     return output
 
 
+def stable_metadata(dump):
+    """Keep install identity and grants; dumpsys object IDs and ordering change between calls."""
+    keys = r"(versionCode|versionName|firstInstallTime|lastUpdateTime|userId|appId)=|[\w.]+: granted="
+    return sorted({line.strip() for line in dump.splitlines() if re.match(keys, line.strip())})
+
+
 def assert_target(package):
     if package in POLICY["production_packages"] or package not in (POLICY["target_package"], POLICY["test_package"]):
         raise ValueError(f"REFUSED: package is not an allowlisted synthetic target: {package}")
@@ -144,12 +150,13 @@ class Device:
         for package in POLICY["production_packages"]:
             apk_paths = self.read("shell", "pm", "path", package, check=False).strip()
             installed = apk_paths.startswith("package:")
-            states[package] = dict(installed=installed, apk_paths=apk_paths)
+            states[package] = dict(installed=installed, apk_paths=sorted(apk_paths.splitlines()))
             if installed:
-                states[package]["metadata"] = self.read("shell", "dumpsys", "package", package)
+                states[package]["metadata"] = stable_metadata(
+                    self.read("shell", "dumpsys", "package", package))
                 # Read only. Hashes are evidence, not a recoverable backup.
-                states[package]["file_hashes"] = self.read("shell", "run-as", package, "sh", "-c",
-                    HASH_COMMAND, check=False)
+                states[package]["file_hashes"] = sorted(self.read("shell", "run-as", package, "sh", "-c",
+                    HASH_COMMAND, check=False).splitlines())
         return states
 
     def install(self, path, expected_id, expected_hash):

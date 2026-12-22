@@ -90,6 +90,13 @@ class HarnessSafetyTest(unittest.TestCase):
         with patch.object(device, "read", return_value=""):
             harness.require_physical(device)
 
+    def test_snapshot_ignores_volatile_dumpsys_lines_but_not_updates(self):
+        first = "Package [dev.metis.agent] (1a2b):\n  versionCode=1 minSdk=26\n  lastUpdateTime=A\n"
+        second = "Package [dev.metis.agent] (9f8e):\n  lastUpdateTime=A\n  versionCode=1 minSdk=26\n"
+        self.assertEqual(harness.stable_metadata(first), harness.stable_metadata(second))
+        self.assertNotEqual(harness.stable_metadata(first),
+                            harness.stable_metadata(first.replace("Time=A", "Time=B")))
+
     def test_reboot_is_refused(self):
         device = harness.Device("unused", "ed01e333")
         with patch.object(harness, "run") as command:
