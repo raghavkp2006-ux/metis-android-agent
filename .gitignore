@@ -40,6 +40,9 @@ google-services.json
 __pycache__/
 .venv-phase15/
 
+# Private personal language evaluation inputs and aggregate reports
+/.private-a1/
+
 # Private immutable incident/source archives, kept outside Gradle clean outputs.
 /.local-evidence/
 
