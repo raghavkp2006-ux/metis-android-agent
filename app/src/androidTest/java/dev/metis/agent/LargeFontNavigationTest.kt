@@ -45,7 +45,7 @@ class LargeFontNavigationTest {
             composeRule.onNodeWithTag("workspace_${workspace.name}").performScrollTo()
                 .assertHeightIsAtLeast(48.dp).performClick()
             composeRule.onNodeWithTag("composer_input").assertIsDisplayed()
-            composeRule.onNodeWithTag("send_request").assertHeightIsAtLeast(48.dp)
+            composeRule.onNodeWithTag("voice_button").assertHeightIsAtLeast(48.dp)
         }
     }
 }

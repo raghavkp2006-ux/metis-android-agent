@@ -24,6 +24,7 @@ class AndroidVoiceInput(
     private val onTranscript: (String) -> Unit,
     private val onPhaseChanged: (VoiceInputPhase) -> Unit,
     private val onMessage: (VoiceInputMessage) -> Unit,
+    private val onLevel: (Float) -> Unit = {},
 ) {
     private val appContext = context.applicationContext
     private var recognizer: SpeechRecognizer? = null
@@ -105,7 +106,10 @@ class AndroidVoiceInput(
     ) = object : RecognitionListener {
         override fun onReadyForSpeech(params: Bundle?) = Unit
         override fun onBeginningOfSpeech() = Unit
-        override fun onRmsChanged(rmsdB: Float) = Unit
+        @Suppress("MagicNumber") // Speech providers commonly report silence near -2 dB and loud speech near 10 dB.
+        override fun onRmsChanged(rmsdB: Float) {
+            if (session == generation && rmsdB.isFinite()) onLevel(((rmsdB + 2f) / 12f).coerceIn(0f, 1f))
+        }
         override fun onBufferReceived(buffer: ByteArray?) = Unit
         override fun onEndOfSpeech() {
             if (session == generation) onPhaseChanged(VoiceInputPhase.FINISHING)
@@ -141,6 +145,7 @@ class AndroidVoiceInput(
 
     private fun finish(session: Long) {
         if (session != generation) return
+        generation++
         val service = recognizer
         recognizer = null
         runCatching { service?.destroy() }

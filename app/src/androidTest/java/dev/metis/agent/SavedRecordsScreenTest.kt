@@ -1,7 +1,6 @@
 package dev.metis.agent
 
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
@@ -140,7 +139,7 @@ class SavedRecordsScreenTest {
             composeRule.onNodeWithText(memory.content).performScrollTo().assertIsDisplayed()
             composeRule.onNodeWithText("Explicit fact · SEMANTIC").performScrollTo().assertIsDisplayed()
             composeRule.enterFrontend()
-            composeRule.onNodeWithTag("send_request").assertIsNotEnabled()
+            composeRule.onNodeWithTag("send_request").assertDoesNotExist()
         } catch (error: Throwable) {
             android.util.Log.e("NAV_DIAGNOSTIC", "stage=$stage task=" +
                 (repository.database.records().task(task.metadata.id) != null) +

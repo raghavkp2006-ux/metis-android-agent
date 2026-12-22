@@ -1,7 +1,7 @@
 <resources>
     <string name="app_name">METIS</string>
     <string name="privacy_status">No account or backend. Notifications and speech input are optional.</string>
-    <string name="composer_label">Ask METIS&#8230;</string>
+    <string name="composer_label">Ask METIS</string>
     <string name="action_submit">Send request</string>
     <string name="action_voice">Use voice</string>
     <string name="action_stop_listening">Stop listening</string>

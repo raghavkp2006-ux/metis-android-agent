@@ -12,8 +12,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
@@ -48,7 +46,10 @@ import dev.metis.agent.domain.agent.AgentResult
 import dev.metis.agent.domain.agent.AgentResultStatus
 import dev.metis.agent.presentation.designsystem.MetisCard
 import dev.metis.agent.presentation.designsystem.MetisOrb
-import java.time.LocalTime
+import java.time.LocalDate
+import java.time.format.TextStyle
+import java.util.Locale
+import androidx.compose.ui.unit.sp
 import java.util.UUID
 import kotlinx.coroutines.launch
 
@@ -61,6 +62,7 @@ internal fun ChatWorkspace(
     onActionPersonChoice: (Int) -> Unit = {}, onActionContactPermission: (UUID) -> Unit = {},
     onActionContactSkip: (UUID) -> Unit = {},
     onRejectProposal: ((ActionProposal) -> Unit)? = null,
+    expanded: Boolean = false, onExpand: (Boolean) -> Unit = {},
 ) {
     val scope = rememberCoroutineScope()
     var newMessage by remember { mutableStateOf(false) }
@@ -80,15 +82,15 @@ internal fun ChatWorkspace(
     }
     Box(modifier) {
         LazyColumn(state = listState, contentPadding = PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(28.dp),
+            verticalArrangement = if (request.turns.isEmpty()) Arrangement.Center else Arrangement.spacedBy(28.dp),
                 modifier = Modifier.fillMaxSize().testTag("chat_messages")) {
-            if (request.turns.isEmpty()) item(key = "greeting") { ChatGreeting(onDraft) }
+            if (request.turns.isEmpty()) item(key = "greeting") { ChatGreeting(onDraft, expanded, onExpand) }
             items(request.turns, key = { it.id }) { turn ->
                 Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                    Row(Modifier.fillMaxWidth().padding(start = 36.dp), horizontalArrangement = Arrangement.End) {
                         Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.primaryContainer,
                             modifier = Modifier.widthIn(max = 600.dp)) {
-                            Column(Modifier.padding(16.dp)) {
+                            Column(Modifier.padding(horizontal = 16.dp, vertical = 10.dp)) {
                                 if (turn.origin.workspace != Workspace.CHAT) Text("From ${turn.origin.workspace.title}",
                                     style = MaterialTheme.typography.bodySmall)
                                 SelectionContainer { Text(turn.text,
@@ -109,14 +111,14 @@ internal fun ChatWorkspace(
                             onActionPersonChoice, onActionContactPermission, onActionContactSkip,
                             choiceEligible = result.followUp?.id == firstQuestion)
                     }
-                    if (turn.dismissed) Text("Request dismissed · nothing was executed.",
+                    if (turn.dismissed) Text("Request dismissed Â· nothing was executed.",
                         style = MaterialTheme.typography.bodySmall,
                         modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
                     if (request.busy && request.activeRequestId == turn.id) Row(
                         verticalAlignment = Alignment.CenterVertically,
                         modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }) {
                         MetisOrb(diameter = 40.dp, active = true)
-                        Text(if (request.accepting) "Verifying your action…" else "METIS is working…",
+                        Text(if (request.accepting) "Verifying your actionâ€¦" else "METIS is workingâ€¦",
                             color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
@@ -126,37 +128,21 @@ internal fun ChatWorkspace(
         if (newMessage && !atBottom) FilledTonalButton(onClick = {
             scope.launch { listState.scrollToItem(request.turns.size) }
             newMessage = false
-        }, modifier = Modifier.align(Alignment.BottomCenter).padding(8.dp)) { Text("New message ↓") }
+        }, modifier = Modifier.align(Alignment.BottomCenter).padding(8.dp)) { Text("New message â†“") }
     }
 }
 
 @Composable
-private fun ChatGreeting(onDraft: (String) -> Unit) {
-    val hour = LocalTime.now().hour
-    val greeting = when {
-        hour < 12 -> "Good morning."
-        hour < 17 -> "Good afternoon."
-        else -> "Good evening."
-    }
-    Column(Modifier.fillMaxWidth().padding(top = 40.dp, bottom = 24.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        MetisOrb(diameter = 96.dp)
-        Text("M E T I S", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
-        Text(greeting, style = MaterialTheme.typography.headlineMedium)
-        Text("What can I help with?", style = MaterialTheme.typography.titleLarge)
-        Text("A little clarity. A more intentional day.", style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Spacer(Modifier.height(8.dp))
-        listOf("Plan my day", "What should I do?").forEach { prompt ->
-            OutlinedButton(onClick = { onDraft(prompt) }, shape = MaterialTheme.shapes.medium,
-                modifier = Modifier.widthIn(max = 440.dp).fillMaxWidth().heightIn(min = 56.dp)) {
-                Text(prompt, Modifier.weight(1f))
-                Text("↗")
-            }
-        }
-        Text("This conversation is temporary. Your saved data stays on your device.",
-            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+private fun ChatGreeting(onDraft: (String) -> Unit, expanded: Boolean, onExpand: (Boolean) -> Unit) {
+    val weekday = LocalDate.now().dayOfWeek.getDisplayName(TextStyle.FULL, Locale.ENGLISH)
+    val colors = MaterialTheme.colorScheme
+    Column(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 12.dp),
+        horizontalAlignment = Alignment.CenterHorizontally) {
+        Text("Happy $weekday", fontSize = 20.sp, lineHeight = 29.sp)
+        Text("What\u2019s on your mind today?", fontSize = 20.sp, lineHeight = 29.sp,
+            color = colors.onSurfaceVariant)
+        Spacer(Modifier.height(22.dp))
+        SuggestionDeck(expanded, onExpand, onDraft)
     }
 }
 
@@ -170,14 +156,13 @@ private fun ChatAgentMessage(
     choiceEligible: Boolean,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text("METIS", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
         SelectionContainer(Modifier.testTag("request_result")) {
             Text(result.message,
                 color = if (result.status == AgentResultStatus.FAILED) MaterialTheme.colorScheme.error
                     else MaterialTheme.colorScheme.onSurface)
         }
         if (!eligible && (result.proposals.isNotEmpty() || result.completedActions.isNotEmpty())) {
-            Text("Inactive · only the current result can be acted on.", style = MaterialTheme.typography.bodySmall,
+            Text("Inactive Â· only the current result can be acted on.", style = MaterialTheme.typography.bodySmall,
                 modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
         }
         TaskRequestActions(result, busy, onAccept, onUndo, onReject, eligible)

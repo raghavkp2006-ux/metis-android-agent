@@ -1,6 +1,5 @@
 package dev.metis.agent.presentation.designsystem
 
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
 import androidx.compose.material3.Typography
@@ -41,23 +40,23 @@ val AgentLightColors = lightColorScheme(
 
 @Suppress("MagicNumber")
 val AgentDarkColors = darkColorScheme(
-    primary = Color(0xFFAAC7FF), onPrimary = Color(0xFF09285E),
-    primaryContainer = Color(0xFF17366A), onPrimaryContainer = Color(0xFFD7E4FF),
-    secondary = Color(0xFFB2BFD5), onSecondary = Color(0xFF101D31),
-    secondaryContainer = Color(0xFF22324B), onSecondaryContainer = Color(0xFFEEF3FF),
-    tertiary = Color(0xFFAAC7FF), onTertiary = Color(0xFF09285E),
-    tertiaryContainer = Color(0xFF17366A), onTertiaryContainer = Color(0xFFD7E4FF),
-    background = Color(0xFF091321), onBackground = Color(0xFFEEF3FF),
-    surface = Color(0xFF122035), onSurface = Color(0xFFEEF3FF),
-    surfaceVariant = Color(0xFF22324B), onSurfaceVariant = Color(0xFFB2BFD5),
-    surfaceTint = Color(0xFFAAC7FF),
-    surfaceDim = Color(0xFF091321), surfaceBright = Color(0xFF2D3D57),
-    surfaceContainerLowest = Color(0xFF091321), surfaceContainerLow = Color(0xFF0E1B2E),
-    surfaceContainer = Color(0xFF122035), surfaceContainerHigh = Color(0xFF1A2A42),
-    surfaceContainerHighest = Color(0xFF22324B),
-    outline = Color(0xFF8395B1), outlineVariant = Color(0xFF2D3D57),
-    inverseSurface = Color(0xFFEEF3FF), inverseOnSurface = Color(0xFF101D31),
-    inversePrimary = Color(0xFF285BDA),
+    primary = Color(0xFFF2F2F2), onPrimary = Color(0xFF111111),
+    primaryContainer = Color(0xFF292929), onPrimaryContainer = Color(0xFFFAFAFA),
+    secondary = Color(0xFFAFAFAF), onSecondary = Color(0xFF101010),
+    secondaryContainer = Color(0xFF303030), onSecondaryContainer = Color(0xFFFAFAFA),
+    tertiary = Color(0xFFF2F2F2), onTertiary = Color(0xFF111111),
+    tertiaryContainer = Color(0xFF292929), onTertiaryContainer = Color(0xFFFAFAFA),
+    background = Color(0xFF000000), onBackground = Color(0xFFFAFAFA),
+    surface = Color(0xFF171717), onSurface = Color(0xFFFAFAFA),
+    surfaceVariant = Color(0xFF303030), onSurfaceVariant = Color(0xFFAFAFAF),
+    surfaceTint = Color(0xFFF2F2F2),
+    surfaceDim = Color(0xFF000000), surfaceBright = Color(0xFF424242),
+    surfaceContainerLowest = Color(0xFF000000), surfaceContainerLow = Color(0xFF101010),
+    surfaceContainer = Color(0xFF171717), surfaceContainerHigh = Color(0xFF212121),
+    surfaceContainerHighest = Color(0xFF303030),
+    outline = Color(0xFF909090), outlineVariant = Color(0xFF424242),
+    inverseSurface = Color(0xFFFAFAFA), inverseOnSurface = Color(0xFF101010),
+    inversePrimary = Color(0xFF333333),
     error = Color(0xFFF2B8B5), onError = Color(0xFF601410),
     errorContainer = Color(0xFF601410), onErrorContainer = Color(0xFFF9DEDC),
 )
@@ -97,7 +96,7 @@ private val AgentShapes = Shapes(
 )
 
 @Composable
-fun AgentTheme(darkTheme: Boolean = isSystemInDarkTheme(), content: @Composable () -> Unit) {
+fun AgentTheme(darkTheme: Boolean = true, content: @Composable () -> Unit) {
     MaterialTheme(
         colorScheme = if (darkTheme) AgentDarkColors else AgentLightColors,
         typography = AgentTypography, shapes = AgentShapes, content = content,

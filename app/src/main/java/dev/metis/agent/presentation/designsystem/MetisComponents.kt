@@ -40,7 +40,7 @@ data class MetisSemanticColors(
 object MetisTokens {
     val colors: MetisSemanticColors
         @Composable get() = if (MaterialTheme.colorScheme.background.luminanceIsDark()) {
-            MetisSemanticColors(Color(0xFF82DEB4), Color(0xFFFFD18C), Color(0xFFB6D8FF), Color(0xFF4E8EFF))
+            MetisSemanticColors(Color(0xFF82DEB4), Color(0xFFFFD18C), Color(0xFFEEEEEE), Color(0xFFBBBBBB))
         } else {
             MetisSemanticColors(Color(0xFF16734D), Color(0xFF875100), Color(0xFF285BDA), Color(0xFF79ADFF))
         }

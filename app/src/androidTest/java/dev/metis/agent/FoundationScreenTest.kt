@@ -1,7 +1,6 @@
 package dev.metis.agent
 
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
@@ -48,7 +47,7 @@ class FoundationScreenTest {
             composeRule.activityRule.scenario.recreate()
             waitFor("MEMORY CREATED")
             composeRule.enterFrontend()
-            composeRule.onNodeWithTag("send_request").assertIsNotEnabled()
+            composeRule.onNodeWithTag("send_request").assertDoesNotExist()
         } finally {
             stores.event.delete(event.metadata.id, 0)
             stores.reminder.delete(reminder.metadata.id, 0)

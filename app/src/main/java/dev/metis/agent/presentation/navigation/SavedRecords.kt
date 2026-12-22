@@ -9,37 +9,12 @@ import dev.metis.agent.R
 import dev.metis.agent.domain.storage.TaskStatus
 import dev.metis.agent.domain.storage.CalendarOverlap
 import dev.metis.agent.presentation.designsystem.EmptyState
-import dev.metis.agent.presentation.designsystem.ErrorState
-import dev.metis.agent.presentation.designsystem.LoadingState
 import dev.metis.agent.presentation.designsystem.ScheduleBlock
 import dev.metis.agent.presentation.designsystem.TaskRow
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
-
-@Composable
-internal fun SavedRecords(
-    destination: ShellDestination, records: RecordsUiState, onReload: () -> Unit, onSearch: (String) -> Unit,
-    onSearchMore: () -> Unit,
-    onMemoryFilter: (dev.metis.agent.domain.storage.MemoryOrigin?) -> Unit,
-    onRequest: (String) -> Unit = {},
-) {
-    Text(stringResource(destination.description))
-    when {
-        records.loading -> LoadingState(stringResource(R.string.storage_loading))
-        records.failed -> ErrorState(stringResource(R.string.storage_error), onReload)
-        else -> {
-            FoundationRecords(destination)
-            when (destination) {
-                ShellDestination.TODAY -> TaskRecords(records)
-                ShellDestination.PLAN -> ScheduleRecords(records, onRequest)
-                ShellDestination.YOU -> MemoryWorkspace(records, onSearch, onSearchMore, onMemoryFilter)
-                else -> Unit
-            }
-        }
-    }
-}
 
 @Composable
 internal fun TaskRecords(records: RecordsUiState) {

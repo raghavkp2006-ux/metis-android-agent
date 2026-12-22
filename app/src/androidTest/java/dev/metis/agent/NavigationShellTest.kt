@@ -2,14 +2,17 @@ package dev.metis.agent
 
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeLeft
+import androidx.compose.ui.test.swipeRight
 import androidx.compose.ui.test.performTextInput
 import androidx.lifecycle.ViewModelProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -28,13 +31,34 @@ class NavigationShellTest {
     @Before fun welcome() { composeRule.enterFrontend() }
 
     @Test fun chatIsDefaultAndEveryWorkspaceKeepsGlobalComposer() {
-        composeRule.onNodeWithTag("screen_title").assertTextContains("METIS")
-        composeRule.onNodeWithTag("send_request").assertIsNotEnabled()
+        composeRule.onNodeWithText("Ask METIS").assertIsDisplayed()
+        composeRule.onNodeWithTag("send_request").assertDoesNotExist()
         Workspace.entries.forEach { workspace ->
             composeRule.navigateWorkspace(workspace.name)
-            composeRule.onNodeWithTag("screen_title").assertTextContains(workspace.title)
+            if (workspace == Workspace.CHAT) composeRule.onNodeWithText("Plan my day").assertIsDisplayed()
+            else composeRule.onNodeWithTag("screen_title").assertTextContains(workspace.title)
             composeRule.onNodeWithTag("composer_input").assertIsDisplayed()
         }
+    }
+
+    @Test fun swipingSuggestionsMovesBothWaysWithoutSubmitting() {
+        val deck = composeRule.onNodeWithTag("suggestion_deck")
+        composeRule.onNodeWithText("Plan my day").assertIsDisplayed()
+        deck.performTouchInput { swipeLeft() }
+        composeRule.onNodeWithText("What should I do?").assertIsDisplayed()
+        deck.performTouchInput { swipeRight() }
+        composeRule.onNodeWithText("Plan my day").assertIsDisplayed()
+        composeRule.onNodeWithTag("send_request").assertDoesNotExist()
+        composeRule.onNodeWithTag("request_result").assertDoesNotExist()
+    }
+
+    @Test fun sidebarSearchFiltersAndOpensWorkspace() {
+        composeRule.onNodeWithTag("open_navigation").performClick()
+        composeRule.onNodeWithContentDescription("Search").performClick()
+        composeRule.onNodeWithTag("sidebar_search").performTextInput("mem")
+        composeRule.onNodeWithTag("workspace_PLAN").assertDoesNotExist()
+        composeRule.onNodeWithTag("workspace_MEMORY").assertIsDisplayed().performClick()
+        composeRule.onNodeWithTag("screen_title").assertTextContains("Memory")
     }
 
     @Test fun draftSurvivesWorkspaceNavigationAndRotation() {
@@ -58,7 +82,7 @@ class NavigationShellTest {
         }
         assertEquals("", composeRule.onNodeWithTag("composer_input").fetchSemanticsNode()
             .config[SemanticsProperties.EditableText].text)
-        composeRule.onNodeWithTag("send_request").assertIsNotEnabled()
+        composeRule.onNodeWithTag("send_request").assertDoesNotExist()
     }
 
     @Test fun shortcutPrefillsWithoutSubmittingAndNewChatClearsDraft() {
@@ -70,7 +94,7 @@ class NavigationShellTest {
         composeRule.onNodeWithText("New chat", useUnmergedTree = true)
         composeRule.onNodeWithText("Starts a fresh temporary conversation.", substring = true).assertIsDisplayed()
         composeRule.onNodeWithTag("confirm_new_chat").performClick()
-        composeRule.onNodeWithTag("send_request").assertIsNotEnabled()
+        composeRule.onNodeWithTag("send_request").assertDoesNotExist()
     }
 
     @Test fun submittedConversationSurvivesRotationAndWorkspaceNavigation() {

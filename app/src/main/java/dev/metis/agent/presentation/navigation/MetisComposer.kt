@@ -4,9 +4,6 @@ import android.Manifest
 import android.content.pm.PackageManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -15,7 +12,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.stringResource
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
@@ -35,17 +31,20 @@ internal fun MetisComposer(
     onDraft: (String) -> Unit,
     request: RequestUiState,
     onSubmit: (InputSource) -> Unit,
+    onAdd: () -> Unit,
+    showVoicePurpose: MutableState<Boolean>,
 ) {
     val context = LocalContext.current
     val currentExternalDraft = rememberUpdatedState(draft)
     val currentOnDraft = rememberUpdatedState(onDraft)
     val lastExternalDraft = remember { mutableStateOf(draft) }
+    val level = remember { androidx.compose.runtime.mutableFloatStateOf(0f) }
+    val partial = remember { mutableStateOf("") }
     val voicePhase = remember { mutableStateOf(VoiceInputPhase.IDLE) }
     val voiceMessage = remember { mutableStateOf<String?>(null) }
     val onlineRetryAvailable = remember { mutableStateOf(false) }
     val source = remember { mutableStateOf(InputSource.TEXT) }
     val lastTranscript = remember { mutableStateOf<String?>(null) }
-    val showVoicePurpose = remember { mutableStateOf(false) }
     val originalDraft = remember { mutableStateOf("") }
     val originalSource = remember { mutableStateOf(InputSource.TEXT) }
     val controller = remember(context) {
@@ -54,6 +53,7 @@ internal fun MetisComposer(
             onTranscript = { transcript ->
                 source.value = InputSource.VOICE
                 val bounded = transcript.take(ShellViewModel.MAX_DRAFT_LENGTH)
+                partial.value = bounded
                 lastTranscript.value = bounded
                 draftState.value = bounded
                 currentOnDraft.value(bounded)
@@ -62,7 +62,12 @@ internal fun MetisComposer(
                     context.getString(R.string.voice_transcript_too_long)
                 } else null
             },
-            onPhaseChanged = { voicePhase.value = it },
+            onLevel = { level.floatValue = it },
+            onPhaseChanged = {
+                level.floatValue = 0f
+                if (it == VoiceInputPhase.LISTENING) partial.value = ""
+                voicePhase.value = it
+            },
             onMessage = { message ->
                 onlineRetryAvailable.value = message == VoiceInputMessage.ONLINE_FALLBACK_AVAILABLE
                 voiceMessage.value = context.getString(message.resourceId())
@@ -115,7 +120,20 @@ internal fun MetisComposer(
         // Typing stays local to the composer; the shell state is only updated when leaving or sending.
         if (draftState.value != currentExternalDraft.value) currentOnDraft.value(draftState.value)
     }
+    fun cancelVoice() {
+        controller.cancel()
+        draftState.value = originalDraft.value
+        currentOnDraft.value(originalDraft.value)
+        source.value = originalSource.value
+        lastTranscript.value = if (originalSource.value == InputSource.VOICE) originalDraft.value else null
+        voiceMessage.value = null
+        onlineRetryAvailable.value = false
+    }
+    LifecycleEventEffect(Lifecycle.Event.ON_STOP) {
+        if (voicePhase.value != VoiceInputPhase.IDLE) cancelVoice()
+    }
     AgentComposer(
+        onAdd = onAdd,
         value = draftState.value,
         onValueChange = { value ->
             source.value = InputSource.TEXT
@@ -139,15 +157,7 @@ internal fun MetisComposer(
             if (voicePhase.value == VoiceInputPhase.LISTENING) controller.stop()
             else showVoicePurpose.value = true
         },
-        onCancelVoice = {
-            controller.cancel()
-            draftState.value = originalDraft.value
-            currentOnDraft.value(originalDraft.value)
-            source.value = originalSource.value
-            lastTranscript.value = if (originalSource.value == InputSource.VOICE) originalDraft.value else null
-            voiceMessage.value = null
-            onlineRetryAvailable.value = false
-        },
+        onCancelVoice = ::cancelVoice,
         onRetryOnline = {
             onlineRetryAvailable.value = false
             voiceMessage.value = null
@@ -157,21 +167,16 @@ internal fun MetisComposer(
             )
         },
     )
-    if (showVoicePurpose.value) {
-        AlertDialog(
-            onDismissRequest = { showVoicePurpose.value = false },
-            title = { Text(stringResource(R.string.voice_purpose_title)) },
-            text = { Text(stringResource(if (VoiceRuntime.onlineFallbackAllowed(context)) {
-                R.string.voice_purpose_online
-            } else R.string.voice_purpose_offline)) },
-            confirmButton = {
-                TextButton(onClick = ::startAfterDisclosure) { Text(stringResource(R.string.action_continue)) }
-            },
-            dismissButton = {
-                TextButton(onClick = { showVoicePurpose.value = false }) {
-                    Text(stringResource(R.string.action_not_now))
-                }
-            },
+    if (showVoicePurpose.value || voicePhase.value != VoiceInputPhase.IDLE) {
+        val close = {
+            showVoicePurpose.value = false
+            if (voicePhase.value != VoiceInputPhase.IDLE) cancelVoice()
+        }
+        VoiceScreen(
+            phase = voicePhase.value, level = level, transcript = partial.value,
+            onlineAllowed = VoiceRuntime.onlineFallbackAllowed(context),
+            onStart = ::startAfterDisclosure, onStop = controller::stop, onClose = close,
+            onTools = { close(); onAdd() },
         )
     }
 }

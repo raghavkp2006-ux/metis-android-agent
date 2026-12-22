@@ -70,7 +70,7 @@ class FoundationSmokeTest {
     }
 
     private fun assertFoundationVisible() {
-        composeRule.onNodeWithText("METIS").assertIsDisplayed()
-        composeRule.onNodeWithText("Temporary chat").assertIsDisplayed()
+        composeRule.onNodeWithText("Ask METIS").assertIsDisplayed()
+        composeRule.onNodeWithText("Plan my day").assertIsDisplayed()
     }
 }
