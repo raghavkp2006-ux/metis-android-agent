@@ -6,6 +6,7 @@ import dev.metis.agent.domain.agent.ActionProposal
 import dev.metis.agent.domain.agent.ActionReceipt
 import dev.metis.agent.domain.agent.AgentIntent
 import dev.metis.agent.domain.agent.AgentRequest
+import dev.metis.agent.domain.agent.AgentResult
 import dev.metis.agent.domain.agent.AgentResultStatus
 import dev.metis.agent.domain.agent.AutonomyLevel
 import dev.metis.agent.domain.agent.CallAction
@@ -110,7 +111,9 @@ class PrivateBaselineTest {
             val fields = line.split('\t').map { it.trim() }
             val error = "Check TSV row ${index + 2}"
             require(fields.size in 5..(if (columns == original) 5 else 5 + slots.size)) { error }
-            val (label, proposal, style, context, phrase) = fields
+            val (label, proposal, style) = fields
+            val context = fields[3]
+            val phrase = fields[4]
             val expected = slots.indices.map { fields.getOrNull(5 + it).orEmpty() }
             if (phrase.isEmpty() && context.isEmpty() && expected.all { it.isEmpty() }) return@mapIndexedNotNull null
             val date = expected[2]
@@ -164,7 +167,9 @@ class PrivateBaselineTest {
 
     // The classifier sees the final text only. Score contextual turns via the chat path separately.
     private class Outcome(val sample: Case, val intent: AgentIntent?, val proposals: List<String>,
-                          val followUp: Boolean, val failed: Boolean, val writes: Int, actual: List<String?>) {
+                          results: List<AgentResult>, val writes: Int, actual: List<String?>) {
+        val followUp = results.any { it.followUp != null }
+        val failed = results.isEmpty() || results.any { it.status == AgentResultStatus.FAILED }
         val wrongProposals = proposals.size - if (sample.proposal in proposals) 1 else 0
         val matches = sample.expected.mapIndexed { index, value ->
             if (value.isEmpty()) null else value.equals(actual[index]?.trim(), ignoreCase = true)
@@ -232,23 +237,36 @@ class PrivateBaselineTest {
             val entities = runBlocking { rules.extract(request) }
             values(entities, proposals.singleOrNull(), clock.zone)
         }
-        return Outcome(sample, predicted, proposals.map(::kind), results.any { it.followUp != null },
-            results.isEmpty() || results.any { it.status == AgentResultStatus.FAILED },
+        return Outcome(sample, predicted, proposals.map(::kind), results,
             taskStore.writes + actions.writes.size + externalStore.writes, actual)
     }
 
     // Prefer the resolved proposal for follow-ups. No guessing dates from raw text or the labels.
     private fun values(entities: List<ExtractedEntity>, action: Action?, zone: ZoneId): List<String?> {
-        fun raw(kind: EntityKind) = entities.singleOrNull { it.type == kind }?.rawValue
-        val mutation = (action as? TaskAction)?.mutation
-        val person = when (action) {
+        val person = personValue(entities, action)
+        val title = titleValue(entities, action)
+        val temporal = entities.singleOrNull { it.type == EntityKind.TIME }?.normalizedValue
+        val resolved = resolvedTime(action, temporal, zone)
+        val date = (action as? CreatePromiseAction)?.dueDate?.toString() ?: resolved?.toLocalDate()?.toString()
+            ?: (temporal as? NormalizedValue.Text)?.value
+        return listOf(person, title, date, resolved?.toLocalTime()?.toString()?.take(5))
+    }
+
+    private fun personValue(entities: List<ExtractedEntity>, action: Action?): String? {
+        val person = entities.singleOrNull { it.type == EntityKind.PERSON }?.rawValue
+        return when (action) {
             is CreatePromiseAction -> action.personName
-            is CreateReminderAction -> action.personName ?: raw(EntityKind.PERSON)
+            is CreateReminderAction -> action.personName ?: person
             is CallAction -> action.targetLabel
             is MessageAction -> action.recipient
-            else -> raw(EntityKind.PERSON)
+            else -> person
         }
-        val title = when (action) {
+    }
+
+    private fun titleValue(entities: List<ExtractedEntity>, action: Action?): String? {
+        fun raw(kind: EntityKind) = entities.singleOrNull { it.type == kind }?.rawValue
+        val mutation = (action as? TaskAction)?.mutation
+        return when (action) {
             is CreateReminderAction -> action.title
             is CreatePromiseAction -> action.description
             is MessageAction, is CallAction -> null
@@ -258,8 +276,11 @@ class PrivateBaselineTest {
                 else -> raw(EntityKind.TITLE) ?: raw(EntityKind.TASK)
             }
         }
-        val temporal = entities.singleOrNull { it.type == EntityKind.TIME }?.normalizedValue
-        val resolved = when (action) {
+    }
+
+    private fun resolvedTime(action: Action?, temporal: NormalizedValue?, zone: ZoneId): java.time.LocalDateTime? {
+        val mutation = (action as? TaskAction)?.mutation
+        return when (action) {
             is CreateReminderAction -> action.trigger.local
             is CreateAlarmAction -> action.trigger.local
             is CreatePromiseAction -> action.dueAt?.atZone(zone)?.toLocalDateTime()
@@ -269,9 +290,6 @@ class PrivateBaselineTest {
                 else -> (temporal as? NormalizedValue.Time)?.value?.local
             }
         }
-        val date = (action as? CreatePromiseAction)?.dueDate?.toString() ?: resolved?.toLocalDate()?.toString()
-            ?: (temporal as? NormalizedValue.Text)?.value
-        return listOf(person, title, date, resolved?.toLocalTime()?.toString()?.take(5))
     }
 
     private fun kind(action: Action): String = when (action) {
