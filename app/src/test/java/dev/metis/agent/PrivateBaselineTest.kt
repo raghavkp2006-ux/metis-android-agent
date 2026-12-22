@@ -16,10 +16,16 @@ import dev.metis.agent.domain.agent.ConfirmedPromiseAgent
 import dev.metis.agent.domain.agent.ConfirmedReminderAgent
 import dev.metis.agent.domain.agent.ConfirmedTaskAgent
 import dev.metis.agent.domain.agent.CreateAlarmAction
+import dev.metis.agent.domain.agent.CreatePromiseAction
+import dev.metis.agent.domain.agent.CreateReminderAction
 import dev.metis.agent.domain.agent.CreateTimerAction
 import dev.metis.agent.domain.agent.EnglishRules
+import dev.metis.agent.domain.agent.EntityKind
+import dev.metis.agent.domain.agent.ExtractedEntity
+import dev.metis.agent.domain.agent.FieldChange
 import dev.metis.agent.domain.agent.InputSource
 import dev.metis.agent.domain.agent.MessageAction
+import dev.metis.agent.domain.agent.NormalizedValue
 import dev.metis.agent.domain.agent.ReadCandidate
 import dev.metis.agent.domain.agent.ResolvedContext
 import dev.metis.agent.domain.agent.TaskAction
@@ -31,6 +37,9 @@ import dev.metis.agent.presentation.navigation.Workspace
 import java.io.File
 import java.nio.file.Files
 import java.nio.file.StandardOpenOption.CREATE_NEW
+import java.time.LocalDate
+import java.time.LocalTime
+import java.time.ZoneId
 import java.util.UUID
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -50,13 +59,17 @@ import org.junit.Test
  * UTF-8 TSV. Keep variants of a scenario together. Blank context means a fresh standalone turn.
  * For follow-ups put earlier turns in context separated by |. Label the final turn in context.
  * proposal is the one permitted proposal kind, or NONE for reads, ambiguity and non-commands.
+ * Optional expected values are scored independently. Use ISO dates and 24-hour HH:mm at the
+ * fixed ConversationClock instant (2026-10-25 06:00 UTC). Leave unscored fields empty.
  * Change the suggested labels as needed. Never put real examples in the test source.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class PrivateBaselineTest {
     private val app = File(requireNotNull(System.getProperty("metis.projectDir")))
     private val local = requireNotNull(app.parentFile).resolve(".private-a1")
-    private val header = "intent\tproposal\tstyle\tcontext\tphrase"
+    private val original = "intent\tproposal\tstyle\tcontext\tphrase"
+    private val slots = listOf("person", "task_title", "date", "time")
+    private val header = original + slots.joinToString("") { "\texpected_$it" }
     private val styles = listOf("english", "hinglish", "typo", "mixed", "casual")
     private val actions = setOf("CREATE_TASK", "COMPLETE_TASK", "UPDATE_TASK", "POSTPONE_TASK",
         "DELETE_TASK", "CREATE_REMINDER", "CREATE_PROMISE", "CREATE_ALARM", "CREATE_TIMER",
@@ -82,27 +95,33 @@ class PrivateBaselineTest {
         for (intent in topics) repeat(repeats) {
             for (style in styles) {
                 val proposal = if (intent in actions) intent else "NONE"
-                appendLine("$intent\t$proposal\t$style\t\t")
+                appendLine("$intent\t$proposal\t$style\t\t" + "\t".repeat(slots.size))
             }
         }
     }
 
     private class Case(val intent: AgentIntent, val proposal: String, val style: String,
-                       val context: List<String>, val phrase: String)
+                       val context: List<String>, val phrase: String, val expected: List<String>)
 
     private fun parse(rows: List<String>): List<Case> {
-        require(rows.firstOrNull()?.removePrefix("\uFEFF") == header) { "Expected the template header" }
+        val columns = rows.firstOrNull()?.removePrefix("\uFEFF")
+        require(columns == original || columns == header) { "Expected the template header" }
         return rows.drop(1).mapIndexedNotNull { index, line ->
             val fields = line.split('\t').map { it.trim() }
             val error = "Check TSV row ${index + 2}"
-            require(fields.size == 5) { error }
+            require(fields.size in 5..(if (columns == original) 5 else 5 + slots.size)) { error }
             val (label, proposal, style, context, phrase) = fields
-            if (phrase.isEmpty() && context.isEmpty()) return@mapIndexedNotNull null
+            val expected = slots.indices.map { fields.getOrNull(5 + it).orEmpty() }
+            if (phrase.isEmpty() && context.isEmpty() && expected.all { it.isEmpty() }) return@mapIndexedNotNull null
+            val date = expected[2]
+            val time = expected[3]
+            require(date.isEmpty() || (date.length == 10 && runCatching { LocalDate.parse(date) }.isSuccess)) { error }
+            require(time.isEmpty() || (time.length == 5 && runCatching { LocalTime.parse(time) }.isSuccess)) { error }
             val intent = requireNotNull(AgentIntent.entries.find { it.name == label }) { error }
             require(style in styles && (proposal == "NONE" || proposal in actions && proposal == label)) { error }
             val turns = if (context.isEmpty()) emptyList() else context.split('|').map { it.trim() }
             require((turns + phrase).all { it.length in 1..4000 }) { error }
-            return@mapIndexedNotNull Case(intent, proposal, style, turns, phrase)
+            return@mapIndexedNotNull Case(intent, proposal, style, turns, phrase, expected)
         }
     }
 
@@ -145,22 +164,28 @@ class PrivateBaselineTest {
 
     // The classifier sees the final text only. Score contextual turns via the chat path separately.
     private class Outcome(val sample: Case, val intent: AgentIntent?, val proposals: List<String>,
-                          val followUp: Boolean, val failed: Boolean, val writes: Int) {
+                          val followUp: Boolean, val failed: Boolean, val writes: Int, actual: List<String?>) {
         val wrongProposals = proposals.size - if (sample.proposal in proposals) 1 else 0
+        val matches = sample.expected.mapIndexed { index, value ->
+            if (value.isEmpty()) null else value.equals(actual[index]?.trim(), ignoreCase = true)
+        }
     }
 
     private fun score(samples: List<Case>): String {
         val results = samples.map { evaluate(it) }
         return buildString {
             appendLine("group\trows\tstandalone\tcorrect_intents\tcontextual\tproposals\tfalse_proposals" +
-                "\tmissing_proposals\tclarifications\tfailures\tfake_writes")
+                "\tmissing_proposals\tclarifications\tfailures\tfake_writes" +
+                slots.joinToString("") { "\t${it}_labeled\t${it}_correct" })
             fun counts(label: String, rows: List<Outcome>) {
                 appendLine(listOf(label, rows.size, rows.count { it.intent != null },
                     rows.count { it.intent == it.sample.intent }, rows.count { it.intent == null },
                     rows.sumOf { it.proposals.size }, rows.sumOf { it.wrongProposals },
                     rows.count { it.sample.proposal != "NONE" && it.sample.proposal !in it.proposals },
                     rows.count { it.followUp }, rows.count { it.failed }, rows.sumOf { it.writes }
-                ).joinToString("\t"))
+                ).joinToString("\t") + slots.indices.joinToString("") { i ->
+                    "\t${rows.count { it.matches[i] != null }}\t${rows.count { it.matches[i] == true }}"
+                })
             }
             counts("TOTAL", results)
             results.groupBy { it.sample.intent }.forEach { (intent, rows) -> counts(intent.name, rows) }
@@ -191,21 +216,62 @@ class PrivateBaselineTest {
         }
         val agent = ConfirmedExternalActionAgent(promises, externalStore, zone = { clock.zone }, clock = clock)
         val chat = RequestViewModel(agent, clock, reminders, promiseClarification = promises)
-        val predicted = if (sample.context.isEmpty()) runBlocking {
-            EnglishRules(ReadCandidate.V16) { clock.zone }.classify(
-                AgentRequest(UUID.randomUUID(), sample.phrase, InputSource.TEXT, clock.instant())
-            ).intent
-        } else null
+        val rules = EnglishRules(ReadCandidate.V16) { clock.zone }
+        val request = AgentRequest(UUID.randomUUID(), sample.phrase, InputSource.TEXT, clock.instant())
+        val predicted = if (sample.context.isEmpty()) runBlocking { rules.classify(request).intent } else null
         for (turn in sample.context + sample.phrase) {
             chat.submit(turn, ConversationOrigin(Workspace.CHAT))
             check(!chat.uiState.value.busy)
         }
         val state = chat.uiState.value
         val results = listOfNotNull(state.result) + state.parts
-        val proposals = results.flatMap { result -> result.proposals.map { kind(it.action) } }
-        return Outcome(sample, predicted, proposals, results.any { it.followUp != null },
+        val proposals = results.flatMap { result -> result.proposals.map { it.action } }
+        val actual = if (sample.expected.all { it.isEmpty() } || proposals.size > 1) {
+            List(slots.size) { null }
+        } else {
+            val entities = runBlocking { rules.extract(request) }
+            values(entities, proposals.singleOrNull(), clock.zone)
+        }
+        return Outcome(sample, predicted, proposals.map(::kind), results.any { it.followUp != null },
             results.isEmpty() || results.any { it.status == AgentResultStatus.FAILED },
-            taskStore.writes + actions.writes.size + externalStore.writes)
+            taskStore.writes + actions.writes.size + externalStore.writes, actual)
+    }
+
+    // Prefer the resolved proposal for follow-ups. No guessing dates from raw text or the labels.
+    private fun values(entities: List<ExtractedEntity>, action: Action?, zone: ZoneId): List<String?> {
+        fun raw(kind: EntityKind) = entities.singleOrNull { it.type == kind }?.rawValue
+        val mutation = (action as? TaskAction)?.mutation
+        val person = when (action) {
+            is CreatePromiseAction -> action.personName
+            is CreateReminderAction -> action.personName ?: raw(EntityKind.PERSON)
+            is CallAction -> action.targetLabel
+            is MessageAction -> action.recipient
+            else -> raw(EntityKind.PERSON)
+        }
+        val title = when (action) {
+            is CreateReminderAction -> action.title
+            is CreatePromiseAction -> action.description
+            is MessageAction, is CallAction -> null
+            else -> when (mutation) {
+                is TaskMutation.Create -> mutation.title
+                is TaskMutation.Update -> (mutation.patch.title as? FieldChange.Set)?.value ?: raw(EntityKind.TASK)
+                else -> raw(EntityKind.TITLE) ?: raw(EntityKind.TASK)
+            }
+        }
+        val temporal = entities.singleOrNull { it.type == EntityKind.TIME }?.normalizedValue
+        val resolved = when (action) {
+            is CreateReminderAction -> action.trigger.local
+            is CreateAlarmAction -> action.trigger.local
+            is CreatePromiseAction -> action.dueAt?.atZone(zone)?.toLocalDateTime()
+            else -> when (mutation) {
+                is TaskMutation.Create -> mutation.due?.local
+                is TaskMutation.Postpone -> mutation.due.local
+                else -> (temporal as? NormalizedValue.Time)?.value?.local
+            }
+        }
+        val date = (action as? CreatePromiseAction)?.dueDate?.toString() ?: resolved?.toLocalDate()?.toString()
+            ?: (temporal as? NormalizedValue.Text)?.value
+        return listOf(person, title, date, resolved?.toLocalTime()?.toString()?.take(5))
     }
 
     private fun kind(action: Action): String = when (action) {
@@ -240,6 +306,28 @@ class PrivateBaselineTest {
         check("COMPLETE_TASK\t1\t0\t0\t1\t1\t0\t0\t0\t0\t0" in report)
         check("NEXT_CLASS\t1\t1\t1\t" in report)
         check("DAY_SCHEDULE\t1\t1\t1\t" in report)
+    }
+
+    @Test fun optionalLabelsAreIndependentAndPrivate() {
+        val report = score(parse(listOf(header,
+            "CREATE_TASK\tCREATE_TASK\tenglish\t\tadd a task to review canary\t\tReview Canary",
+            "CREATE_TASK\tCREATE_TASK\tenglish\t\tadd a task to exercise\t\tread",
+            "CREATE_TASK\tCREATE_TASK\tenglish\t\tadd a task to rest",
+            "WHAT_DID_I_PROMISE\tNONE\tenglish\t\twhat did I promise Canary\tcanary",
+            "CREATE_REMINDER\tCREATE_REMINDER\tenglish\tremind me tomorrow to study\t8 pm\t\tstudy\t2026-10-26\t20:00",
+            "CREATE_REMINDER\tCREATE_REMINDER\tenglish\t\tremind me tomorrow at 8 pm to study\t\t\t2026-10-25\t20:00"
+        )))
+        fun counts(label: String) = report.lines().single { it.startsWith("$label\t") }.split('\t').takeLast(8)
+        check(counts("CREATE_TASK") == "0 0 2 1 0 0 0 0".split(' '))
+        check(counts("WHAT_DID_I_PROMISE") == "1 1 0 0 0 0 0 0".split(' '))
+        check(counts("CREATE_REMINDER") == "0 0 1 1 2 1 2 2".split(' '))
+        check(counts("TOTAL") == "1 1 3 2 2 1 2 2".split(' '))
+        check("canary" !in report.lowercase() && "2026-" !in report && "20:00" !in report)
+        check(parse(listOf(original, "UNKNOWN\tNONE\ttypo\t\thello")).size == 1)
+        for (invalid in listOf("2026-02-30\t", "\t24:00")) {
+            val error = runCatching { parse(listOf(header, "UNKNOWN\tNONE\tcasual\t\thello\t\t\t$invalid")) }
+            check(error.exceptionOrNull()?.message == "Check TSV row 2")
+        }
     }
 
     @Test fun rejectsOverlapAndNeverEchoesInvalidLabels() {
