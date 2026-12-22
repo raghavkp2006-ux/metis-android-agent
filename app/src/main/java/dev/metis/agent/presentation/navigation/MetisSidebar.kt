@@ -6,7 +6,20 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicTextField
@@ -18,8 +31,19 @@ import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.DateRange
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.material3.Button
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
@@ -43,7 +67,8 @@ import androidx.compose.ui.unit.sp
 import dev.metis.agent.presentation.designsystem.liquidGlass
 
 private val pinned = listOf(Workspace.PROJECTS_GOALS, Workspace.PLAN, Workspace.MEMORY)
-private val tools = listOf(Workspace.HABITS, Workspace.PEOPLE, Workspace.INSIGHTS, Workspace.ACTIVITY, Workspace.SETTINGS)
+private val tools = listOf(Workspace.HABITS, Workspace.PEOPLE, Workspace.INSIGHTS,
+    Workspace.ACTIVITY, Workspace.SETTINGS)
 
 @Composable
 internal fun MetisSidebar(
@@ -83,43 +108,11 @@ internal fun MetisSidebar(
                 .verticalScroll(scroll).padding(horizontal = 16.dp)
                 .padding(top = if (searching) 12.dp else 56.dp, bottom = 16.dp)) {
                 if (!searching) {
-                    Shortcut("Home", !more && current == Workspace.CHAT, { navigate(Workspace.CHAT) }) {
-                        Icon(Icons.Outlined.Home, null, Modifier.size(28.dp))
-                    }
-                    Shortcut("Today", !more && current == Workspace.TODAY, { navigate(Workspace.TODAY) },
-                        Modifier.testTag("workspace_TODAY")) {
-                        Icon(Icons.Outlined.DateRange, null, Modifier.size(28.dp))
-                    }
-                    Shortcut("More", more, showMore) {
-                        val tint = LocalContentColor.current
-                        Canvas(Modifier.size(28.dp)) {
-                            for (x in listOf(8, 20)) for (y in listOf(8, 20)) {
-                                drawCircle(tint, 4.dp.toPx(), Offset(x.dp.toPx(), y.dp.toPx()),
-                                    style = Stroke(2.dp.toPx()))
-                            }
-                        }
-                    }
-                    SidebarHeading("Pinned")
-                    pinned.forEach { item ->
-                        SidebarLink(item, item.title, !more && current == item, navigate)
-                    }
-                    Text("See all", Modifier.fillMaxWidth().clickable(onClick = showMore).padding(12.dp),
-                        style = MaterialTheme.typography.bodyLarge, color = colors.onSurfaceVariant)
-                    SidebarHeading("Chats")
-                    SidebarLink(Workspace.CHAT, chatTitle, false, navigate)
-                    SidebarHeading("Tools")
-                    tools.forEach { item -> SidebarLink(item, item.title, !more && current == item, navigate) }
+                    SidebarItems(current, more, chatTitle, navigate, showMore)
                 } else {
-                    val matches = Workspace.entries.filter { item ->
-                        item.title.contains(query.trim(), ignoreCase = true) ||
-                            item == Workspace.CHAT && chatTitle.contains(query.trim(), ignoreCase = true)
-                    }
-                    SidebarHeading(if (matches.isEmpty()) "No matches" else "Chat and workspaces")
-                    matches.forEach { item ->
-                        SidebarLink(item, if (item == Workspace.CHAT) chatTitle else item.title, false) {
-                            stopSearch()
-                            navigate(it)
-                        }
+                    SidebarMatches(query, chatTitle) {
+                        stopSearch()
+                        navigate(it)
                     }
                 }
             }
@@ -146,6 +139,51 @@ internal fun MetisSidebar(
             }
         }
     }
+}
+
+@Composable
+private fun SidebarMatches(query: String, chatTitle: String, select: (Workspace) -> Unit) {
+    val matches = Workspace.entries.filter { item ->
+        item.title.contains(query.trim(), ignoreCase = true) ||
+            item == Workspace.CHAT && chatTitle.contains(query.trim(), ignoreCase = true)
+    }
+    SidebarHeading(if (matches.isEmpty()) "No matches" else "Chat and workspaces")
+    matches.forEach { item ->
+        SidebarLink(item, if (item == Workspace.CHAT) chatTitle else item.title, false, select)
+    }
+}
+
+@Composable
+private fun SidebarItems(
+    current: Workspace, more: Boolean, chatTitle: String, navigate: (Workspace) -> Unit, showMore: () -> Unit,
+) {
+    val colors = MaterialTheme.colorScheme
+    Shortcut("Home", !more && current == Workspace.CHAT, { navigate(Workspace.CHAT) }) {
+        Icon(Icons.Outlined.Home, null, Modifier.size(28.dp))
+    }
+    Shortcut("Today", !more && current == Workspace.TODAY, { navigate(Workspace.TODAY) },
+        Modifier.testTag("workspace_TODAY")) {
+        Icon(Icons.Outlined.DateRange, null, Modifier.size(28.dp))
+    }
+    Shortcut("More", more, showMore) {
+        val tint = LocalContentColor.current
+        Canvas(Modifier.size(28.dp)) {
+            for (x in listOf(8, 20)) for (y in listOf(8, 20)) {
+                drawCircle(tint, 4.dp.toPx(), Offset(x.dp.toPx(), y.dp.toPx()),
+                    style = Stroke(2.dp.toPx()))
+            }
+        }
+    }
+    SidebarHeading("Pinned")
+    pinned.forEach { item ->
+        SidebarLink(item, item.title, !more && current == item, navigate)
+    }
+    Text("See all", Modifier.fillMaxWidth().clickable(onClick = showMore).padding(12.dp),
+        style = MaterialTheme.typography.bodyLarge, color = colors.onSurfaceVariant)
+    SidebarHeading("Chats")
+    SidebarLink(Workspace.CHAT, chatTitle, false, navigate)
+    SidebarHeading("Tools")
+    tools.forEach { item -> SidebarLink(item, item.title, !more && current == item, navigate) }
 }
 
 @Composable

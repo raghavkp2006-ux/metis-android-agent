@@ -35,9 +35,7 @@ internal fun MetisComposer(
     showVoicePurpose: MutableState<Boolean>,
 ) {
     val context = LocalContext.current
-    val currentExternalDraft = rememberUpdatedState(draft)
     val currentOnDraft = rememberUpdatedState(onDraft)
-    val lastExternalDraft = remember { mutableStateOf(draft) }
     val level = remember { androidx.compose.runtime.mutableFloatStateOf(0f) }
     val partial = remember { mutableStateOf("") }
     val voicePhase = remember { mutableStateOf(VoiceInputPhase.IDLE) }
@@ -104,22 +102,7 @@ internal fun MetisComposer(
         onlineRetryAvailable.value = false
         showVoicePurpose.value = false
     }
-    LaunchedEffect(draft) {
-        if (draft != lastExternalDraft.value) {
-            // Workspace shortcuts and reset can replace a draft without typing in the field.
-            lastExternalDraft.value = draft
-            if (draft != draftState.value) draftState.value = draft
-            if (draft != lastTranscript.value) source.value = InputSource.TEXT
-        }
-    }
-    LaunchedEffect(Unit) {
-        // A locally restored draft can be newer than the ViewModel snapshot after process death.
-        if (draftState.value != currentExternalDraft.value) currentOnDraft.value(draftState.value)
-    }
-    LifecycleEventEffect(Lifecycle.Event.ON_PAUSE) {
-        // Typing stays local to the composer; the shell state is only updated when leaving or sending.
-        if (draftState.value != currentExternalDraft.value) currentOnDraft.value(draftState.value)
-    }
+    SyncDraft(draft, draftState, onDraft, lastTranscript, source)
     fun cancelVoice() {
         controller.cancel()
         draftState.value = originalDraft.value
@@ -188,4 +171,33 @@ private fun VoiceInputMessage.resourceId(): Int = when (this) {
     VoiceInputMessage.NO_RESULT -> R.string.voice_no_result
     VoiceInputMessage.RECOGNITION_FAILED -> R.string.voice_recognition_failed
     VoiceInputMessage.ONLINE_FALLBACK_AVAILABLE -> R.string.voice_online_retry_available
+}
+
+@Composable
+private fun SyncDraft(
+    draft: String,
+    draftState: MutableState<String>,
+    onDraft: (String) -> Unit,
+    lastTranscript: MutableState<String?>,
+    source: MutableState<InputSource>,
+) {
+    val currentExternalDraft = rememberUpdatedState(draft)
+    val currentOnDraft = rememberUpdatedState(onDraft)
+    val lastExternalDraft = remember { mutableStateOf(draft) }
+    LaunchedEffect(draft) {
+        if (draft != lastExternalDraft.value) {
+            // Workspace shortcuts and reset can replace a draft without typing in the field.
+            lastExternalDraft.value = draft
+            if (draft != draftState.value) draftState.value = draft
+            if (draft != lastTranscript.value) source.value = InputSource.TEXT
+        }
+    }
+    LaunchedEffect(Unit) {
+        // A locally restored draft can be newer than the ViewModel snapshot after process death.
+        if (draftState.value != currentExternalDraft.value) currentOnDraft.value(draftState.value)
+    }
+    LifecycleEventEffect(Lifecycle.Event.ON_PAUSE) {
+        // Typing stays local to the composer; the shell state is only updated when leaving or sending.
+        if (draftState.value != currentExternalDraft.value) currentOnDraft.value(draftState.value)
+    }
 }

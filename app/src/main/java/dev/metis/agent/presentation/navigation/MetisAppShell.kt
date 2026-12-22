@@ -189,7 +189,8 @@ internal fun MetisAppShell(
                 ) { padding ->
                     Column(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding).imePadding()) {
                         Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
-                            if (more) WorkspaceGrid(navigate) else Crossfade(targetState = state.workspace, animationSpec = tween(180),
+                            if (more) WorkspaceGrid(navigate) else Crossfade(
+                                targetState = state.workspace, animationSpec = tween(180),
                                 label = "workspace") { workspace ->
                             if (workspace == Workspace.CHAT && !state.privacyOpen) {
                                 ChatWorkspace(request, onDraft, onAccept, onUndo, onReject,
@@ -289,8 +290,9 @@ private fun HeaderButton(label: String, click: () -> Unit, enabled: Boolean, mod
 @Composable
 private fun BottomTabs(workspace: Workspace, more: Boolean, navigate: (Workspace) -> Unit, onMore: () -> Unit) {
     val colors = MaterialTheme.colorScheme
-    Row(Modifier.fillMaxWidth().height(60.dp).padding(bottom = 4.dp), horizontalArrangement = Arrangement.spacedBy(16.dp,
-        Alignment.CenterHorizontally), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().height(60.dp).padding(bottom = 4.dp),
+        horizontalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterHorizontally),
+        verticalAlignment = Alignment.CenterVertically) {
         listOf("Home", "Today", "More").forEachIndexed { index, label ->
             val active = when (index) {
                 0 -> !more && workspace == Workspace.CHAT
@@ -312,18 +314,23 @@ private fun BottomTabs(workspace: Workspace, more: Boolean, navigate: (Workspace
                     color = Color.Transparent) {
                     val tint = if (active) colors.primary else colors.onSurfaceVariant
                     Box(contentAlignment = Alignment.Center) {
-                        if (index < 2) Icon(if (index == 0) Icons.Default.Home else Icons.Default.DateRange,
-                            null, tint = tint)
-                        else Canvas(Modifier.size(24.dp)) {
-                            for (x in listOf(7, 17)) for (y in listOf(7, 17)) {
-                                val point = Offset(x.dp.toPx(), y.dp.toPx())
-                                if (active) drawCircle(tint, 4.dp.toPx(), point)
-                                else drawCircle(tint, 3.dp.toPx(), point, style = Stroke(2.dp.toPx()))
-                            }
-                        }
+                        TabIcon(index, active, tint)
                     }
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun TabIcon(index: Int, active: Boolean, tint: Color) {
+    if (index < 2) Icon(if (index == 0) Icons.Default.Home else Icons.Default.DateRange,
+        null, tint = tint)
+    else Canvas(Modifier.size(24.dp)) {
+        for (x in listOf(7, 17)) for (y in listOf(7, 17)) {
+            val point = Offset(x.dp.toPx(), y.dp.toPx())
+            if (active) drawCircle(tint, 4.dp.toPx(), point)
+            else drawCircle(tint, 3.dp.toPx(), point, style = Stroke(2.dp.toPx()))
         }
     }
 }
