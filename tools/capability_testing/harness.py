@@ -11,8 +11,6 @@ import subprocess
 import sys
 import xml.etree.ElementTree as ET
 
-from emulator_ready import wait_ready
-
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent.parent
 POLICY = json.loads((HERE / "policy.json").read_text(encoding="utf-8"))
@@ -137,8 +135,8 @@ class Device:
             assert_target(args[3])
         if args[:3] == ("shell", "am", "start"):
             assert_target(args[-1].split("/")[0])
-        if args[0] == "reboot" and self.read("shell", "getprop", "ro.kernel.qemu").strip() != "1":
-            raise ValueError("REFUSED: reboot is restricted to the synthetic emulator")
+        if args[0] == "reboot" or args[:2] == ("shell", "reboot"):
+            raise ValueError("REFUSED: the harness never reboots a phone")
         return run([self.adb, "-s", self.serial, *args], timeout=timeout, check=check)
 
     def production_snapshot(self):
@@ -235,28 +233,17 @@ class Device:
         return results
 
 
-def check_emulator_attestation(path, verified):
-    if not path:
-        raise ValueError("REFUSED: physical testing requires a passing full emulator attestation")
-    attestation = json.loads(Path(path).read_text(encoding="utf-8"))
-    if attestation.get("status") != "PASS" or attestation.get("mode") != "suite" or not attestation.get("emulator"):
-        raise ValueError("REFUSED: emulator attestation did not pass the full suite")
-    if not attestation.get("isolation_proof_passed"):
-        raise ValueError("REFUSED: emulator isolation proof is missing")
-    if not attestation.get("emulator_reboot_verified"):
-        raise ValueError("REFUSED: emulator reboot/recovery proof is missing")
-    for field in ("app_sha256", "test_sha256", "source_sha256"):
-        if attestation.get("apk_verification", {}).get(field) != verified[field]:
-            raise ValueError("REFUSED: emulator evidence does not bind the current APKs and source")
+def require_physical(device):
+    if device.serial.startswith("emulator-") or \
+            device.read("shell", "getprop", "ro.kernel.qemu").strip() == "1":
+        raise ValueError("REFUSED: device tests run on a physical phone only, not an emulator")
 
 
 def device_run(args, verified):
+    device = Device(args.sdk, args.serial)
+    require_physical(device)
     destination = Path(args.output)
     destination.mkdir(parents=True, exist_ok=False)
-    device = Device(args.sdk, args.serial)
-    emulator = device.read("shell", "getprop", "ro.kernel.qemu").strip() == "1"
-    if not emulator:
-        check_emulator_attestation(args.emulator_attestation, verified)
     if args.mode == "suite":
         if not args.proof:
             raise ValueError("REFUSED: full suite requires a successful same-device isolation proof")
@@ -269,7 +256,7 @@ def device_run(args, verified):
     for package in (POLICY["target_package"], POLICY["test_package"]):
         if device.read("shell", "pm", "path", package, check=False).strip().startswith("package:"):
             raise ValueError("REFUSED: existing synthetic installation needs a separately reviewed cleanup")
-    result = dict(mode=args.mode, emulator=emulator, device_serial=args.serial,
+    result = dict(mode=args.mode, device_serial=args.serial,
                   apk_verification=verified, production_before=before, status="FAIL",
                   model=device.read("shell", "getprop", "ro.product.model").strip(),
                   android=device.read("shell", "getprop", "ro.build.version.release").strip())
@@ -298,19 +285,11 @@ def device_run(args, verified):
             result["restart_instrumentation"] = device.instrument(destination,
                 "dev.metis.agent.testing.IsolationProofTest#verifySyntheticIsolationMarkerSurvivesRestart",
                 "restart-instrumentation.log")
-            if emulator:
-                device._command("reboot")
-                wait_ready(device.sdk, device.serial)
-                result["reboot_instrumentation"] = device.instrument(destination,
-                    "dev.metis.agent.testing.IsolationProofTest#verifySyntheticIsolationMarkerSurvivesRestart",
-                    "reboot-instrumentation.log")
-                result["emulator_reboot_verified"] = True
         else:
             result["test_class"] = args.test_class or "all"
             result["instrumentation"] = device.instrument(destination, args.test_class)
-            if emulator:
+            if not args.test_class:
                 result["screenshots"] = device.pull_screenshots(destination)
-            result["emulator_reboot_verified"] = proof.get("emulator_reboot_verified", False)
         result["isolation_proof_passed"] = True
         result["status"] = "PASS"
     except Exception as error:
@@ -348,7 +327,6 @@ def main():
     parser.add_argument("--output", required=True)
     parser.add_argument("--serial")
     parser.add_argument("--proof")
-    parser.add_argument("--emulator-attestation")
     parser.add_argument("--test-class", help="Run one allowlisted instrumentation class/method instead of the full suite")
     args = parser.parse_args()
     if args.test_class and args.mode != "suite":

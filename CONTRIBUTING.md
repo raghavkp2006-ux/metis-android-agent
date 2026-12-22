@@ -12,7 +12,7 @@ Clone the repository and use the included wrapper; no system Gradle is needed. S
 ./gradlew --no-daemon :app:assembleDebug :app:assembleRelease :app:testDebugUnitTest :app:lintDebug :app:lintRelease :app:detekt :app:assembleCapabilityTest :app:assembleCapabilityTestAndroidTest :app:verifyCapabilityTestApks
 ```
 
-For instrumented tests, follow the [synthetic capability-test harness](docs/capability-testing/README.md) proof and suite sequence on an explicitly selected emulator. Direct Gradle device tasks are disabled to preserve the production installation.
+For instrumented tests, follow the [synthetic capability-test harness](docs/capability-testing/README.md) proof and suite sequence on an explicitly selected physical phone. Emulators are refused. Direct Gradle device tasks are disabled to preserve the production installation.
 
 Historical corpus tests that require `docs/evaluation` are marked `@Ignore` with an archival reason. They are reported as skipped; self-contained behavior tests remain active. These historical files and retirement source certificates are retained as evidence, but are not requirements for changing production source. The retirement gate still verifies public archive integrity and rejects legacy model assets in APKs.
 
@@ -39,4 +39,4 @@ Physical v2 and the explicit 1 -> 2 migration are also versioned. You supports b
 - State what ran, what passed, and what could not run. Never substitute a compiled test APK for a device test result.
 - Run `git diff --check`; preserve synthetic-only test data and keep private artifacts out of the repository.
 
-GitHub Actions verifies PRs and pushes to main/codex branches and can also be dispatched manually. Android smoke tests run independently on APIs 26 and 36. A missing emulator report is not a passing device test.
+GitHub Actions verifies PRs and pushes to main/codex branches and can also be dispatched manually. CI runs no device tests; run them on a phone before merging. A missing phone report is not a passing device test.

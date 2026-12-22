@@ -32,7 +32,7 @@ Physical schema v4 adds a registered, typed EXPLICIT preference store with encry
 
 Gradle Kotlin DSL and `gradle/libs.versions.toml` hold the pinned plugin/dependency versions. Gradle 8.11.1, AGP 8.10.1, Kotlin 2.1.20, and the matching Kotlin Compose compiler plugin build against API 36, with minimum API 26 and Java/Kotlin bytecode target 17. Release enables R8 optimization and is unsigned; no signing key is stored in the repository.
 
-CI runs compilation, debug/release lint with warnings treated as errors, JVM privacy/contrast regressions, Detekt static analysis, and instrumented APK compilation. Separate emulator jobs run launch/recreation, packaged privacy, and component interactions on APIs 26 and 36. The Phase 1 [recovery run](https://github.com/raghavkp2006-ux/metis-android-agent/actions/runs/37465741379) passes all three jobs; Phase 2 has a separate verification record.
+CI runs compilation, debug/release lint with warnings treated as errors, JVM privacy/contrast regressions, Detekt static analysis, and instrumented APK compilation. Instrumented tests run only on a physical phone through the capability-test harness, not in CI. Earlier emulator results below are historical. The Phase 1 [recovery run](https://github.com/raghavkp2006-ux/metis-android-agent/actions/runs/37465741379) passes all three jobs; Phase 2 has a separate verification record.
 
 Keep the [roadmap](docs/ROADMAP.md) phase gates explicit. A launchable scaffold is not a working reminder agent.
 

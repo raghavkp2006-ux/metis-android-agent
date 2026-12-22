@@ -169,10 +169,9 @@ def get_default_serial():
         res = subprocess.run(['adb', 'devices'], stdout=subprocess.PIPE, stderr=subprocess.PIPE)
         lines = res.stdout.decode('utf-8').splitlines()[1:]
         attached = [l.split()[0] for l in lines if l.strip() and 'device' in l.split()]
-        if 'emulator-5554' in attached:
-            SERIAL = 'emulator-5554'
-        elif attached:
-            SERIAL = attached[0]
+        phones = [s for s in attached if not s.startswith('emulator-')]
+        if phones:
+            SERIAL = phones[0]
     except Exception:
         pass
     return SERIAL
