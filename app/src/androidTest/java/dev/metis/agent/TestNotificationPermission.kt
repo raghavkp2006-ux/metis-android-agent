@@ -28,7 +28,10 @@ internal fun requireTestNotifications(activity: Activity? = null) {
     fun request(host: Activity) {
         TestSafety.requireIsolated(host)
         val label = target.applicationInfo.loadLabel(target.packageManager).toString()
-        val automation = instrumentation.uiAutomation
+        // Start a fresh accessibility session after earlier screenshot and log tests.
+        val automation = requireNotNull(
+            instrumentation.getUiAutomation(UiAutomation.FLAG_DONT_SUPPRESS_ACCESSIBILITY_SERVICES)
+        )
         val info = requireNotNull(automation.serviceInfo)
         val previousFlags = info.flags
         try {
@@ -38,17 +41,19 @@ internal fun requireTestNotifications(activity: Activity? = null) {
             instrumentation.runOnMainSync { host.requestPermissions(arrayOf(permission), 1) }
             val deadline = SystemClock.elapsedRealtime() + GRANT_TIMEOUT_MS
             var clicked = false
+            var status = "waiting for dialog"
             while (!granted() && SystemClock.elapsedRealtime() < deadline) {
-                if (!clicked) clicked = automation.allowTestNotifications(label)
+                if (!clicked) clicked = automation.allowTestNotifications(label) { status = it }
                 SystemClock.sleep(POLL_MS)
             }
             check(granted()) {
                 "POST_NOTIFICATIONS denied for ${TestSafety.TARGET}. " +
-                    "Allow button clicked: $clicked. Check the notification dialog and device policy."
+                    "Allow button clicked: $clicked ($status). Check the notification dialog and device policy."
             }
         } finally {
             info.flags = previousFlags
             automation.serviceInfo = info
+            instrumentation.getUiAutomation(0)
         }
         instrumentation.waitForIdleSync()
     }
@@ -64,16 +69,27 @@ internal fun requireTestNotifications(activity: Activity? = null) {
     }
 }
 
-private fun UiAutomation.allowTestNotifications(label: String): Boolean {
-    // After other screen tests the active accessibility root can still refer to the previous activity.
+private fun UiAutomation.allowTestNotifications(label: String, report: (String) -> Unit): Boolean {
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) clearCache()
     val root = windows.firstOrNull { it.isFocused }?.root ?: rootInActiveWindow ?: return false
-    val controller = root.packageName?.toString() ?: return false
-    if (controller != "com.android.permissioncontroller" && controller != "com.google.android.permissioncontroller") {
-        return false
-    }
-    if (root.findAccessibilityNodeInfosByText(label).none { it.isVisibleToUser }) return false
-    val button = root.findAccessibilityNodeInfosByViewId("$controller:id/permission_allow_button")
-        .singleOrNull { it.isVisibleToUser && it.isEnabled && it.isClickable }
-    return button?.performAction(AccessibilityNodeInfo.ACTION_CLICK) == true
+    report("waiting for permission controller")
+    if (root.packageName?.toString() !in controllers) return false
+    val nodes = root.walkDialog().toList()
+    report("checking app label in ${nodes.size} nodes")
+    if (nodes.none { it.text?.contains(label) == true }) return false
+    report("looking for Allow")
+    val button = nodes.singleOrNull {
+        it.isEnabled && it.isClickable && it.isVisibleToUser &&
+            (it.viewIdResourceName in allowIds || it.text?.toString() == "Allow")
+    } ?: return false
+    report("performing Allow click")
+    return button.performAction(AccessibilityNodeInfo.ACTION_CLICK)
+}
+
+private val controllers = setOf("com.android.permissioncontroller", "com.google.android.permissioncontroller")
+private val allowIds = controllers.map { "$it:id/permission_allow_button" }
+
+private fun AccessibilityNodeInfo.walkDialog(): Sequence<AccessibilityNodeInfo> = sequence {
+    yield(this@walkDialog)
+    for (index in 0 until childCount) getChild(index)?.let { yieldAll(it.walkDialog()) }
 }
