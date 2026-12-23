@@ -1,6 +1,7 @@
 package dev.metis.agent
 
 import android.Manifest
+import android.accessibilityservice.AccessibilityServiceInfo
 import android.app.Activity
 import android.app.UiAutomation
 import android.content.pm.PackageManager
@@ -26,17 +27,28 @@ internal fun requireTestNotifications(activity: Activity? = null) {
 
     fun request(host: Activity) {
         TestSafety.requireIsolated(host)
-        instrumentation.runOnMainSync { host.requestPermissions(arrayOf(permission), 1) }
-        val deadline = SystemClock.elapsedRealtime() + GRANT_TIMEOUT_MS
         val label = target.applicationInfo.loadLabel(target.packageManager).toString()
-        var clicked = false
-        while (!granted() && SystemClock.elapsedRealtime() < deadline) {
-            if (!clicked) clicked = instrumentation.uiAutomation.allowTestNotifications(label)
-            SystemClock.sleep(POLL_MS)
-        }
-        check(granted()) {
-            "POST_NOTIFICATIONS denied for ${TestSafety.TARGET}. " +
-                "Allow button clicked: $clicked. Check the notification dialog and device policy."
+        val automation = instrumentation.uiAutomation
+        val info = requireNotNull(automation.serviceInfo)
+        val previousFlags = info.flags
+        try {
+            info.flags = previousFlags or AccessibilityServiceInfo.FLAG_REPORT_VIEW_IDS or
+                AccessibilityServiceInfo.FLAG_RETRIEVE_INTERACTIVE_WINDOWS
+            automation.serviceInfo = info
+            instrumentation.runOnMainSync { host.requestPermissions(arrayOf(permission), 1) }
+            val deadline = SystemClock.elapsedRealtime() + GRANT_TIMEOUT_MS
+            var clicked = false
+            while (!granted() && SystemClock.elapsedRealtime() < deadline) {
+                if (!clicked) clicked = automation.allowTestNotifications(label)
+                SystemClock.sleep(POLL_MS)
+            }
+            check(granted()) {
+                "POST_NOTIFICATIONS denied for ${TestSafety.TARGET}. " +
+                    "Allow button clicked: $clicked. Check the notification dialog and device policy."
+            }
+        } finally {
+            info.flags = previousFlags
+            automation.serviceInfo = info
         }
         instrumentation.waitForIdleSync()
     }
@@ -53,7 +65,9 @@ internal fun requireTestNotifications(activity: Activity? = null) {
 }
 
 private fun UiAutomation.allowTestNotifications(label: String): Boolean {
-    val root = rootInActiveWindow ?: return false
+    // After other screen tests the active accessibility root can still refer to the previous activity.
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) clearCache()
+    val root = windows.firstOrNull { it.isFocused }?.root ?: rootInActiveWindow ?: return false
     val controller = root.packageName?.toString() ?: return false
     if (controller != "com.android.permissioncontroller" && controller != "com.google.android.permissioncontroller") {
         return false
