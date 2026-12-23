@@ -25,20 +25,22 @@ python -B -m unittest discover -s tools/capability_testing -p test_harness.py -v
 
 `verify` records the final manifest identities, both APK SHA-256 values, source-content hash, build variant and Git HEAD. Git HEAD alone does not identify uncommitted changes: the source-content hash binds the actual checkout used by the harness. Keep other editors paused during builds and device attestations.
 
-## Required device sequence
+## Running the device tests
 
-Use a fresh emulator first. Never implicitly select an ADB device. Use a new output directory for each attempt; existing output directories are refused.
+Device tests run on a physical phone only. The harness refuses emulators, and CI runs no device tests.
+
+Before starting: enable USB debugging, keep the screen on and unlocked, set the three animation scales to off in Developer options, turn on `Disable permission monitoring` there (OPPO and OnePlus phones), and install SDK `cmdline-tools/latest` (needed for `apkanalyzer`).
 
 ```powershell
-python tools/capability_testing/harness.py proof --sdk C:\Android\sdk --app app/build/outputs/apk/capabilityTest/app-capabilityTest.apk --test app/build/outputs/apk/androidTest/capabilityTest/app-capabilityTest-androidTest.apk --serial emulator-5582 --output app/build/reports/capability-testing/emulator-proof-NEW
-python tools/capability_testing/harness.py suite --sdk C:\Android\sdk --app app/build/outputs/apk/capabilityTest/app-capabilityTest.apk --test app/build/outputs/apk/androidTest/capabilityTest/app-capabilityTest-androidTest.apk --serial emulator-5582 --proof app/build/reports/capability-testing/emulator-proof-NEW/result.json --output app/build/reports/capability-testing/emulator-suite-NEW
+adb devices
+python tools/capability_testing/run_phone_suite.py --sdk C:\Android\sdk --serial <serial>
 ```
 
-The small proof explicitly seeds a fictional task, encrypted storage, preferences and delayed synthetic work, then verifies persistence across process restart and emulator reboot. Cleanup uninstalls only the synthetic target/test packages and checks production package state before/after. If production is absent, the evidence states that; it does not claim preservation of an existing production database.
+Add `--test-class dev.metis.agent.<ClassName>` to run one class. The command builds the synthetic APKs, runs the isolation proof, then the suite, with a new report folder each time.
 
-Physical `proof` and `suite` commands require `--emulator-attestation <passing-emulator-suite/result.json>`. That attestation must bind the same APKs and source and include the successful isolation/reboot proof. Physical suite also requires a successful proof for that exact phone via `--proof`. Failed/missing/stale emulator evidence refuses execution before installation. The physical proof does not reboot the personal phone.
+The proof seeds a fictional task, encrypted storage, preferences and delayed synthetic work, then verifies they survive a process restart. The harness never reboots the phone, so reboot persistence is not checked. Cleanup uninstalls only the synthetic packages and checks production package state before and after. Every suite run needs a passing proof for the same phone and APKs.
 
-Instrumentation logs stream to the output directory. Failure still triggers only allowlisted synthetic cleanup. Existing `@Ignore` cases are reported as skipped, not as passed or as verified by a JVM check.
+Instrumentation logs stream to the report folder. Failure still triggers only allowlisted synthetic cleanup. Existing `@Ignore` cases are reported as skipped, not passed.
 
 ## Historical compatibility
 

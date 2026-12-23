@@ -1,10 +1,7 @@
 package dev.metis.agent
 
-import android.Manifest
-import android.os.Build
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import androidx.test.platform.app.InstrumentationRegistry
 import androidx.work.WorkManager
 import dev.metis.agent.data.storage.LocalAgentReads
 import dev.metis.agent.domain.agent.AgentRequest
@@ -39,10 +36,7 @@ class ReminderRestartTest {
     @Ignore("Run the two restart stages with a host process/reboot harness; ordinary instrumentation cannot preserve state across per-test cleanup.")
     @Test fun stage1RegisterForHostRestart(): Unit = runBlocking {
         val context = ApplicationProvider.getApplicationContext<android.content.Context>()
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            InstrumentationRegistry.getInstrumentation().uiAutomation.grantRuntimePermission(
-                context.packageName, Manifest.permission.POST_NOTIFICATIONS)
-        }
+        requireTestNotifications()
         val repository = PersonalStorage.repository(context)
         val agent = ConfirmedReminderAgent(ConfirmedTaskAgent(LocalAgentReads(repository), repository.taskActions),
             ReminderRuntime.store(context))

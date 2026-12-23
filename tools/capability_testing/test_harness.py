@@ -61,8 +61,8 @@ class HarnessSafetyTest(unittest.TestCase):
                     device.read(*arguments)
             command.assert_not_called()
 
-    def test_targeted_emulator_run_uses_only_allowlisted_test_class(self):
-        device = harness.Device("unused", "emulator-5554")
+    def test_targeted_run_uses_only_allowlisted_test_class(self):
+        device = harness.Device("unused", "ed01e333")
         with tempfile.TemporaryDirectory() as folder:
             output = Path(folder)
             def fake_popen(command, stdout, stderr):
@@ -79,21 +79,31 @@ class HarnessSafetyTest(unittest.TestCase):
             with self.assertRaises(ValueError):
                 device.instrument(output, "dev.other.DisallowedTest")
 
-    def test_physical_gate_requires_current_full_emulator_evidence(self):
-        verified = {field: "current" for field in ("app_sha256", "test_sha256", "source_sha256")}
-        with self.assertRaises(ValueError):
-            harness.check_emulator_attestation(None, verified)
-        with tempfile.TemporaryDirectory() as folder:
-            path = Path(folder) / "result.json"
-            value = dict(status="PASS", mode="suite", emulator=True, isolation_proof_passed=True,
-                         emulator_reboot_verified=True,
-                         apk_verification=verified)
-            path.write_text(json.dumps(value), encoding="utf-8")
-            harness.check_emulator_attestation(path, verified)
-            for field in verified:
-                changed = dict(verified, **{field: "stale"})
+    def test_emulators_are_refused(self):
+        for serial, qemu in (("emulator-5554", "0"), ("127.0.0.1:5555", "1")):
+            device = harness.Device("unused", serial)
+            with patch.object(device, "read", return_value=qemu), self.assertRaises(ValueError):
+                harness.require_physical(device)
+
+    def test_physical_phone_is_accepted(self):
+        device = harness.Device("unused", "ed01e333")
+        with patch.object(device, "read", return_value=""):
+            harness.require_physical(device)
+
+    def test_snapshot_ignores_volatile_dumpsys_lines_but_not_updates(self):
+        first = "Package [dev.metis.agent] (1a2b):\n  versionCode=1 minSdk=26\n  lastUpdateTime=A\n"
+        second = "Package [dev.metis.agent] (9f8e):\n  lastUpdateTime=A\n  versionCode=1 minSdk=26\n"
+        self.assertEqual(harness.stable_metadata(first), harness.stable_metadata(second))
+        self.assertNotEqual(harness.stable_metadata(first),
+                            harness.stable_metadata(first.replace("Time=A", "Time=B")))
+
+    def test_reboot_is_refused(self):
+        device = harness.Device("unused", "ed01e333")
+        with patch.object(harness, "run") as command:
+            for arguments in (("reboot",), ("shell", "reboot")):
                 with self.assertRaises(ValueError):
-                    harness.check_emulator_attestation(path, changed)
+                    device._command(*arguments)
+            command.assert_not_called()
 
     def test_additional_configured_production_package_is_refused(self):
         with patch.dict(harness.POLICY, production_packages=["dev.metis.agent", "another.production"]):
@@ -103,7 +113,7 @@ class HarnessSafetyTest(unittest.TestCase):
 
 class InstalledApkReadbackTest(unittest.TestCase):
     def check_readback(self, transferred):
-        device = harness.Device("unused", "emulator-5554")
+        device = harness.Device("unused", "ed01e333")
         with tempfile.TemporaryDirectory() as folder:
             path = Path(folder) / "expected.apk"
             path.write_bytes(b"complete apk bytes")
@@ -111,7 +121,7 @@ class InstalledApkReadbackTest(unittest.TestCase):
             declaration = f"instrumentation:{harness.POLICY['test_package']}/{harness.POLICY['runner']} (target={harness.POLICY['target_package']})"
 
             def transfer(command, **kwargs):
-                self.assertEqual(command[1:4], ["-s", "emulator-5554", "pull"])
+                self.assertEqual(command[1:4], ["-s", "ed01e333", "pull"])
                 Path(command[-1]).write_bytes(transferred)
                 return "1 file pulled"
 
@@ -125,12 +135,6 @@ class InstalledApkReadbackTest(unittest.TestCase):
         for data in (b"complete", b"different apk bytes"):
             with self.subTest(data=data), self.assertRaisesRegex(ValueError, "installed APK is not the verified APK"):
                 self.check_readback(data)
-
-    def test_readiness_setup_refuses_physical_serial_before_adb(self):
-        from emulator_ready import wait_ready
-        with patch("subprocess.run") as command, self.assertRaises(ValueError):
-            wait_ready("unused", "ed01e333")
-        command.assert_not_called()
 
 
 if __name__ == "__main__":

@@ -1,9 +1,7 @@
 package dev.metis.agent
 
-import android.Manifest
 import android.app.Notification
 import android.app.NotificationManager
-import android.os.Build
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
@@ -11,7 +9,6 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import androidx.test.platform.app.InstrumentationRegistry
 import androidx.work.WorkManager
 import dev.metis.agent.platform.ProactiveNoticeLedger
 import dev.metis.agent.platform.ProactiveRuntime
@@ -63,10 +60,7 @@ class ProactiveScreenTest {
     }
 
     @Test fun enabledNoticeKeepsTaskTitlePrivateAndSuppressesSameItem() = runBlocking {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            InstrumentationRegistry.getInstrumentation().uiAutomation.grantRuntimePermission(
-                composeRule.activity.packageName, Manifest.permission.POST_NOTIFICATIONS)
-        }
+        requireTestNotifications(composeRule.activity)
         val repository = PersonalStorage.repository(composeRule.activity)
         val now = System.currentTimeMillis()
         val secretTitle = "Synthetic private proactive task"
