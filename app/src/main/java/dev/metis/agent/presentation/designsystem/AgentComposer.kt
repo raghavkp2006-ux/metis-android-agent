@@ -77,12 +77,14 @@ fun AgentComposer(
                         }
                     },
                 )
-                if (onMicrophoneClick != null && (value.isBlank() || state.listening) && !state.busy) {
+                val showVoice = (value.isBlank() || state.listening) && !state.busy
+                if (onMicrophoneClick != null && showVoice) {
                     IconButton(onClick = onMicrophoneClick,
                         enabled = state.enabled && !state.finishingVoice,
                         modifier = Modifier.size(48.dp).testTag("voice_button")) {
                         Icon(if (state.listening) MetisIcons.Stop else MetisIcons.Microphone,
-                            stringResource(if (state.listening) R.string.action_stop_listening else R.string.action_voice))
+                            stringResource(if (state.listening) R.string.action_stop_listening
+                            else R.string.action_voice))
                     }
                 } else {
                     FilledIconButton(onClick = onSubmit, enabled = canSubmit,

@@ -31,7 +31,9 @@ import dev.metis.agent.presentation.designsystem.PrimaryButton
 @Composable
 internal fun WelcomeScreen(onStart: () -> Unit) {
     val colors = MaterialTheme.colorScheme
-    val panel = if (colors.background.luminance() > colors.onBackground.luminance()) colors.surface else Color.Transparent
+    val panel = if (colors.background.luminance() > colors.onBackground.luminance()) {
+        colors.surface
+    } else Color.Transparent
     Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).testTag("welcome_screen")) {
         Column(Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(24.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
