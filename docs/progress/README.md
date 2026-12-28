@@ -26,3 +26,9 @@ The [before](before.txt) build used origin/main at 45e1d25 and the [after](after
 | Typing frame p95 | 45.74 ms | 50.53 ms |
 
 Submit returned sooner. The first reply still took about 0.73 seconds. Typing and warm reply latency regressed in this sample. The fixed 60 Hz frame budget is a comparison proxy. This single debug run does not measure hardware keyboard latency or display-specific missed deadlines.
+
+## Instrumentation
+
+The initial physical run discovered 271 tests and ran 268 in 639.745 seconds. Four current-schema assertions still expected version 9. Five notification tests could not grant permissions directly on the phone. One planner test lost its Compose hierarchy and the microphone disclosure test timed out waiting for continuous animation. After updating the version assertions, using the synthetic app's standard permission dialog and marking the continuous animation for Compose's infinite-animation policy, all 11 passed together in 19.957 seconds.
+
+Three existing ignored cases are outside the ordinary suite. Those cover notification app-op denial and the two stages of a host-controlled reminder restart. The phone was not rebooted and no global animation settings were changed.

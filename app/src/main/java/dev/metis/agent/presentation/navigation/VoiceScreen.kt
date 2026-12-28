@@ -47,7 +47,7 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.withFrameNanos
+import androidx.compose.animation.core.withInfiniteAnimationFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -88,8 +88,8 @@ internal fun VoiceScreen(
     val listening = phase == VoiceInputPhase.LISTENING
     LaunchedEffect(motion) {
         if (motion) {
-            val start = withFrameNanos { it }
-            while (true) withFrameNanos { now -> clock.floatValue = (now - start) / 1_000_000_000f }
+            val start = withInfiniteAnimationFrameNanos { it }
+            while (true) withInfiniteAnimationFrameNanos { now -> clock.floatValue = (now - start) / 1_000_000_000f }
         }
     }
     Dialog(onDismissRequest = onClose,
