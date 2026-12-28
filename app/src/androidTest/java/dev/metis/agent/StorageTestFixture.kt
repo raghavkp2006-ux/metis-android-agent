@@ -27,7 +27,7 @@ internal class StorageTestFixture : AutoCloseable {
         .addMigrations(PersonalMigrations.FROM_1_TO_2, PersonalMigrations.FROM_2_TO_3,
             PersonalMigrations.FROM_3_TO_4, PlanningMigration.FROM_4_TO_5, FoundationMigration.FROM_5_TO_6,
             DisciplineMigration.FROM_6_TO_7, PromiseActionMigration.FROM_7_TO_8,
-            ScheduleMigration.FROM_8_TO_9)
+            ScheduleMigration.FROM_8_TO_9, dev.metis.agent.data.storage.ProgressMigration)
         .addCallback(RecordConstraints).build()
     val repository = LocalPersonalRepository(database, cipher)
 

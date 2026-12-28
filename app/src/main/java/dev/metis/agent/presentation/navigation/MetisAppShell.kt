@@ -291,20 +291,14 @@ private fun HeaderButton(label: String, click: () -> Unit, enabled: Boolean, mod
 private fun BottomTabs(workspace: Workspace, more: Boolean, navigate: (Workspace) -> Unit, onMore: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     Row(Modifier.fillMaxWidth().height(60.dp).padding(bottom = 4.dp),
-        horizontalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterHorizontally),
+        horizontalArrangement = Arrangement.SpaceEvenly,
         verticalAlignment = Alignment.CenterVertically) {
-        listOf("Home", "Today", "More").forEachIndexed { index, label ->
-            val active = when (index) {
-                0 -> !more && workspace == Workspace.CHAT
-                1 -> !more && workspace == Workspace.TODAY
-                else -> more || workspace != Workspace.CHAT && workspace != Workspace.TODAY
-            }
+        val destinations = listOf(Workspace.CHAT, Workspace.TODAY, Workspace.PROGRESS)
+        listOf("Home", "Today", "Progress", "More").forEachIndexed { index, label ->
+            val tab = destinations.getOrNull(index)
+            val active = if (tab == null) more || workspace !in destinations else !more && workspace == tab
             IconButton(onClick = {
-                when (index) {
-                    0 -> navigate(Workspace.CHAT)
-                    1 -> navigate(Workspace.TODAY)
-                    else -> onMore()
-                }
+                if (tab == null) onMore() else navigate(tab)
             }, modifier = Modifier.size(70.dp, 48.dp).semantics {
                 contentDescription = label
                 selected = active
@@ -326,6 +320,13 @@ private fun BottomTabs(workspace: Workspace, more: Boolean, navigate: (Workspace
 private fun TabIcon(index: Int, active: Boolean, tint: Color) {
     if (index < 2) Icon(if (index == 0) Icons.Default.Home else Icons.Default.DateRange,
         null, tint = tint)
+    else if (index == 2) Canvas(Modifier.size(24.dp)) {
+        listOf(9, 15, 20).forEachIndexed { i, height ->
+            val x = (5 + i * 7).dp.toPx()
+            drawLine(tint, Offset(x, 21.dp.toPx()), Offset(x, (22 - height).dp.toPx()),
+                4.dp.toPx(), StrokeCap.Round)
+        }
+    }
     else Canvas(Modifier.size(24.dp)) {
         for (x in listOf(7, 17)) for (y in listOf(7, 17)) {
             val point = Offset(x.dp.toPx(), y.dp.toPx())
@@ -359,6 +360,7 @@ private fun WorkspaceGrid(navigate: (Workspace) -> Unit) {
 private fun Workspace.icon(): ImageVector = when (this) {
     Workspace.CHAT -> Icons.AutoMirrored.Filled.Send
     Workspace.TODAY -> Icons.Default.Home
+    Workspace.PROGRESS -> Icons.Default.Star
     Workspace.HABITS -> Icons.Default.CheckCircle
     Workspace.PLAN -> Icons.Default.DateRange
     Workspace.MEMORY -> Icons.Default.Favorite

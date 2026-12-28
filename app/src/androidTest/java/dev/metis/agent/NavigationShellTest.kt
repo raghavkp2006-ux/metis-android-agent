@@ -7,6 +7,7 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -39,6 +40,34 @@ class NavigationShellTest {
             else composeRule.onNodeWithTag("screen_title").assertTextContains(workspace.title)
             composeRule.onNodeWithTag("composer_input").assertIsDisplayed()
         }
+    }
+
+    @Test fun progressReflectsEditsAfterReopening() {
+        val repository = PersonalStorage.repository(composeRule.activity)
+        val day = java.time.LocalDate.now()
+        kotlinx.coroutines.runBlocking {
+            val block = dev.metis.agent.domain.storage.ScheduleBlock("progress", day.dayOfWeek.value,
+                540, 600, "Reading lab", dev.metis.agent.domain.storage.ScheduleKind.LAB, true)
+            repository.timetable.replaceSchedule(listOf(block), emptyList())
+        }
+        composeRule.onNodeWithContentDescription("Progress").performClick()
+        fun waitForText(text: String) {
+            composeRule.waitUntil(10_000) {
+                composeRule.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty()
+            }
+        }
+        waitForText("Reading lab")
+        composeRule.onNodeWithText("Done").performScrollTo().performClick()
+        waitForText("1 done   /   0 skipped   /   0 left")
+        composeRule.onNodeWithText("Skipped").performScrollTo().performClick()
+        waitForText("0 done   /   1 skipped   /   0 left")
+        composeRule.onNodeWithContentDescription("Home").performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithContentDescription("Progress").performClick()
+        waitForText("0 done   /   1 skipped   /   0 left")
+        composeRule.onNodeWithText("Skipped").performScrollTo().performClick()
+        waitForText("0 done   /   0 skipped   /   1 left")
+        composeRule.onNodeWithText("Weekly review").performScrollTo().assertIsDisplayed()
     }
 
     @Test fun swipingSuggestionsMovesBothWaysWithoutSubmitting() {

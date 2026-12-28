@@ -116,12 +116,11 @@ class NluFallbackIntegrationTest {
         assertEquals(1, store.writes)
     }
 
-    @Test
-    fun mlAlarmTimeRequiresClarificationAndPreservesTwoDigitMinutes(): Unit = runBlocking {
+    private fun forcePrediction(label: String) {
         NluIntentClassifier.resetCacheForTesting(
             NluIntentClassifier(
                 NluModel(
-                    classes = listOf("CREATE_ALARM"),
+                    classes = listOf(label),
                     intercepts = doubleArrayOf(0.0),
                     wordVocab = emptyMap(),
                     wordIdf = doubleArrayOf(),
@@ -132,6 +131,22 @@ class NluFallbackIntegrationTest {
                 )
             )
         )
+    }
+
+    @Test
+    fun readRequestsCannotBecomeWritesEvenWithCertainModelPrediction(): Unit = runBlocking {
+        forcePrediction("CREATE_TASK")
+        val rules = EnglishRules(zone = { zone })
+        listOf("show outstanding errands", "please list overdue chores", "find my open tickets",
+            "do not add groceries", "never schedule a pickup").forEach { text ->
+            val input = AgentRequest(UUID.randomUUID(), text, InputSource.TEXT, now)
+            assertTrue(rules.classify(input).intent != AgentIntent.CREATE_TASK)
+        }
+    }
+
+    @Test
+    fun mlAlarmTimeRequiresClarificationAndPreservesTwoDigitMinutes(): Unit = runBlocking {
+        forcePrediction("CREATE_ALARM")
         val rules = EnglishRules(zone = { zone })
         val launcher = TrackingExternalActionLauncher()
         fun newAgent() = ConfirmedExternalActionAgent(

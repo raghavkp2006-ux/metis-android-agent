@@ -13,6 +13,9 @@ data class AgentRequest(
     val conversationId: UUID? = null,
 ) {
     init { requireText(text) }
+
+    // Copies (including resolved references) must parse their own text. Never share across turns.
+    internal val ruleResults = java.util.concurrent.ConcurrentHashMap<Pair<ReadCandidate, ZoneId>, LanguageParse>()
 }
 
 enum class AgentIntent {

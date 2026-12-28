@@ -97,6 +97,15 @@ class EnglishRulesTest {
         assertEquals(0, reads.calls)
     }
 
+    @Test fun parseReuseIsLimitedToOneRequestAndZone() {
+        val input = request("Please remind me tomorrow at 8 pm to call Rahul")
+        val first = rules.parse(input)
+        org.junit.Assert.assertSame(first, rules.parse(input))
+        val utc = EnglishRules { ZoneId.of("UTC") }.parse(input)
+        assertEquals(ZoneId.of("UTC"), (utc.entities.first().normalizedValue as NormalizedValue.Time).value.zone)
+        assertEquals(AgentIntent.UNKNOWN, rules.parse(input.copy(text = "xyzzy")).intent)
+    }
+
     @Test
     fun extractionPreservesOriginalUtf16AndReminderContainsCallOnlyAsTitle() {
         val request = request("Please remind me tomorrow at 8 pm to call Rahul 😀")

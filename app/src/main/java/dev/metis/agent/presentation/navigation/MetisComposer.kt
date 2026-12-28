@@ -130,7 +130,7 @@ internal fun MetisComposer(
             onSubmit(source.value)
         },
         state = ComposerState(
-            busy = request.busy,
+            busy = request.queueFull || request.accepting,
             listening = voicePhase.value != VoiceInputPhase.IDLE,
             finishingVoice = voicePhase.value == VoiceInputPhase.FINISHING,
             onlineRetryAvailable = onlineRetryAvailable.value,

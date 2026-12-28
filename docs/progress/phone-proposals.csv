@@ -1,0 +1,231 @@
+index,text,expected,style,initial_status,initial_proposals,final_status,final_proposals,submit_ms,result_ms
+1,call Arjun,CALL_PERSON,plain,ANSWER,,ANSWER,,1.533437,26.260521
+2,phone the lab assistant,CALL_PERSON,plain,ANSWER,,ANSWER,,0.387552,5.27276
+3,give Priya a ring,CALL_PERSON,casual,FOLLOW_UP,,FOLLOW_UP,,0.555937,513.702344
+4,can you dial my brother real quick,CALL_PERSON,casual,DENIED,,DENIED,,0.542708,11.809114
+5,Arjun ko call karo,CALL_PERSON,hinglish,ANSWER,,ANSWER,,1.427448,11.37724
+6,bhaiya ko phone lagao,CALL_PERSON,hinglish,ANSWER,,ANSWER,,1.3975,19.279219
+7,"mujhe Priya se baat karni hai, call lagao",CALL_PERSON,hinglish,ANSWER,,ANSWER,,1.429167,15.316146
+8,cal Arjun now,CALL_PERSON,typo,FOLLOW_UP,,FOLLOW_UP,,1.757136,21.533073
+9,phne the warden,CALL_PERSON,typo,FOLLOW_UP,,FOLLOW_UP,,0.986823,21.574323
+10,um call my project partner please,CALL_PERSON,voice,FOLLOW_UP,,FOLLOW_UP,,1.428385,24.595833
+11,what's on my calendar today,CHECK_CALENDAR,plain,FOLLOW_UP,,FOLLOW_UP,,1.380677,35.862761
+12,do I have any events tomorrow,CHECK_CALENDAR,plain,FOLLOW_UP,,FOLLOW_UP,,1.752864,45.269844
+13,am I booked on friday evening,CHECK_CALENDAR,casual,FOLLOW_UP,,FOLLOW_UP,,2.706979,38.765521
+14,anything scheduled this afternoon,CHECK_CALENDAR,casual,FOLLOW_UP,,FOLLOW_UP,,2.226822,37.800833
+15,aaj calendar mein kya hai,CHECK_CALENDAR,hinglish,FOLLOW_UP,,FOLLOW_UP,,2.374375,31.1425
+16,kal koi meeting hai kya,CHECK_CALENDAR,hinglish,FOLLOW_UP,,FOLLOW_UP,,2.411979,29.112917
+17,friday ko main free hoon ya nahi,CHECK_CALENDAR,hinglish,FOLLOW_UP,,FOLLOW_UP,,2.425573,29.415417
+18,whats on my calender,CHECK_CALENDAR,typo,FOLLOW_UP,,FOLLOW_UP,,2.49901,28.409114
+19,show my scedule for monday,CHECK_CALENDAR,typo,FOLLOW_UP,,FOLLOW_UP,,2.211458,31.598385
+20,uh what events do I have this week,CHECK_CALENDAR,voice,FOLLOW_UP,,FOLLOW_UP,,2.524583,30.98901
+21,what do you remember about my project,CHECK_MEMORY,plain,ANSWER,,ANSWER,,2.210312,56.135
+22,what did I tell you about the lab,CHECK_MEMORY,plain,ANSWER,,ANSWER,,2.572084,50.055677
+23,do you recall what I said about my exam,CHECK_MEMORY,casual,FOLLOW_UP,,FOLLOW_UP,,2.565417,33.493698
+24,remind me what I mentioned about the hostel,CHECK_MEMORY,casual,FOLLOW_UP,,FOLLOW_UP,,2.381718,34.906979
+25,maine project ke baare mein kya bataya tha,CHECK_MEMORY,hinglish,FOLLOW_UP,,FOLLOW_UP,,2.447344,24.594479
+26,tumhe mere exam ke baare mein kya yaad hai,CHECK_MEMORY,hinglish,FOLLOW_UP,,FOLLOW_UP,,1.990052,27.151302
+27,library card ke baare mein maine kya kaha tha,CHECK_MEMORY,hinglish,FOLLOW_UP,,FOLLOW_UP,,2.469114,28.227239
+28,wat do you remeber about my interview,CHECK_MEMORY,typo,FOLLOW_UP,,FOLLOW_UP,,2.419739,28.357343
+29,what did i tel you about the mentor meet,CHECK_MEMORY,typo,FOLLOW_UP,,FOLLOW_UP,,2.250261,52.140469
+30,so what have I told you about my gym plan,CHECK_MEMORY,voice,UNSUPPORTED,,UNSUPPORTED,,2.348125,35.111823
+31,show my pending tasks,CHECK_TASKS,plain,ANSWER,,ANSWER,,2.587448,46.74776
+32,list everything on my to do list,CHECK_TASKS,plain,PROPOSAL,CREATE_TASK,FOLLOW_UP,,2.519583,26.538542
+33,what all is left,CHECK_TASKS,casual,FOLLOW_UP,,FOLLOW_UP,,2.230313,29.684896
+34,any tasks still open,CHECK_TASKS,casual,FOLLOW_UP,,FOLLOW_UP,,2.231562,28.112135
+35,mere pending kaam dikhao,CHECK_TASKS,hinglish,FOLLOW_UP,,FOLLOW_UP,,2.250104,27.474844
+36,aaj kya kya baaki hai,CHECK_TASKS,hinglish,FOLLOW_UP,,FOLLOW_UP,,2.414948,29.883438
+37,task list batao,CHECK_TASKS,hinglish,FOLLOW_UP,,FOLLOW_UP,,2.334636,26.070469
+38,shw my taks,CHECK_TASKS,typo,UNSUPPORTED,,UNSUPPORTED,,2.078437,32.171927
+39,pendng tasks list,CHECK_TASKS,typo,FOLLOW_UP,,FOLLOW_UP,,2.490781,25.103698
+40,okay what are my tasks,CHECK_TASKS,voice,FOLLOW_UP,,FOLLOW_UP,,2.264844,28.268855
+41,mark the lab report as done,COMPLETE_TASK,plain,FOLLOW_UP,,FOLLOW_UP,,2.069479,66.020364
+42,complete the DSP assignment task,COMPLETE_TASK,plain,FOLLOW_UP,,FOLLOW_UP,,2.344114,27.518177
+43,"I finished the reading, tick it off",COMPLETE_TASK,casual,FOLLOW_UP,,FOLLOW_UP,,2.337709,57.363802
+44,done with the resume update,COMPLETE_TASK,casual,FOLLOW_UP,,FOLLOW_UP,,2.384739,32.54651
+45,"lab report ho gaya, mark kar do",COMPLETE_TASK,hinglish,FOLLOW_UP,,FOLLOW_UP,,2.287761,61.715625
+46,assignment wala task complete karo,COMPLETE_TASK,hinglish,FOLLOW_UP,,FOLLOW_UP,,2.096355,46.24823
+47,"maine gym kar liya, done mark karo",COMPLETE_TASK,hinglish,FOLLOW_UP,,FOLLOW_UP,,2.295208,66.593229
+48,mrk lab report as dne,COMPLETE_TASK,typo,FOLLOW_UP,,FOLLOW_UP,,3.448698,34.30875
+49,complet the quiz prep task,COMPLETE_TASK,typo,FOLLOW_UP,,FOLLOW_UP,,2.725989,27.430364
+50,yeah so the poster work is finished,COMPLETE_TASK,voice,FOLLOW_UP,,FOLLOW_UP,,3.587448,22.830417
+51,set an alarm for 6 am,CREATE_ALARM,plain,PROPOSAL,ALARM,PROPOSAL,ALARM,1.572448,30.403906
+52,alarm at 7:30 tomorrow,CREATE_ALARM,plain,PROPOSAL,ALARM,PROPOSAL,ALARM,1.752865,23.556719
+53,wake me up at 5,CREATE_ALARM,casual,FOLLOW_UP,,FOLLOW_UP,,2.167395,10.504531
+54,"I need to get up by 6:45, set an alarm",CREATE_ALARM,casual,DENIED,,DENIED,,1.960365,9.864375
+55,subah 6 baje ka alarm lagao,CREATE_ALARM,hinglish,PROPOSAL,ALARM,PROPOSAL,ALARM,2.215,19.336511
+56,kal 7 baje mujhe utha dena,CREATE_ALARM,hinglish,FOLLOW_UP,,FOLLOW_UP,,2.087292,31.445782
+57,5 baje alarm set karo,CREATE_ALARM,hinglish,FOLLOW_UP,,FOLLOW_UP,,2.385573,14.970677
+58,set alram for 6am,CREATE_ALARM,typo,DENIED,,DENIED,,2.017812,14.301615
+59,alrm 8 pm,CREATE_ALARM,typo,FOLLOW_UP,,FOLLOW_UP,,2.310885,34.808698
+60,um wake me at quarter past six,CREATE_ALARM,voice,FOLLOW_UP,,FOLLOW_UP,,1.228281,42.845937
+61,I promised Arjun the notes by friday,CREATE_PROMISE,plain,FOLLOW_UP,,FOLLOW_UP,,2.269739,44.141718
+62,record a promise to send Priya the slides tonight,CREATE_PROMISE,plain,UNSUPPORTED,,UNSUPPORTED,,3.540885,44.408177
+63,I told my mentor I'd share results by monday,CREATE_PROMISE,casual,FOLLOW_UP,,FOLLOW_UP,,0.711562,24.519427
+64,"I said I'd help Sam with the code tomorrow, note that",CREATE_PROMISE,casual,UNSUPPORTED,,UNSUPPORTED,,1.9775,33.195833
+65,maine Arjun ko promise kiya hai ki kal notes dunga,CREATE_PROMISE,hinglish,UNSUPPORTED,,UNSUPPORTED,,2.344844,41.304896
+66,Priya ko friday tak slides bhejne ka vaada kiya,CREATE_PROMISE,hinglish,FOLLOW_UP,,FOLLOW_UP,,2.19526,13.764479
+67,sir ko bola hai monday tak report de dunga,CREATE_PROMISE,hinglish,UNSUPPORTED,,UNSUPPORTED,,1.171771,19.193073
+68,i promsed Sam the charger tommorow,CREATE_PROMISE,typo,UNSUPPORTED,,UNSUPPORTED,,1.548438,24.003438
+69,promis to Arjun return book by sunday,CREATE_PROMISE,typo,UNSUPPORTED,,UNSUPPORTED,,2.084948,30.322084
+70,so I kind of promised the team I'd finish testing tonight,CREATE_PROMISE,voice,UNSUPPORTED,,UNSUPPORTED,,1.985469,34.928125
+71,remind me to drink water at 4,CREATE_REMINDER,plain,FOLLOW_UP,,FOLLOW_UP,,2.077031,28.220364
+72,set a reminder to pay the fee tomorrow,CREATE_REMINDER,plain,FOLLOW_UP,,FOLLOW_UP,,1.149479,24.961093
+73,don't let me forget the lab record at 9,CREATE_REMINDER,casual,DENIED,,DENIED,,2.459271,15.079166
+74,ping me at 8 to charge my laptop,CREATE_REMINDER,casual,FOLLOW_UP,,FOLLOW_UP,,2.252917,50.679219
+75,mujhe 5 baje paani peene ki yaad dilana,CREATE_REMINDER,hinglish,FOLLOW_UP,,FOLLOW_UP,,4.361042,32.676823
+76,kal fees bharne ka reminder lagao,CREATE_REMINDER,hinglish,FOLLOW_UP,,FOLLOW_UP,,2.753021,53.765834
+77,shaam ko laundry yaad dila dena,CREATE_REMINDER,hinglish,FOLLOW_UP,,FOLLOW_UP,,2.88099,22.347188
+78,remnd me to submit form at 6,CREATE_REMINDER,typo,FOLLOW_UP,,FOLLOW_UP,,4.222031,23.175885
+79,reminde me abt the quiz tomorow,CREATE_REMINDER,typo,FOLLOW_UP,,FOLLOW_UP,,0.896615,25.423906
+80,hey remind me later tonight to pack my bag,CREATE_REMINDER,voice,FOLLOW_UP,,FOLLOW_UP,,1.905417,36.399323
+81,add a task to finish the DSP assignment,CREATE_TASK,plain,PROPOSAL,CREATE_TASK,PROPOSAL,CREATE_TASK,1.839427,25.484323
+82,create a new task: revise unit 3,CREATE_TASK,plain,PROPOSAL,CREATE_TASK,PROPOSAL,CREATE_TASK,1.309896,31.280105
+83,put buy a breadboard on my list,CREATE_TASK,casual,PROPOSAL,CREATE_TASK,PROPOSAL,CREATE_TASK,1.864375,31.4425
+84,"I need to do the lab record, add it",CREATE_TASK,casual,PROPOSAL,CREATE_TASK,PROPOSAL,CREATE_TASK,1.687657,36.06724
+85,to do list mein laundry add karo,CREATE_TASK,hinglish,PROPOSAL,CREATE_TASK,PROPOSAL,CREATE_TASK,2.752865,50.563907
+86,naya task banao: resume update karna,CREATE_TASK,hinglish,PROPOSAL,CREATE_TASK,PROPOSAL,CREATE_TASK,2.579323,36.256979
+87,"mujhe assignment submit karna hai, task daal do",CREATE_TASK,hinglish,PROPOSAL,CREATE_TASK,PROPOSAL,CREATE_TASK,2.044115,46.377865
+88,ad task clean my desk,CREATE_TASK,typo,PROPOSAL,CREATE_TASK,PROPOSAL,CREATE_TASK,2.325104,53.02625
+89,creat tsk prepare viva,CREATE_TASK,typo,FOLLOW_UP,,FOLLOW_UP,,2.315052,35.191458
+90,"um add something, book train tickets",CREATE_TASK,voice,PROPOSAL,CREATE_TASK,PROPOSAL,CREATE_TASK,2.526354,56.239636
+91,set a timer for 10 minutes,CREATE_TIMER,plain,PROPOSAL,TIMER,PROPOSAL,TIMER,4.199114,25.624531
+92,start a 25 minute timer,CREATE_TIMER,plain,FOLLOW_UP,,FOLLOW_UP,,2.451094,18.952656
+93,countdown 5 mins,CREATE_TIMER,casual,PROPOSAL,TIMER,PROPOSAL,TIMER,2.500469,24.773021
+94,give me an hour and a half timer,CREATE_TIMER,casual,FOLLOW_UP,,FOLLOW_UP,,2.160886,22.423855
+95,10 minute ka timer lagao,CREATE_TIMER,hinglish,PROPOSAL,TIMER,PROPOSAL,TIMER,5.297552,35.647135
+96,aadhe ghante ka timer chalu karo,CREATE_TIMER,hinglish,FOLLOW_UP,,FOLLOW_UP,,3.656041,37.265885
+97,2 min ka timer set karo,CREATE_TIMER,hinglish,PROPOSAL,TIMER,PROPOSAL,TIMER,2.358386,24.200573
+98,set timr 15 mins,CREATE_TIMER,typo,FOLLOW_UP,,FOLLOW_UP,,1.67026,29.434427
+99,strt 45 min timer,CREATE_TIMER,typo,FOLLOW_UP,,FOLLOW_UP,,1.725521,16.778802
+100,uh timer for twenty minutes,CREATE_TIMER,voice,FOLLOW_UP,,FOLLOW_UP,,1.714115,24.624635
+101,delete the laundry task,DELETE_TASK,plain,FOLLOW_UP,,FOLLOW_UP,,1.742656,57.595208
+102,remove buy breadboard from my tasks,DELETE_TASK,plain,FOLLOW_UP,,FOLLOW_UP,,1.586094,49.960833
+103,"scrap the gym task, I don't need it",DELETE_TASK,casual,DENIED,,DENIED,,2.171146,13.285
+104,get rid of that old quiz task,DELETE_TASK,casual,FOLLOW_UP,,FOLLOW_UP,,1.873802,35.739115
+105,laundry wala task delete karo,DELETE_TASK,hinglish,FOLLOW_UP,,FOLLOW_UP,,1.898854,70.450781
+106,resume task hata do,DELETE_TASK,hinglish,FOLLOW_UP,,FOLLOW_UP,,5.99526,45.087135
+107,viva prep ko list se nikaal do,DELETE_TASK,hinglish,FOLLOW_UP,,FOLLOW_UP,,2.496355,34.341511
+108,delet the lab report task,DELETE_TASK,typo,FOLLOW_UP,,FOLLOW_UP,,1.630677,37.435312
+109,remve task clean desk,DELETE_TASK,typo,FOLLOW_UP,,FOLLOW_UP,,2.285573,28.121511
+110,okay remove the train ticket task,DELETE_TASK,voice,FOLLOW_UP,,FOLLOW_UP,,1.942604,40.616718
+111,what did I promise Arjun,PERSON_COMMITMENTS,plain,FOLLOW_UP,,FOLLOW_UP,,1.822239,66.634479
+112,show my commitments to Priya,PERSON_COMMITMENTS,plain,FOLLOW_UP,,FOLLOW_UP,,1.988958,47.560521
+113,do I owe Sam anything,PERSON_COMMITMENTS,casual,FOLLOW_UP,,FOLLOW_UP,,2.194947,42.164218
+114,what have I told my mentor I'd do,PERSON_COMMITMENTS,casual,FOLLOW_UP,,FOLLOW_UP,,2.343333,33.632917
+115,Arjun ko maine kya promise kiya tha,PERSON_COMMITMENTS,hinglish,FOLLOW_UP,,FOLLOW_UP,,1.769479,35.651198
+116,Priya ka koi kaam pending hai meri taraf se,PERSON_COMMITMENTS,hinglish,FOLLOW_UP,,FOLLOW_UP,,1.577187,44.379739
+117,sir ko kya dena baaki hai,PERSON_COMMITMENTS,hinglish,FOLLOW_UP,,FOLLOW_UP,,2.19974,33.631875
+118,wat did i promis Sam,PERSON_COMMITMENTS,typo,FOLLOW_UP,,FOLLOW_UP,,4.391146,42.499844
+119,promises to Arjun shw,PERSON_COMMITMENTS,typo,FOLLOW_UP,,FOLLOW_UP,,4.087239,34.087447
+120,so what do I still owe Priya,PERSON_COMMITMENTS,voice,FOLLOW_UP,,FOLLOW_UP,,3.037344,32.409584
+121,plan my day,PLAN_DAY,plain,ANSWER,,ANSWER,,1.609583,176.858802
+122,make a schedule for today,PLAN_DAY,plain,FOLLOW_UP,,FOLLOW_UP,,6.674115,44.050521
+123,help me organise tomorrow,PLAN_DAY,casual,UNSUPPORTED,,UNSUPPORTED,,2.345208,34.884063
+124,how should I fit everything in today,PLAN_DAY,casual,UNSUPPORTED,,UNSUPPORTED,,3.082968,46.659687
+125,aaj ka din plan karo,PLAN_DAY,hinglish,UNSUPPORTED,,UNSUPPORTED,,3.427344,38.30875
+126,kal ka schedule bana do,PLAN_DAY,hinglish,UNSUPPORTED,,UNSUPPORTED,,1.884584,36.42599
+127,mera pura din set kar do,PLAN_DAY,hinglish,UNSUPPORTED,,UNSUPPORTED,,1.602291,31.717552
+128,pln my day,PLAN_DAY,typo,UNSUPPORTED,,UNSUPPORTED,,1.737448,41.803542
+129,plan tommorow plz,PLAN_DAY,typo,UNSUPPORTED,,UNSUPPORTED,,1.592708,36.708698
+130,alright plan out my evening,PLAN_DAY,voice,UNSUPPORTED,,UNSUPPORTED,,2.125729,39.475104
+131,postpone the lab report to monday,POSTPONE_TASK,plain,FOLLOW_UP,,FOLLOW_UP,,2.11,70.155052
+132,move the DSP assignment to tomorrow,POSTPONE_TASK,plain,FOLLOW_UP,,FOLLOW_UP,,2.125469,55.718698
+133,push the gym task to the evening,POSTPONE_TASK,casual,FOLLOW_UP,,FOLLOW_UP,,1.747396,56.193854
+134,can the reading wait till next week,POSTPONE_TASK,casual,FOLLOW_UP,,FOLLOW_UP,,4.58526,30.064739
+135,lab report ko kal pe daal do,POSTPONE_TASK,hinglish,FOLLOW_UP,,FOLLOW_UP,,1.41901,25.776406
+136,assignment monday tak postpone karo,POSTPONE_TASK,hinglish,FOLLOW_UP,,FOLLOW_UP,,1.507709,50.707709
+137,gym wala task shaam ko shift karo,POSTPONE_TASK,hinglish,FOLLOW_UP,,FOLLOW_UP,,1.99573,35.165834
+138,postpne quiz prep to friday,POSTPONE_TASK,typo,FOLLOW_UP,,FOLLOW_UP,,0.953542,49.665052
+139,mvoe laundry to sunday,POSTPONE_TASK,typo,FOLLOW_UP,,FOLLOW_UP,,2.815729,29.435312
+140,um delay the poster task by two days,POSTPONE_TASK,voice,FOLLOW_UP,,FOLLOW_UP,,1.647552,40.308594
+141,prioritize the DSP assignment,PRIORITIZE_TASK,plain,FOLLOW_UP,,FOLLOW_UP,,2.410209,31.53974
+142,set lab report to high priority,PRIORITIZE_TASK,plain,FOLLOW_UP,,FOLLOW_UP,,2.405729,60.560469
+143,the viva prep matters most now,PRIORITIZE_TASK,casual,FOLLOW_UP,,FOLLOW_UP,,4.054531,28.316458
+144,bump resume update to the top,PRIORITIZE_TASK,casual,FOLLOW_UP,,FOLLOW_UP,,0.512865,16.565052
+145,DSP assignment ko high priority do,PRIORITIZE_TASK,hinglish,FOLLOW_UP,,FOLLOW_UP,,1.25276,37.039635
+146,viva wali taiyari sabse pehle rakho,PRIORITIZE_TASK,hinglish,FOLLOW_UP,,FOLLOW_UP,,1.620104,22.554063
+147,lab report ko important mark karo,PRIORITIZE_TASK,hinglish,FOLLOW_UP,,FOLLOW_UP,,1.323021,20.978854
+148,priortise the quiz task,PRIORITIZE_TASK,typo,FOLLOW_UP,,FOLLOW_UP,,1.389792,22.234584
+149,make lab reprt urgnt,PRIORITIZE_TASK,typo,FOLLOW_UP,,FOLLOW_UP,,0.54,19.421459
+150,yeah make the poster top priority,PRIORITIZE_TASK,voice,FOLLOW_UP,,FOLLOW_UP,,1.151406,44.353333
+151,what is pending in the RF project,PROJECT_STATUS,plain,ANSWER,,ANSWER,,1.491563,40.117761
+152,status of the METIS project,PROJECT_STATUS,plain,ANSWER,,ANSWER,,1.555052,43.927396
+153,how far along is the IoT project,PROJECT_STATUS,casual,FOLLOW_UP,,FOLLOW_UP,,3.716823,41.838073
+154,where do we stand on the compressor project,PROJECT_STATUS,casual,FOLLOW_UP,,FOLLOW_UP,,2.426302,27.000469
+155,RF project mein kya baaki hai,PROJECT_STATUS,hinglish,FOLLOW_UP,,FOLLOW_UP,,1.374375,28.648437
+156,METIS project ka status batao,PROJECT_STATUS,hinglish,FOLLOW_UP,,FOLLOW_UP,,1.502136,38.080782
+157,IoT wale project ka kaam kahan tak pahucha,PROJECT_STATUS,hinglish,FOLLOW_UP,,FOLLOW_UP,,1.95427,51.279322
+158,staus of rf projct,PROJECT_STATUS,typo,FOLLOW_UP,,FOLLOW_UP,,1.911927,29.149271
+159,whats pendin on metis project,PROJECT_STATUS,typo,FOLLOW_UP,,FOLLOW_UP,,0.492552,25.325364
+160,so how is the sensor project going,PROJECT_STATUS,voice,FOLLOW_UP,,FOLLOW_UP,,1.684323,24.579219
+161,let's reflect on my day,REFLECTION,plain,FOLLOW_UP,,FOLLOW_UP,,1.543854,22.345104
+162,start my daily reflection,REFLECTION,plain,UNSUPPORTED,,UNSUPPORTED,,1.408698,32.058333
+163,I want to review how today went,REFLECTION,casual,UNSUPPORTED,,UNSUPPORTED,,1.054479,18.844531
+164,can we do a quick check in about my week,REFLECTION,casual,FOLLOW_UP,,FOLLOW_UP,,1.067969,15.673854
+165,"aaj ka din kaisa raha, review karte hain",REFLECTION,hinglish,UNSUPPORTED,,UNSUPPORTED,,1.106354,25.083697
+166,reflection shuru karo,REFLECTION,hinglish,UNSUPPORTED,,UNSUPPORTED,,1.315573,27.893438
+167,mujhe apne din pe sochna hai,REFLECTION,hinglish,FOLLOW_UP,,FOLLOW_UP,,1.274531,28.509322
+168,strt reflecton,REFLECTION,typo,FOLLOW_UP,,FOLLOW_UP,,1.484479,16.595
+169,daily reveiw plz,REFLECTION,typo,UNSUPPORTED,,UNSUPPORTED,,1.177916,23.538385
+170,okay let's look back at today,REFLECTION,voice,UNSUPPORTED,,UNSUPPORTED,,1.541094,29.367135
+171,rename lab report to EMT lab record,RENAME_TASK,plain,FOLLOW_UP,,FOLLOW_UP,,1.840312,26.403854
+172,change the title of the gym task to leg day,RENAME_TASK,plain,FOLLOW_UP,,FOLLOW_UP,,1.354896,51.150469
+173,call the reading task datasheet study instead,RENAME_TASK,casual,ANSWER,,ANSWER,,1.739896,14.129948
+174,edit task name from quiz prep to CAT revision,RENAME_TASK,casual,FOLLOW_UP,,FOLLOW_UP,,1.763229,25.698125
+175,lab report ka naam EMT record kar do,RENAME_TASK,hinglish,FOLLOW_UP,,FOLLOW_UP,,2.168594,54.178698
+176,gym task ko leg day naam do,RENAME_TASK,hinglish,FOLLOW_UP,,FOLLOW_UP,,3.411354,33.874688
+177,reading wale task ka title badlo datasheet study,RENAME_TASK,hinglish,FOLLOW_UP,,FOLLOW_UP,,1.934167,59.629896
+178,renme resume task to CV v2,RENAME_TASK,typo,FOLLOW_UP,,FOLLOW_UP,,2.91875,25.382395
+179,chnage name of viva task to viva notes,RENAME_TASK,typo,FOLLOW_UP,,FOLLOW_UP,,2.735052,52.22776
+180,um rename the poster task to final poster,RENAME_TASK,voice,FOLLOW_UP,,FOLLOW_UP,,2.959375,63.896614
+181,send Arjun a message saying I'm late,SEND_MESSAGE,plain,FOLLOW_UP,,FOLLOW_UP,,3.026718,23.021145
+182,text Priya that the class is cancelled,SEND_MESSAGE,plain,ANSWER,,ANSWER,,2.373177,15.663125
+183,drop Sam a text about tonight,SEND_MESSAGE,casual,FOLLOW_UP,,FOLLOW_UP,,3.148542,18.875573
+184,let my brother know I reached,SEND_MESSAGE,casual,FOLLOW_UP,,FOLLOW_UP,,1.593958,21.276771
+185,Arjun ko message bhejo ki main late hoon,SEND_MESSAGE,hinglish,ANSWER,,ANSWER,,1.124791,31.808958
+186,Priya ko text karo class cancel hai,SEND_MESSAGE,hinglish,DENIED,,DENIED,,2.120677,11.565729
+187,"bhaiya ko bol do main pahunch gaya, SMS kar do",SEND_MESSAGE,hinglish,FOLLOW_UP,,FOLLOW_UP,,0.758907,11.46573
+188,snd msg to Sam im on the way,SEND_MESSAGE,typo,FOLLOW_UP,,FOLLOW_UP,,1.043177,25.62849
+189,txt Arjun see you at 5,SEND_MESSAGE,typo,FOLLOW_UP,,FOLLOW_UP,,3.132968,23.557083
+190,uh message the warden that I'll be back late,SEND_MESSAGE,voice,FOLLOW_UP,,FOLLOW_UP,,1.391146,18.736563
+191,what should I do now,WHAT_SHOULD_I_DO,plain,ANSWER,,ANSWER,,1.376355,112.304167
+192,what should I work on next,WHAT_SHOULD_I_DO,plain,UNSUPPORTED,,UNSUPPORTED,,2.162917,40.383542
+193,"I have a free hour, any suggestion",WHAT_SHOULD_I_DO,casual,FOLLOW_UP,,FOLLOW_UP,,3.248802,47.066822
+194,where do I even start,WHAT_SHOULD_I_DO,casual,FOLLOW_UP,,FOLLOW_UP,,1.069062,22.358854
+195,ab main kya karun,WHAT_SHOULD_I_DO,hinglish,UNSUPPORTED,,UNSUPPORTED,,1.392709,30.021719
+196,abhi kaunsa kaam pehle karun,WHAT_SHOULD_I_DO,hinglish,UNSUPPORTED,,UNSUPPORTED,,1.473021,27.951875
+197,"thoda time hai, kya karna chahiye",WHAT_SHOULD_I_DO,hinglish,UNSUPPORTED,,UNSUPPORTED,,1.766146,27.815156
+198,wat shud i do now,WHAT_SHOULD_I_DO,typo,UNSUPPORTED,,UNSUPPORTED,,1.593386,31.068802
+199,whats nxt for me,WHAT_SHOULD_I_DO,typo,UNSUPPORTED,,UNSUPPORTED,,1.357657,27.364636
+200,hmm what do you think I should do,WHAT_SHOULD_I_DO,voice,UNSUPPORTED,,UNSUPPORTED,,1.968698,28.570886
+201,hello there,UNKNOWN,chitchat,FOLLOW_UP,,FOLLOW_UP,,0.570781,20.860677
+202,how are you,UNKNOWN,chitchat,FOLLOW_UP,,FOLLOW_UP,,1.45,21.655208
+203,tell me a joke,UNKNOWN,chitchat,FOLLOW_UP,,FOLLOW_UP,,1.40125,20.555157
+204,you are really helpful,UNKNOWN,chitchat,FOLLOW_UP,,FOLLOW_UP,,1.652136,21.496094
+205,thank you so much,UNKNOWN,chitchat,FOLLOW_UP,,FOLLOW_UP,,1.231979,20.414895
+206,kya haal hai,UNKNOWN,chitchat,FOLLOW_UP,,FOLLOW_UP,,1.858021,20.507083
+207,mausam kaisa hai,UNKNOWN,chitchat,FOLLOW_UP,,FOLLOW_UP,,2.007136,23.92875
+208,play some music,UNKNOWN,unsupported,UNSUPPORTED,,UNSUPPORTED,,1.059687,11.711093
+209,open youtube,UNKNOWN,unsupported,UNSUPPORTED,,UNSUPPORTED,,1.4275,12.134271
+210,what is the weather in Chennai,UNKNOWN,unsupported,FOLLOW_UP,,FOLLOW_UP,,1.301302,19.932865
+211,who won the match yesterday,UNKNOWN,unsupported,FOLLOW_UP,,FOLLOW_UP,,1.420781,21.128802
+212,order a pizza,UNKNOWN,unsupported,FOLLOW_UP,,FOLLOW_UP,,1.554271,19.283021
+213,turn on the flashlight,UNKNOWN,unsupported,FOLLOW_UP,,FOLLOW_UP,,1.316511,30.087761
+214,gaana bajao,UNKNOWN,unsupported,FOLLOW_UP,,FOLLOW_UP,,1.751094,17.922865
+215,take a photo,UNKNOWN,unsupported,FOLLOW_UP,,FOLLOW_UP,,1.258698,21.589427
+216,don't delete the lab report,UNKNOWN,negation,DENIED,,DENIED,,1.280886,11.151615
+217,do not call Arjun,UNKNOWN,negation,DENIED,,DENIED,,0.516562,8.462916
+218,"never mind, no alarm",UNKNOWN,negation,DENIED,,DENIED,,0.473854,3.638854
+219,don't mark it done yet,UNKNOWN,negation,DENIED,,DENIED,,0.469062,3.287395
+220,I did not finish the assignment,UNKNOWN,negation,DENIED,,DENIED,,0.304635,2.510573
+221,delete mat karo laundry task,UNKNOWN,negation,DENIED,,DENIED,,0.316042,2.480833
+222,abhi message mat bhejo,UNKNOWN,negation,DENIED,,DENIED,,0.333281,2.324375
+223,"cancel that, don't remind me",UNKNOWN,negation,DENIED,,DENIED,,0.332708,2.352187
+224,do it,UNKNOWN,vague,FOLLOW_UP,,FOLLOW_UP,,0.336979,4.041406
+225,that one,UNKNOWN,vague,FOLLOW_UP,,FOLLOW_UP,,0.353854,4.209166
+226,tomorrow,UNKNOWN,vague,FOLLOW_UP,,FOLLOW_UP,,0.428907,5.785938
+227,ok fine,UNKNOWN,vague,FOLLOW_UP,,FOLLOW_UP,,0.445052,5.452552
+228,the thing from before,UNKNOWN,vague,FOLLOW_UP,,FOLLOW_UP,,0.457864,6.333906
+229,haan woh wala,UNKNOWN,vague,FOLLOW_UP,,FOLLOW_UP,,0.657448,7.234375
+230,hmm,UNKNOWN,vague,FOLLOW_UP,,FOLLOW_UP,,0.622292,6.541094

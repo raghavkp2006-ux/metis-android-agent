@@ -140,15 +140,15 @@ class GraphReadAgentV18Test {
                 val f = GraphFixtureV18()
                 f.data.personRows = listOf(SavedPerson("Rahul"))
                 val model = model(f)
-                model.submit(prior, origin)
+                model.submitAndWait(prior, origin)
                 val before = f.data.reads
-                model.submit("what is pending with him", origin)
+                model.submitAndWait("what is pending with him", origin)
                 assertEquals(prior, AgentResultStatus.ANSWER, model.uiState.value.result?.status)
                 assertTrue(f.data.reads > before)
                 assertEquals(0, f.store.writes)
                 model.dismiss()
                 val after = f.data.reads
-                model.submit("what is pending with him", origin)
+                model.submitAndWait("what is pending with him", origin)
                 assertEquals("Who do you mean?", model.uiState.value.result?.message)
                 assertEquals(after, f.data.reads)
             }
@@ -161,12 +161,12 @@ class GraphReadAgentV18Test {
             listOf("missing", "ambiguous", "minutes", "turns").forEach { case ->
                 val f = GraphFixtureV18()
                 val model = model(f)
-                if (case != "missing") model.submit(if (case == "ambiguous")
+                if (case != "missing") model.submitAndWait(if (case == "ambiguous")
                     "promise Rahul the slides and promise Maya the notes" else "I promised Rahul the slides", origin)
                 if (case == "minutes") f.clock.current = f.clock.current.plusSeconds(600)
-                if (case == "turns") repeat(3) { model.submit("add a task to read", origin) }
+                if (case == "turns") repeat(3) { model.submitAndWait("add a task to read", origin) }
                 val before = f.data.reads
-                model.submit("what is pending with her", origin)
+                model.submitAndWait("what is pending with her", origin)
                 assertEquals(case, "Who do you mean?", model.uiState.value.result?.message)
                 if (case == "ambiguous") assertEquals(listOf("Rahul", "Maya"),
                     model.uiState.value.result?.followUp?.suggestedChoices)
@@ -182,9 +182,9 @@ class GraphReadAgentV18Test {
             val f = GraphFixtureV18()
             f.data.projectRows = listOf(SavedProject("Research"))
             val model = model(f)
-            model.submit("what is pending in Research", origin)
+            model.submitAndWait("what is pending in Research", origin)
             assertEquals(AgentResultStatus.ANSWER, model.uiState.value.result?.status)
-            model.submit("complete it", origin)
+            model.submitAndWait("complete it", origin)
             assertEquals("Which item do you mean?", model.uiState.value.result?.message)
             assertTrue(model.uiState.value.result?.proposals.orEmpty().isEmpty())
             assertEquals(0, f.store.writes)

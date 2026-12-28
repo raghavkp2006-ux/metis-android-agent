@@ -88,7 +88,8 @@ internal fun ChatWorkspace(
             items(request.turns, key = { it.id }) { turn ->
                 Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
                     Row(Modifier.fillMaxWidth().padding(start = 36.dp), horizontalArrangement = Arrangement.End) {
-                        Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.primaryContainer,
+                        Surface(shape = androidx.compose.foundation.shape.RoundedCornerShape(
+                            22.dp, 22.dp, 6.dp, 22.dp), color = MaterialTheme.colorScheme.primaryContainer,
                             modifier = Modifier.widthIn(max = 600.dp)) {
                             Column(Modifier.padding(horizontal = 16.dp, vertical = 10.dp)) {
                                 if (turn.origin.workspace != Workspace.CHAT) Text("From ${turn.origin.workspace.title}",
@@ -125,6 +126,12 @@ internal fun ChatWorkspace(
             }
             item(key = "conversation_bottom") { Spacer(Modifier.height(1.dp)) }
         }
+        if (request.queued > 0) Surface(
+            modifier = Modifier.align(Alignment.TopCenter).padding(8.dp),
+            shape = MaterialTheme.shapes.extraLarge, color = MaterialTheme.colorScheme.secondaryContainer,
+        ) {
+            Text("${request.queued} queued", Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
+        }
         if (newMessage && !atBottom) FilledTonalButton(onClick = {
             scope.launch { listState.scrollToItem(request.turns.size) }
             newMessage = false
@@ -138,7 +145,8 @@ private fun ChatGreeting(onDraft: (String) -> Unit, expanded: Boolean, onExpand:
     val colors = MaterialTheme.colorScheme
     Column(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 12.dp),
         horizontalAlignment = Alignment.CenterHorizontally) {
-        Text("Happy $weekday", fontSize = 20.sp, lineHeight = 29.sp)
+        Text("Happy $weekday", style = MaterialTheme.typography.headlineMedium,
+            color = colors.primary)
         Text("What\u2019s on your mind today?", fontSize = 20.sp, lineHeight = 29.sp,
             color = colors.onSurfaceVariant)
         Spacer(Modifier.height(22.dp))
@@ -156,6 +164,7 @@ private fun ChatAgentMessage(
     choiceEligible: Boolean,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text("METIS", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
         SelectionContainer(Modifier.testTag("request_result")) {
             Text(result.message,
                 color = if (result.status == AgentResultStatus.FAILED) MaterialTheme.colorScheme.error

@@ -13,11 +13,17 @@ internal class EnglishConversationState(private val root: ConfirmableAgent?, pri
     val active get() = parts.isNotEmpty()
     val results get() = parts.map { it.result }
 
-    fun handles(request: AgentRequest) = active || EnglishConversationRules.split(request).let {
-        it.tooMany || it.requests.size > 1
-    } || EnglishConversationRules.question(request, history) != null
+    fun handles(request: AgentRequest, activeSnapshot: Boolean = active,
+        historySnapshot: List<ReferenceTurn> = history.toList()) =
+        activeSnapshot || EnglishConversationRules.split(request).let {
+            it.tooMany || it.requests.size > 1
+        } || EnglishConversationRules.question(request, historySnapshot) != null
 
-    fun observe(request: AgentRequest) = remember(request, EnglishConversationRules.mentions(request))
+    fun historySnapshot(): List<ReferenceTurn> = history.toList()
+
+    fun observe(request: AgentRequest) = observe(request, EnglishConversationRules.mentions(request))
+
+    fun observe(request: AgentRequest, mentions: List<ReferenceMention>) = remember(request, mentions)
     fun reference(request: AgentRequest) = EnglishConversationRules.question(request, history)
 
     fun observeResult(request: AgentRequest, result: AgentResult) {

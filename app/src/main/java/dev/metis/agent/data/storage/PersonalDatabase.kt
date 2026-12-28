@@ -16,10 +16,10 @@ import androidx.room.RoomDatabase
         RecommendationEntity::class, ExperimentEntity::class, HabitEntity::class,
         DerivedInsightEntity::class,
         HabitDefinitionEntity::class, DailyCheckinEntity::class, HabitTickEntity::class,
-        ScheduleBlockEntity::class, RoutineRuleEntity::class,
+        BlockCheckin::class, ScheduleBlockEntity::class, RoutineRuleEntity::class,
         ScheduleBlockBackupEntity::class, RoutineRuleBackupEntity::class,
     ],
-    version = 9, exportSchema = true,
+    version = PROGRESS_VERSION, exportSchema = true,
 )
 abstract class PersonalDatabase : RoomDatabase(), FoundationGroupPeople, FoundationGroupTime,
     FoundationGroupLinks, FoundationGroupHistory, FoundationGroupAnalysis {
@@ -30,6 +30,7 @@ abstract class PersonalDatabase : RoomDatabase(), FoundationGroupPeople, Foundat
     abstract fun habitDefinitions(): HabitDefinitionDao
     abstract fun dailyCheckins(): DailyCheckinDao
     abstract fun habitTicks(): HabitTickDao
+    abstract fun progress(): ProgressDao
     abstract fun schedule(): ScheduleDao
 
     companion object {
@@ -38,7 +39,7 @@ abstract class PersonalDatabase : RoomDatabase(), FoundationGroupPeople, Foundat
         ).addMigrations(PersonalMigrations.FROM_1_TO_2, PersonalMigrations.FROM_2_TO_3,
             PersonalMigrations.FROM_3_TO_4, PlanningMigration.FROM_4_TO_5, FoundationMigration.FROM_5_TO_6,
             DisciplineMigration.FROM_6_TO_7, PromiseActionMigration.FROM_7_TO_8,
-            ScheduleMigration.FROM_8_TO_9)
+            ScheduleMigration.FROM_8_TO_9, dev.metis.agent.data.storage.ProgressMigration)
             .addCallback(RecordConstraints).build()
     }
 }

@@ -141,13 +141,31 @@ class ReminderOptionalTimeTest {
         try {
             val model = RequestViewModel(agent, Clock.fixed(now, zone), agent)
             val origin = ConversationOrigin(Workspace.CHAT)
-            model.submit("remind me tomorrow to call Rahul", origin)
+            model.submitAndWait("remind me tomorrow to call Rahul", origin)
             assertEquals(AgentResultStatus.FOLLOW_UP, model.uiState.value.result?.status)
             assertTrue(model.uiState.value.result!!.proposals.isEmpty())
-            model.submit("at 8:30", origin)
+            model.submitAndWait("at 8:30", origin)
             assertEquals(AgentResultStatus.PROPOSAL, model.uiState.value.result?.status)
             assertEquals("call Rahul", (model.uiState.value.result!!.proposals.single().action as
                 CreateReminderAction).title)
+            assertEquals(0, store.accepts)
+        } finally {
+            Dispatchers.resetMain()
+        }
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test fun queuedCancelDoesNotCancelTheNextTurn() {
+        Dispatchers.setMain(UnconfinedTestDispatcher())
+        try {
+            val model = RequestViewModel(agent, Clock.fixed(now, zone), agent)
+            val origin = ConversationOrigin(Workspace.CHAT)
+            model.submit("remind me tomorrow to call Rahul", origin)
+            model.submit("cancel", origin)
+            model.submit("remind me tomorrow at 08:30 to study", origin)
+            model.awaitRequests()
+            assertEquals(listOf(AgentResultStatus.FOLLOW_UP, AgentResultStatus.DENIED,
+                AgentResultStatus.PROPOSAL), model.uiState.value.turns.map { it.result?.status })
             assertEquals(0, store.accepts)
         } finally {
             Dispatchers.resetMain()

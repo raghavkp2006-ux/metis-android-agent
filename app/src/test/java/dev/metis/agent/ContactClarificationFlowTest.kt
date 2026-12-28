@@ -46,7 +46,7 @@ class ContactClarificationFlowTest {
         model.findContact("Raghav")
         val question = model.uiState.value.contactLookup as ContactLookupUiState.Ambiguous
         assertEquals("Which Raghav?", question.question)
-        model.submit("8 am", origin)
+        model.submitAndWait("8 am", origin)
         assertTrue(model.uiState.value.contactLookup is ContactLookupUiState.Ambiguous)
         model.answerContact(question.questionId, 0)
         assertTrue(model.uiState.value.contactLookup is ContactLookupUiState.Resolved)
@@ -56,11 +56,11 @@ class ContactClarificationFlowTest {
         val reminders = SyntheticReminderAgent()
         val model = RequestViewModel(reminders, clock, reminders,
             FakeContactsResolver(listOf(contact("Raghav"))))
-        model.submit("remind me tomorrow to study", origin)
+        model.submitAndWait("remind me tomorrow to study", origin)
         assertEquals(AgentResultStatus.FOLLOW_UP, model.uiState.value.result?.status)
         model.answerContact(UUID.randomUUID(), 0)
         assertEquals(AgentResultStatus.FOLLOW_UP, model.uiState.value.result?.status)
-        model.submit("8 am", origin)
+        model.submitAndWait("8 am", origin)
         assertEquals(1, reminders.answers)
         assertEquals(AgentResultStatus.ANSWER, model.uiState.value.result?.status)
     }

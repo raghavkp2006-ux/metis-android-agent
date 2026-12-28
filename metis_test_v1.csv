@@ -1,0 +1,231 @@
+text,intent,style,author
+call Arjun,CALL_PERSON,plain,ai_claude
+phone the lab assistant,CALL_PERSON,plain,ai_claude
+give Priya a ring,CALL_PERSON,casual,ai_claude
+can you dial my brother real quick,CALL_PERSON,casual,ai_claude
+Arjun ko call karo,CALL_PERSON,hinglish,ai_claude
+bhaiya ko phone lagao,CALL_PERSON,hinglish,ai_claude
+"mujhe Priya se baat karni hai, call lagao",CALL_PERSON,hinglish,ai_claude
+cal Arjun now,CALL_PERSON,typo,ai_claude
+phne the warden,CALL_PERSON,typo,ai_claude
+um call my project partner please,CALL_PERSON,voice,ai_claude
+what's on my calendar today,CHECK_CALENDAR,plain,ai_claude
+do I have any events tomorrow,CHECK_CALENDAR,plain,ai_claude
+am I booked on friday evening,CHECK_CALENDAR,casual,ai_claude
+anything scheduled this afternoon,CHECK_CALENDAR,casual,ai_claude
+aaj calendar mein kya hai,CHECK_CALENDAR,hinglish,ai_claude
+kal koi meeting hai kya,CHECK_CALENDAR,hinglish,ai_claude
+friday ko main free hoon ya nahi,CHECK_CALENDAR,hinglish,ai_claude
+whats on my calender,CHECK_CALENDAR,typo,ai_claude
+show my scedule for monday,CHECK_CALENDAR,typo,ai_claude
+uh what events do I have this week,CHECK_CALENDAR,voice,ai_claude
+what do you remember about my project,CHECK_MEMORY,plain,ai_claude
+what did I tell you about the lab,CHECK_MEMORY,plain,ai_claude
+do you recall what I said about my exam,CHECK_MEMORY,casual,ai_claude
+remind me what I mentioned about the hostel,CHECK_MEMORY,casual,ai_claude
+maine project ke baare mein kya bataya tha,CHECK_MEMORY,hinglish,ai_claude
+tumhe mere exam ke baare mein kya yaad hai,CHECK_MEMORY,hinglish,ai_claude
+library card ke baare mein maine kya kaha tha,CHECK_MEMORY,hinglish,ai_claude
+wat do you remeber about my interview,CHECK_MEMORY,typo,ai_claude
+what did i tel you about the mentor meet,CHECK_MEMORY,typo,ai_claude
+so what have I told you about my gym plan,CHECK_MEMORY,voice,ai_claude
+show my pending tasks,CHECK_TASKS,plain,ai_claude
+list everything on my to do list,CHECK_TASKS,plain,ai_claude
+what all is left,CHECK_TASKS,casual,ai_claude
+any tasks still open,CHECK_TASKS,casual,ai_claude
+mere pending kaam dikhao,CHECK_TASKS,hinglish,ai_claude
+aaj kya kya baaki hai,CHECK_TASKS,hinglish,ai_claude
+task list batao,CHECK_TASKS,hinglish,ai_claude
+shw my taks,CHECK_TASKS,typo,ai_claude
+pendng tasks list,CHECK_TASKS,typo,ai_claude
+okay what are my tasks,CHECK_TASKS,voice,ai_claude
+mark the lab report as done,COMPLETE_TASK,plain,ai_claude
+complete the DSP assignment task,COMPLETE_TASK,plain,ai_claude
+"I finished the reading, tick it off",COMPLETE_TASK,casual,ai_claude
+done with the resume update,COMPLETE_TASK,casual,ai_claude
+"lab report ho gaya, mark kar do",COMPLETE_TASK,hinglish,ai_claude
+assignment wala task complete karo,COMPLETE_TASK,hinglish,ai_claude
+"maine gym kar liya, done mark karo",COMPLETE_TASK,hinglish,ai_claude
+mrk lab report as dne,COMPLETE_TASK,typo,ai_claude
+complet the quiz prep task,COMPLETE_TASK,typo,ai_claude
+yeah so the poster work is finished,COMPLETE_TASK,voice,ai_claude
+set an alarm for 6 am,CREATE_ALARM,plain,ai_claude
+alarm at 7:30 tomorrow,CREATE_ALARM,plain,ai_claude
+wake me up at 5,CREATE_ALARM,casual,ai_claude
+"I need to get up by 6:45, set an alarm",CREATE_ALARM,casual,ai_claude
+subah 6 baje ka alarm lagao,CREATE_ALARM,hinglish,ai_claude
+kal 7 baje mujhe utha dena,CREATE_ALARM,hinglish,ai_claude
+5 baje alarm set karo,CREATE_ALARM,hinglish,ai_claude
+set alram for 6am,CREATE_ALARM,typo,ai_claude
+alrm 8 pm,CREATE_ALARM,typo,ai_claude
+um wake me at quarter past six,CREATE_ALARM,voice,ai_claude
+I promised Arjun the notes by friday,CREATE_PROMISE,plain,ai_claude
+record a promise to send Priya the slides tonight,CREATE_PROMISE,plain,ai_claude
+I told my mentor I'd share results by monday,CREATE_PROMISE,casual,ai_claude
+"I said I'd help Sam with the code tomorrow, note that",CREATE_PROMISE,casual,ai_claude
+maine Arjun ko promise kiya hai ki kal notes dunga,CREATE_PROMISE,hinglish,ai_claude
+Priya ko friday tak slides bhejne ka vaada kiya,CREATE_PROMISE,hinglish,ai_claude
+sir ko bola hai monday tak report de dunga,CREATE_PROMISE,hinglish,ai_claude
+i promsed Sam the charger tommorow,CREATE_PROMISE,typo,ai_claude
+promis to Arjun return book by sunday,CREATE_PROMISE,typo,ai_claude
+so I kind of promised the team I'd finish testing tonight,CREATE_PROMISE,voice,ai_claude
+remind me to drink water at 4,CREATE_REMINDER,plain,ai_claude
+set a reminder to pay the fee tomorrow,CREATE_REMINDER,plain,ai_claude
+don't let me forget the lab record at 9,CREATE_REMINDER,casual,ai_claude
+ping me at 8 to charge my laptop,CREATE_REMINDER,casual,ai_claude
+mujhe 5 baje paani peene ki yaad dilana,CREATE_REMINDER,hinglish,ai_claude
+kal fees bharne ka reminder lagao,CREATE_REMINDER,hinglish,ai_claude
+shaam ko laundry yaad dila dena,CREATE_REMINDER,hinglish,ai_claude
+remnd me to submit form at 6,CREATE_REMINDER,typo,ai_claude
+reminde me abt the quiz tomorow,CREATE_REMINDER,typo,ai_claude
+hey remind me later tonight to pack my bag,CREATE_REMINDER,voice,ai_claude
+add a task to finish the DSP assignment,CREATE_TASK,plain,ai_claude
+create a new task: revise unit 3,CREATE_TASK,plain,ai_claude
+put buy a breadboard on my list,CREATE_TASK,casual,ai_claude
+"I need to do the lab record, add it",CREATE_TASK,casual,ai_claude
+to do list mein laundry add karo,CREATE_TASK,hinglish,ai_claude
+naya task banao: resume update karna,CREATE_TASK,hinglish,ai_claude
+"mujhe assignment submit karna hai, task daal do",CREATE_TASK,hinglish,ai_claude
+ad task clean my desk,CREATE_TASK,typo,ai_claude
+creat tsk prepare viva,CREATE_TASK,typo,ai_claude
+"um add something, book train tickets",CREATE_TASK,voice,ai_claude
+set a timer for 10 minutes,CREATE_TIMER,plain,ai_claude
+start a 25 minute timer,CREATE_TIMER,plain,ai_claude
+countdown 5 mins,CREATE_TIMER,casual,ai_claude
+give me an hour and a half timer,CREATE_TIMER,casual,ai_claude
+10 minute ka timer lagao,CREATE_TIMER,hinglish,ai_claude
+aadhe ghante ka timer chalu karo,CREATE_TIMER,hinglish,ai_claude
+2 min ka timer set karo,CREATE_TIMER,hinglish,ai_claude
+set timr 15 mins,CREATE_TIMER,typo,ai_claude
+strt 45 min timer,CREATE_TIMER,typo,ai_claude
+uh timer for twenty minutes,CREATE_TIMER,voice,ai_claude
+delete the laundry task,DELETE_TASK,plain,ai_claude
+remove buy breadboard from my tasks,DELETE_TASK,plain,ai_claude
+"scrap the gym task, I don't need it",DELETE_TASK,casual,ai_claude
+get rid of that old quiz task,DELETE_TASK,casual,ai_claude
+laundry wala task delete karo,DELETE_TASK,hinglish,ai_claude
+resume task hata do,DELETE_TASK,hinglish,ai_claude
+viva prep ko list se nikaal do,DELETE_TASK,hinglish,ai_claude
+delet the lab report task,DELETE_TASK,typo,ai_claude
+remve task clean desk,DELETE_TASK,typo,ai_claude
+okay remove the train ticket task,DELETE_TASK,voice,ai_claude
+what did I promise Arjun,PERSON_COMMITMENTS,plain,ai_claude
+show my commitments to Priya,PERSON_COMMITMENTS,plain,ai_claude
+do I owe Sam anything,PERSON_COMMITMENTS,casual,ai_claude
+what have I told my mentor I'd do,PERSON_COMMITMENTS,casual,ai_claude
+Arjun ko maine kya promise kiya tha,PERSON_COMMITMENTS,hinglish,ai_claude
+Priya ka koi kaam pending hai meri taraf se,PERSON_COMMITMENTS,hinglish,ai_claude
+sir ko kya dena baaki hai,PERSON_COMMITMENTS,hinglish,ai_claude
+wat did i promis Sam,PERSON_COMMITMENTS,typo,ai_claude
+promises to Arjun shw,PERSON_COMMITMENTS,typo,ai_claude
+so what do I still owe Priya,PERSON_COMMITMENTS,voice,ai_claude
+plan my day,PLAN_DAY,plain,ai_claude
+make a schedule for today,PLAN_DAY,plain,ai_claude
+help me organise tomorrow,PLAN_DAY,casual,ai_claude
+how should I fit everything in today,PLAN_DAY,casual,ai_claude
+aaj ka din plan karo,PLAN_DAY,hinglish,ai_claude
+kal ka schedule bana do,PLAN_DAY,hinglish,ai_claude
+mera pura din set kar do,PLAN_DAY,hinglish,ai_claude
+pln my day,PLAN_DAY,typo,ai_claude
+plan tommorow plz,PLAN_DAY,typo,ai_claude
+alright plan out my evening,PLAN_DAY,voice,ai_claude
+postpone the lab report to monday,POSTPONE_TASK,plain,ai_claude
+move the DSP assignment to tomorrow,POSTPONE_TASK,plain,ai_claude
+push the gym task to the evening,POSTPONE_TASK,casual,ai_claude
+can the reading wait till next week,POSTPONE_TASK,casual,ai_claude
+lab report ko kal pe daal do,POSTPONE_TASK,hinglish,ai_claude
+assignment monday tak postpone karo,POSTPONE_TASK,hinglish,ai_claude
+gym wala task shaam ko shift karo,POSTPONE_TASK,hinglish,ai_claude
+postpne quiz prep to friday,POSTPONE_TASK,typo,ai_claude
+mvoe laundry to sunday,POSTPONE_TASK,typo,ai_claude
+um delay the poster task by two days,POSTPONE_TASK,voice,ai_claude
+prioritize the DSP assignment,PRIORITIZE_TASK,plain,ai_claude
+set lab report to high priority,PRIORITIZE_TASK,plain,ai_claude
+the viva prep matters most now,PRIORITIZE_TASK,casual,ai_claude
+bump resume update to the top,PRIORITIZE_TASK,casual,ai_claude
+DSP assignment ko high priority do,PRIORITIZE_TASK,hinglish,ai_claude
+viva wali taiyari sabse pehle rakho,PRIORITIZE_TASK,hinglish,ai_claude
+lab report ko important mark karo,PRIORITIZE_TASK,hinglish,ai_claude
+priortise the quiz task,PRIORITIZE_TASK,typo,ai_claude
+make lab reprt urgnt,PRIORITIZE_TASK,typo,ai_claude
+yeah make the poster top priority,PRIORITIZE_TASK,voice,ai_claude
+what is pending in the RF project,PROJECT_STATUS,plain,ai_claude
+status of the METIS project,PROJECT_STATUS,plain,ai_claude
+how far along is the IoT project,PROJECT_STATUS,casual,ai_claude
+where do we stand on the compressor project,PROJECT_STATUS,casual,ai_claude
+RF project mein kya baaki hai,PROJECT_STATUS,hinglish,ai_claude
+METIS project ka status batao,PROJECT_STATUS,hinglish,ai_claude
+IoT wale project ka kaam kahan tak pahucha,PROJECT_STATUS,hinglish,ai_claude
+staus of rf projct,PROJECT_STATUS,typo,ai_claude
+whats pendin on metis project,PROJECT_STATUS,typo,ai_claude
+so how is the sensor project going,PROJECT_STATUS,voice,ai_claude
+let's reflect on my day,REFLECTION,plain,ai_claude
+start my daily reflection,REFLECTION,plain,ai_claude
+I want to review how today went,REFLECTION,casual,ai_claude
+can we do a quick check in about my week,REFLECTION,casual,ai_claude
+"aaj ka din kaisa raha, review karte hain",REFLECTION,hinglish,ai_claude
+reflection shuru karo,REFLECTION,hinglish,ai_claude
+mujhe apne din pe sochna hai,REFLECTION,hinglish,ai_claude
+strt reflecton,REFLECTION,typo,ai_claude
+daily reveiw plz,REFLECTION,typo,ai_claude
+okay let's look back at today,REFLECTION,voice,ai_claude
+rename lab report to EMT lab record,RENAME_TASK,plain,ai_claude
+change the title of the gym task to leg day,RENAME_TASK,plain,ai_claude
+call the reading task datasheet study instead,RENAME_TASK,casual,ai_claude
+edit task name from quiz prep to CAT revision,RENAME_TASK,casual,ai_claude
+lab report ka naam EMT record kar do,RENAME_TASK,hinglish,ai_claude
+gym task ko leg day naam do,RENAME_TASK,hinglish,ai_claude
+reading wale task ka title badlo datasheet study,RENAME_TASK,hinglish,ai_claude
+renme resume task to CV v2,RENAME_TASK,typo,ai_claude
+chnage name of viva task to viva notes,RENAME_TASK,typo,ai_claude
+um rename the poster task to final poster,RENAME_TASK,voice,ai_claude
+send Arjun a message saying I'm late,SEND_MESSAGE,plain,ai_claude
+text Priya that the class is cancelled,SEND_MESSAGE,plain,ai_claude
+drop Sam a text about tonight,SEND_MESSAGE,casual,ai_claude
+let my brother know I reached,SEND_MESSAGE,casual,ai_claude
+Arjun ko message bhejo ki main late hoon,SEND_MESSAGE,hinglish,ai_claude
+Priya ko text karo class cancel hai,SEND_MESSAGE,hinglish,ai_claude
+"bhaiya ko bol do main pahunch gaya, SMS kar do",SEND_MESSAGE,hinglish,ai_claude
+snd msg to Sam im on the way,SEND_MESSAGE,typo,ai_claude
+txt Arjun see you at 5,SEND_MESSAGE,typo,ai_claude
+uh message the warden that I'll be back late,SEND_MESSAGE,voice,ai_claude
+what should I do now,WHAT_SHOULD_I_DO,plain,ai_claude
+what should I work on next,WHAT_SHOULD_I_DO,plain,ai_claude
+"I have a free hour, any suggestion",WHAT_SHOULD_I_DO,casual,ai_claude
+where do I even start,WHAT_SHOULD_I_DO,casual,ai_claude
+ab main kya karun,WHAT_SHOULD_I_DO,hinglish,ai_claude
+abhi kaunsa kaam pehle karun,WHAT_SHOULD_I_DO,hinglish,ai_claude
+"thoda time hai, kya karna chahiye",WHAT_SHOULD_I_DO,hinglish,ai_claude
+wat shud i do now,WHAT_SHOULD_I_DO,typo,ai_claude
+whats nxt for me,WHAT_SHOULD_I_DO,typo,ai_claude
+hmm what do you think I should do,WHAT_SHOULD_I_DO,voice,ai_claude
+hello there,UNKNOWN,chitchat,ai_claude
+how are you,UNKNOWN,chitchat,ai_claude
+tell me a joke,UNKNOWN,chitchat,ai_claude
+you are really helpful,UNKNOWN,chitchat,ai_claude
+thank you so much,UNKNOWN,chitchat,ai_claude
+kya haal hai,UNKNOWN,chitchat,ai_claude
+mausam kaisa hai,UNKNOWN,chitchat,ai_claude
+play some music,UNKNOWN,unsupported,ai_claude
+open youtube,UNKNOWN,unsupported,ai_claude
+what is the weather in Chennai,UNKNOWN,unsupported,ai_claude
+who won the match yesterday,UNKNOWN,unsupported,ai_claude
+order a pizza,UNKNOWN,unsupported,ai_claude
+turn on the flashlight,UNKNOWN,unsupported,ai_claude
+gaana bajao,UNKNOWN,unsupported,ai_claude
+take a photo,UNKNOWN,unsupported,ai_claude
+don't delete the lab report,UNKNOWN,negation,ai_claude
+do not call Arjun,UNKNOWN,negation,ai_claude
+"never mind, no alarm",UNKNOWN,negation,ai_claude
+don't mark it done yet,UNKNOWN,negation,ai_claude
+I did not finish the assignment,UNKNOWN,negation,ai_claude
+delete mat karo laundry task,UNKNOWN,negation,ai_claude
+abhi message mat bhejo,UNKNOWN,negation,ai_claude
+"cancel that, don't remind me",UNKNOWN,negation,ai_claude
+do it,UNKNOWN,vague,ai_claude
+that one,UNKNOWN,vague,ai_claude
+tomorrow,UNKNOWN,vague,ai_claude
+ok fine,UNKNOWN,vague,ai_claude
+the thing from before,UNKNOWN,vague,ai_claude
+haan woh wala,UNKNOWN,vague,ai_claude
+hmm,UNKNOWN,vague,ai_claude
