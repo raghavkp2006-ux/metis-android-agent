@@ -231,7 +231,7 @@ internal fun requestModelFor(
     val repository = PersonalStorage.repository(context)
     val reminders = ConfirmedReminderAgent(
         ConfirmedTaskAgent(LocalAgentReads(repository), repository.taskActions, localCalendar = true,
-            readCandidate = ReadCandidate.V16),
+            readCandidate = ReadCandidate.V16, registry = dev.metis.agent.domain.agent.ClarificationRegistry()),
             ReminderRuntime.store(context), contacts = contacts,
             mayRequestContacts = contactsPermission::mayAutoRequest)
     val promises = ConfirmedPromiseAgent(reminders, repository.promiseActions, contacts = contacts,

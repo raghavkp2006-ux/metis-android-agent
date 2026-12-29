@@ -50,16 +50,22 @@ class PhoneProbeTest {
         override suspend fun resolvePerson(query: String) = ContactMatcher.resolvePerson(query, contacts)
     }
 
+    private val names = mutableMapOf<String, String>()
+
     private fun seed() = runBlocking {
         val repository = PersonalStorage.repository(ui.activity)
         listOf("lab report", "DSP assignment", "reading", "resume update", "gym", "quiz prep", "poster work",
             "laundry", "buy breadboard", "viva prep", "clean desk", "train ticket", "old quiz", "assignment",
             "resume", "poster", "quiz", "viva", "dentist", "book train tickets").forEach {
-            repository.saveTask(SavedTask(it, estimatedSeconds = 900))
+            val task = SavedTask(it, estimatedSeconds = 900)
+            names[task.metadata.id.toString()] = it
+            repository.saveTask(task)
         }
         contacts.forEach {
-            repository.foundation.person.save(SavedPerson(it.displayName, phone = it.phoneNumber,
-                contactLookupKey = it.lookupKey))
+            val person = SavedPerson(it.displayName, phone = it.phoneNumber,
+                contactLookupKey = it.lookupKey)
+            names[person.metadata.id.toString()] = it.displayName
+            repository.foundation.person.save(person)
         }
     }
 
@@ -150,5 +156,44 @@ class PhoneProbeTest {
             output.appendText("${i+1}," + send(rows.getString(i)) + "\n")
         }
         check(NluIntentClassifier.getOrCreate { null } != null) { "ML asset never loaded" }
+    }
+
+    @Test fun conversations() {
+        seed()
+        val context = ui.activity.applicationContext
+        val source = InstrumentationRegistry.getInstrumentation().context.assets
+        val cases = JSONArray(source.open("conversations.json").bufferedReader().use { it.readText() })
+        val output = File(ui.activity.filesDir, "turns.tsv")
+        output.writeText("case\tinput\tstatus\tmessage\tactions\n")
+        for (i in 0 until cases.length()) {
+            vm = ui.runOnIdle { requestModelFor(context, ContactsPermissionPolicy(context), resolver) }
+            val script = cases.getJSONArray(i)
+            for (turn in 1..script.length()) {
+                val input = script.getString(turn - 1)
+                ui.runOnUiThread { check(vm.submit(input, ShellDestination.AGENT)) }
+                val state = runBlocking { withTimeout(30000) {
+                    vm.uiState.first { !it.busy && it.turns.size == turn && it.result != null }
+                } }
+                val result = requireNotNull(state.result)
+                val results = state.parts + result
+                check(results.all { it.completedActions.isEmpty() })
+                val actions = results.flatMap { it.proposals }.joinToString("|") {
+                    val a = it.action
+                    val m = (a as? TaskAction)?.mutation
+                    when {
+                        m is TaskMutation.Postpone ->
+                            "postpone ${names[m.target.reference.id.toString()]} ${m.due.local}"
+                        a is dev.metis.agent.domain.agent.CreateReminderAction -> {
+                            check(a.taskId == null)
+                            val person = a.personId?.let { id -> names.getValue(id.toString()) }
+                            "remind ${a.title} ${a.trigger.local} ${a.personName} $person"
+                        }
+                        else -> a.type.name
+                    }
+                }
+                val message = result.message.replace('\n', ' ').replace('\t', ' ')
+                output.appendText("$i\t$input\t${result.status}\t$message\t$actions\n")
+            }
+        }
     }
 }

@@ -97,7 +97,10 @@ class ClarificationFollowUpTest {
         assertEquals("What time?", turn1.message)
         assertTrue(turn1.proposals.isEmpty())
 
-        val turn2 = h.agent.process(h.request("at 9"))
+        val period = h.agent.process(h.request("at 9"))
+        assertEquals("AM or PM?", period.message)
+        assertTrue(period.proposals.isEmpty())
+        val turn2 = h.agent.process(h.request("AM"))
         assertEquals(AgentResultStatus.PROPOSAL, turn2.status)
         val proposal = turn2.proposals.single()
         val reminder = proposal.action as CreateReminderAction
@@ -120,7 +123,10 @@ class ClarificationFollowUpTest {
         assertEquals(AgentResultStatus.FOLLOW_UP, turn1.status)
         assertEquals("What time?", turn1.message)
 
-        val turn2 = h.agent.process(h.request("at 9"))
+        val period = h.agent.process(h.request("at 9"))
+        assertEquals("AM or PM?", period.message)
+        assertTrue(period.proposals.isEmpty())
+        val turn2 = h.agent.process(h.request("AM"))
         assertEquals(AgentResultStatus.FOLLOW_UP, turn2.status)
         assertEquals("Notification permission is needed to do this. Allow?", turn2.message)
         assertEquals(setOf("notification_permission"), turn2.followUp?.missingFields)

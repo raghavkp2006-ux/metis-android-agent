@@ -39,7 +39,7 @@ data class PendingClarificationState(
             ClarificationDomain.ALARM -> AgentIntent.CREATE_ALARM
             ClarificationDomain.CALL -> AgentIntent.CALL_PERSON
             ClarificationDomain.PROMISE -> AgentIntent.CREATE_PROMISE
-            ClarificationDomain.TASK -> AgentIntent.CREATE_TASK
+            ClarificationDomain.TASK -> if (slot == "postpone") AgentIntent.POSTPONE_TASK else AgentIntent.CREATE_TASK
         }
 
     val missingSlot: String get() = slot

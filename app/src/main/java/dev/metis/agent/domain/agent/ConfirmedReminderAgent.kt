@@ -61,8 +61,8 @@ class ConfirmedReminderAgent(
         if (parsed.intent != AgentIntent.CREATE_REMINDER) return fallback.process(request)
         val result = continueReminder(request, capturedZone, parsed)
         if (result.followUp?.missingFields == setOf("time")) {
-            val date = ReminderResolution.resolveDate(request,
-                parsed.entities.firstOrNull { it.type == EntityKind.TIME }?.rawValue, capturedZone)
+            val raw = parsed.entities.firstOrNull { it.type == EntityKind.TIME }?.rawValue
+            val date = ScheduleRules.date(request, raw, capturedZone)
             val title = parsed.entities.firstOrNull { it.type == EntityKind.TITLE }?.rawValue
             if (date != null && title != null) clarificationRegistry.requestSlot(PendingClarificationState(
                 ClarificationDomain.REMINDER, "time",
@@ -72,8 +72,9 @@ class ConfirmedReminderAgent(
                 originalRequestId = request.id,
                 questionId = requireNotNull(result.followUp).id,
                 sessionId = request.conversationId,
-                prompt = ReminderResolution.TIME_QUESTION,
-                payload = ReminderDetails(request.screenContext, date, title, capturedZone)))
+                prompt = result.message,
+                payload = ReminderDetails(request.screenContext, date, title, capturedZone,
+                    ScheduleRules.ambiguous(raw))))
         }
         return result
     }
@@ -266,7 +267,20 @@ class ConfirmedReminderAgent(
             return denied(answer)
         }
         val payload = current.payload as? ReminderDetails ?: return denied(answer)
-        val time = ReminderResolution.followUpTime(answer.text)
+        if (EnglishRules.isNegated(answer.text) || isClarificationCancel(answer.text)) {
+            clarificationRegistry.consume(current)
+            return denied(answer)
+        }
+        val hour = ScheduleRules.ambiguous(answer.text)
+        if (hour != null && payload.hour == null) {
+            val question = ScheduleRules.question(hour)
+            val next = current.copy(questionId = UUID.randomUUID(), lastAnswerId = answer.id,
+                prompt = question, payload = payload.copy(hour = hour))
+            if (!clarificationRegistry.replace(current, next)) return denied(answer)
+            return AgentResult(answer.id, AgentResultStatus.FOLLOW_UP, question,
+                followUp = FollowUpQuestion(next.questionId, answer.id, question, setOf("time")))
+        }
+        val time = if (hour == null) ScheduleRules.answer(answer.text, payload.hour) else null
         if (time == null || ReminderResolution.resolveOnDate(answer, payload.date, time,
             payload.zone) == null) {
             if (current.turnsRemaining <= 1) {
@@ -274,7 +288,7 @@ class ConfirmedReminderAgent(
                 return AgentResult(answer.id, AgentResultStatus.DENIED,
                     "Reminder clarification cancelled after two invalid time answers.")
             }
-            val question = ReminderResolution.TIME_QUESTION
+            val question = current.prompt
             val next = current.decrementTurn(UUID.randomUUID(), answer.id)
             if (!clarificationRegistry.replace(current, next)) return denied(answer)
             return AgentResult(answer.id, AgentResultStatus.FOLLOW_UP, question,
@@ -463,10 +477,11 @@ class ConfirmedReminderAgent(
         val time = timeEntity?.normalizedValue as? NormalizedValue.Time
         val title = request.entities.firstOrNull { it.type == EntityKind.TITLE }?.rawValue
         val validTitle = title != null && title.length <= MAX_TITLE && title.none { it.isISOControl() }
-        val dateAvailable = timeEntity == null || ReminderResolution.resolveDate(request.request,
-            timeEntity.rawValue, capturedZone) != null
+        val dateAvailable = ScheduleRules.date(request.request,
+            timeEntity?.rawValue, capturedZone) != null
         if (time == null && validTitle && dateAvailable) {
-            return SpecialistResult.Clarification(ReminderResolution.TIME_QUESTION, setOf("time"))
+            val hour = ScheduleRules.ambiguous(timeEntity?.rawValue)
+            return SpecialistResult.Clarification(ScheduleRules.question(hour), setOf("time"))
         }
         return if (time == null || !validTitle) {
             SpecialistResult.Clarification("Specify a future date, time with AM/PM or HH:mm, and what to remember. " +
@@ -494,6 +509,7 @@ class ConfirmedReminderAgent(
         val date: LocalDate,
         val title: String,
         val zone: ZoneId,
+        val hour: String?,
     )
 
     private companion object {
