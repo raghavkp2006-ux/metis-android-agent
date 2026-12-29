@@ -73,7 +73,8 @@ def run(args):
     log = adb("shell", "am", "instrument", "-w", "-r", *selection, runner)
     (args.output / "instrumentation.log").write_text(log, encoding="utf-8")
     require("OK (" in log and "FAILURES!!!" not in log, "Check instrumentation.log")
-    for case, filename in (("conversations", "turns.tsv"), ("timing", "timing.txt"), ("proposalsOnly", "proposals.csv")):
+    for case, filename in (("chatVoice", "voice.jsonl"), ("conversations", "turns.tsv"),
+                           ("timing", "timing.txt"), ("proposalsOnly", "proposals.csv")):
         if args.case in ("all", case):
             result = adb("shell", "run-as", TARGET, "cat", "files/" + filename)
             (args.output / filename).write_text(result + "\n", encoding="utf-8")
@@ -86,5 +87,6 @@ if __name__ == "__main__":
     parser.add_argument("--serial", required=True)
     parser.add_argument("--tree", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
-    parser.add_argument("--case", choices=["all", "timing", "proposalsOnly", "conversations", "benchmark"], default="all")
+    parser.add_argument("--case", default="all",
+                        choices=["all", "timing", "proposalsOnly", "conversations", "chatVoice", "benchmark"])
     run(parser.parse_args())

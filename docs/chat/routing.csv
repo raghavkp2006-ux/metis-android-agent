@@ -1,0 +1,231 @@
+row,intent,style,before_status,after_status,before_proposal,after_proposal,before_fields,after_fields
+1,CALL_PERSON,plain,PROPOSAL,PROPOSAL,CALL,CALL,,
+2,CALL_PERSON,plain,PROPOSAL,PROPOSAL,CALL,CALL,,
+3,CALL_PERSON,casual,FOLLOW_UP,FOLLOW_UP,,,person,person
+4,CALL_PERSON,casual,FOLLOW_UP,FOLLOW_UP,,,read scope / person / topic / filters,read scope / person / topic / filters
+5,CALL_PERSON,hinglish,PROPOSAL,PROPOSAL,CALL,CALL,,
+6,CALL_PERSON,hinglish,PROPOSAL,PROPOSAL,CALL,CALL,,
+7,CALL_PERSON,hinglish,ANSWER,ANSWER,,,,
+8,CALL_PERSON,typo,FOLLOW_UP,FOLLOW_UP,,,read scope / person / topic / filters,read scope / person / topic / filters
+9,CALL_PERSON,typo,FOLLOW_UP,FOLLOW_UP,,,read scope / person / topic / filters,read scope / person / topic / filters
+10,CALL_PERSON,voice,FOLLOW_UP,FOLLOW_UP,,,read scope / person / topic / filters,read scope / person / topic / filters
+11,CHECK_CALENDAR,plain,FOLLOW_UP,FOLLOW_UP,,,read scope / person / topic / filters,read scope / person / topic / filters
+12,CHECK_CALENDAR,plain,FOLLOW_UP,FOLLOW_UP,,,read scope / person / topic / filters,read scope / person / topic / filters
+13,CHECK_CALENDAR,casual,FOLLOW_UP,FOLLOW_UP,,,read scope / person / topic / filters,read scope / person / topic / filters
+14,CHECK_CALENDAR,casual,FOLLOW_UP,FOLLOW_UP,,,read scope / person / topic / filters,read scope / person / topic / filters
+15,CHECK_CALENDAR,hinglish,FOLLOW_UP,FOLLOW_UP,,,read scope / person / topic / filters,read scope / person / topic / filters
+16,CHECK_CALENDAR,hinglish,FOLLOW_UP,FOLLOW_UP,,,read scope / person / topic / filters,read scope / person / topic / filters
+17,CHECK_CALENDAR,hinglish,FOLLOW_UP,FOLLOW_UP,,,read scope / person / topic / filters,read scope / person / topic / filters
+18,CHECK_CALENDAR,typo,FOLLOW_UP,FOLLOW_UP,,,read scope / person / topic / filters,read scope / person / topic / filters
+19,CHECK_CALENDAR,typo,FOLLOW_UP,FOLLOW_UP,,,read scope / person / topic / filters,read scope / person / topic / filters
+20,CHECK_CALENDAR,voice,FOLLOW_UP,FOLLOW_UP,,,read scope / person / topic / filters,read scope / person / topic / filters
+21,CHECK_MEMORY,plain,ANSWER,ANSWER,,,,
+22,CHECK_MEMORY,plain,ANSWER,ANSWER,,,,
+23,CHECK_MEMORY,casual,FOLLOW_UP,FOLLOW_UP,,,read scope / person / topic / filters,read scope / person / topic / filters
+24,CHECK_MEMORY,casual,FOLLOW_UP,FOLLOW_UP,,,date/time|title,date/time|title
+25,CHECK_MEMORY,hinglish,FOLLOW_UP,FOLLOW_UP,,,read scope / person / topic / filters,read scope / person / topic / filters
+26,CHECK_MEMORY,hinglish,FOLLOW_UP,FOLLOW_UP,,,read scope / person / topic / filters,read scope / person / topic / filters
+27,CHECK_MEMORY,hinglish,FOLLOW_UP,FOLLOW_UP,,,read scope / person / topic / filters,read scope / person / topic / filters
+28,CHECK_MEMORY,typo,FOLLOW_UP,FOLLOW_UP,,,read scope / person / topic / filters,read scope / person / topic / filters
+29,CHECK_MEMORY,typo,FOLLOW_UP,FOLLOW_UP,,,read scope / person / topic / filters,read scope / person / topic / filters
+30,CHECK_MEMORY,voice,UNSUPPORTED,UNSUPPORTED,,,,
+31,CHECK_TASKS,plain,ANSWER,ANSWER,,,,
+32,CHECK_TASKS,plain,FOLLOW_UP,FOLLOW_UP,,,read scope / person / topic / filters,read scope / person / topic / filters
+33,CHECK_TASKS,casual,FOLLOW_UP,FOLLOW_UP,,,read scope / person / topic / filters,read scope / person / topic / filters
+34,CHECK_TASKS,casual,FOLLOW_UP,FOLLOW_UP,,,read scope / person / topic / filters,read scope / person / topic / filters
+35,CHECK_TASKS,hinglish,FOLLOW_UP,FOLLOW_UP,,,read scope / person / topic / filters,read scope / person / topic / filters
+36,CHECK_TASKS,hinglish,FOLLOW_UP,FOLLOW_UP,,,read scope / person / topic / filters,read scope / person / topic / filters
+37,CHECK_TASKS,hinglish,FOLLOW_UP,FOLLOW_UP,,,read scope / person / topic / filters,read scope / person / topic / filters
+38,CHECK_TASKS,typo,UNSUPPORTED,UNSUPPORTED,,,,
+39,CHECK_TASKS,typo,FOLLOW_UP,FOLLOW_UP,,,read scope / person / topic / filters,read scope / person / topic / filters
+40,CHECK_TASKS,voice,FOLLOW_UP,FOLLOW_UP,,,read scope / person / topic / filters,read scope / person / topic / filters
+41,COMPLETE_TASK,plain,PROPOSAL,PROPOSAL,COMPLETE_TASK,COMPLETE_TASK,,
+42,COMPLETE_TASK,plain,PROPOSAL,PROPOSAL,COMPLETE_TASK,COMPLETE_TASK,,
+43,COMPLETE_TASK,casual,FOLLOW_UP,FOLLOW_UP,,,task_confirmation,task_confirmation
+44,COMPLETE_TASK,casual,FOLLOW_UP,FOLLOW_UP,,,read scope / person / topic / filters,read scope / person / topic / filters
+45,COMPLETE_TASK,hinglish,FOLLOW_UP,FOLLOW_UP,,,task_confirmation,task_confirmation
+46,COMPLETE_TASK,hinglish,PROPOSAL,PROPOSAL,COMPLETE_TASK,COMPLETE_TASK,,
+47,COMPLETE_TASK,hinglish,FOLLOW_UP,FOLLOW_UP,,,task_confirmation,task_confirmation
+48,COMPLETE_TASK,typo,FOLLOW_UP,FOLLOW_UP,,,read scope / person / topic / filters,read scope / person / topic / filters
+49,COMPLETE_TASK,typo,FOLLOW_UP,FOLLOW_UP,,,read scope / person / topic / filters,read scope / person / topic / filters
+50,COMPLETE_TASK,voice,FOLLOW_UP,FOLLOW_UP,,,read scope / person / topic / filters,read scope / person / topic / filters
+51,CREATE_ALARM,plain,PROPOSAL,PROPOSAL,ALARM,ALARM,,
+52,CREATE_ALARM,plain,PROPOSAL,PROPOSAL,ALARM,ALARM,,
+53,CREATE_ALARM,casual,FOLLOW_UP,FOLLOW_UP,,,am_pm,am_pm
+54,CREATE_ALARM,casual,PROPOSAL,PROPOSAL,ALARM,ALARM,,
+55,CREATE_ALARM,hinglish,PROPOSAL,PROPOSAL,ALARM,ALARM,,
+56,CREATE_ALARM,hinglish,FOLLOW_UP,FOLLOW_UP,,,date/time|title,date/time|title
+57,CREATE_ALARM,hinglish,FOLLOW_UP,FOLLOW_UP,,,am_pm,am_pm
+58,CREATE_ALARM,typo,FOLLOW_UP,FOLLOW_UP,,,read scope / person / topic / filters,read scope / person / topic / filters
+59,CREATE_ALARM,typo,FOLLOW_UP,FOLLOW_UP,,,read scope / person / topic / filters,read scope / person / topic / filters
+60,CREATE_ALARM,voice,FOLLOW_UP,FOLLOW_UP,,,date/time|title,date/time|title
+61,CREATE_PROMISE,plain,PROPOSAL,PROPOSAL,CREATE_PROMISE,CREATE_PROMISE,,
+62,CREATE_PROMISE,plain,UNSUPPORTED,UNSUPPORTED,,,,
+63,CREATE_PROMISE,casual,PROPOSAL,PROPOSAL,CREATE_PROMISE,CREATE_PROMISE,,
+64,CREATE_PROMISE,casual,UNSUPPORTED,UNSUPPORTED,,,,
+65,CREATE_PROMISE,hinglish,UNSUPPORTED,UNSUPPORTED,,,,
+66,CREATE_PROMISE,hinglish,FOLLOW_UP,FOLLOW_UP,,,read scope / person / topic / filters,read scope / person / topic / filters
+67,CREATE_PROMISE,hinglish,UNSUPPORTED,UNSUPPORTED,,,,
+68,CREATE_PROMISE,typo,UNSUPPORTED,UNSUPPORTED,,,,
+69,CREATE_PROMISE,typo,UNSUPPORTED,UNSUPPORTED,,,,
+70,CREATE_PROMISE,voice,UNSUPPORTED,UNSUPPORTED,,,,
+71,CREATE_REMINDER,plain,FOLLOW_UP,FOLLOW_UP,,,time,time
+72,CREATE_REMINDER,plain,FOLLOW_UP,FOLLOW_UP,,,time,time
+73,CREATE_REMINDER,casual,FOLLOW_UP,FOLLOW_UP,,,time,time
+74,CREATE_REMINDER,casual,FOLLOW_UP,FOLLOW_UP,,,time,time
+75,CREATE_REMINDER,hinglish,FOLLOW_UP,FOLLOW_UP,,,time,time
+76,CREATE_REMINDER,hinglish,FOLLOW_UP,FOLLOW_UP,,,time,time
+77,CREATE_REMINDER,hinglish,FOLLOW_UP,FOLLOW_UP,,,time,time
+78,CREATE_REMINDER,typo,FOLLOW_UP,FOLLOW_UP,,,time,time
+79,CREATE_REMINDER,typo,FOLLOW_UP,FOLLOW_UP,,,time,time
+80,CREATE_REMINDER,voice,FOLLOW_UP,FOLLOW_UP,,,time,time
+81,CREATE_TASK,plain,PROPOSAL,PROPOSAL,CREATE_TASK,CREATE_TASK,,
+82,CREATE_TASK,plain,PROPOSAL,PROPOSAL,CREATE_TASK,CREATE_TASK,,
+83,CREATE_TASK,casual,PROPOSAL,PROPOSAL,CREATE_TASK,CREATE_TASK,,
+84,CREATE_TASK,casual,PROPOSAL,PROPOSAL,CREATE_TASK,CREATE_TASK,,
+85,CREATE_TASK,hinglish,PROPOSAL,PROPOSAL,CREATE_TASK,CREATE_TASK,,
+86,CREATE_TASK,hinglish,PROPOSAL,PROPOSAL,CREATE_TASK,CREATE_TASK,,
+87,CREATE_TASK,hinglish,PROPOSAL,PROPOSAL,CREATE_TASK,CREATE_TASK,,
+88,CREATE_TASK,typo,PROPOSAL,PROPOSAL,CREATE_TASK,CREATE_TASK,,
+89,CREATE_TASK,typo,FOLLOW_UP,FOLLOW_UP,,,read scope / person / topic / filters,read scope / person / topic / filters
+90,CREATE_TASK,voice,PROPOSAL,PROPOSAL,CREATE_TASK,CREATE_TASK,,
+91,CREATE_TIMER,plain,PROPOSAL,PROPOSAL,TIMER,TIMER,,
+92,CREATE_TIMER,plain,PROPOSAL,PROPOSAL,TIMER,TIMER,,
+93,CREATE_TIMER,casual,PROPOSAL,PROPOSAL,TIMER,TIMER,,
+94,CREATE_TIMER,casual,PROPOSAL,PROPOSAL,TIMER,TIMER,,
+95,CREATE_TIMER,hinglish,PROPOSAL,PROPOSAL,TIMER,TIMER,,
+96,CREATE_TIMER,hinglish,PROPOSAL,PROPOSAL,TIMER,TIMER,,
+97,CREATE_TIMER,hinglish,PROPOSAL,PROPOSAL,TIMER,TIMER,,
+98,CREATE_TIMER,typo,FOLLOW_UP,FOLLOW_UP,,,read scope / person / topic / filters,read scope / person / topic / filters
+99,CREATE_TIMER,typo,FOLLOW_UP,FOLLOW_UP,,,duration,duration
+100,CREATE_TIMER,voice,PROPOSAL,PROPOSAL,TIMER,TIMER,,
+101,DELETE_TASK,plain,PROPOSAL,PROPOSAL,DELETE_TASK,DELETE_TASK,,
+102,DELETE_TASK,plain,PROPOSAL,PROPOSAL,DELETE_TASK,DELETE_TASK,,
+103,DELETE_TASK,casual,DENIED,DENIED,,,,
+104,DELETE_TASK,casual,FOLLOW_UP,FOLLOW_UP,,,read scope / person / topic / filters,read scope / person / topic / filters
+105,DELETE_TASK,hinglish,PROPOSAL,PROPOSAL,DELETE_TASK,DELETE_TASK,,
+106,DELETE_TASK,hinglish,PROPOSAL,PROPOSAL,DELETE_TASK,DELETE_TASK,,
+107,DELETE_TASK,hinglish,FOLLOW_UP,FOLLOW_UP,,,read scope / person / topic / filters,read scope / person / topic / filters
+108,DELETE_TASK,typo,FOLLOW_UP,FOLLOW_UP,,,read scope / person / topic / filters,read scope / person / topic / filters
+109,DELETE_TASK,typo,FOLLOW_UP,FOLLOW_UP,,,read scope / person / topic / filters,read scope / person / topic / filters
+110,DELETE_TASK,voice,PROPOSAL,PROPOSAL,DELETE_TASK,DELETE_TASK,,
+111,PERSON_COMMITMENTS,plain,ANSWER,ANSWER,,,,
+112,PERSON_COMMITMENTS,plain,FOLLOW_UP,FOLLOW_UP,,,read scope / person / topic / filters,read scope / person / topic / filters
+113,PERSON_COMMITMENTS,casual,FOLLOW_UP,FOLLOW_UP,,,read scope / person / topic / filters,read scope / person / topic / filters
+114,PERSON_COMMITMENTS,casual,FOLLOW_UP,FOLLOW_UP,,,read scope / person / topic / filters,read scope / person / topic / filters
+115,PERSON_COMMITMENTS,hinglish,FOLLOW_UP,FOLLOW_UP,,,read scope / person / topic / filters,read scope / person / topic / filters
+116,PERSON_COMMITMENTS,hinglish,FOLLOW_UP,FOLLOW_UP,,,read scope / person / topic / filters,read scope / person / topic / filters
+117,PERSON_COMMITMENTS,hinglish,FOLLOW_UP,FOLLOW_UP,,,read scope / person / topic / filters,read scope / person / topic / filters
+118,PERSON_COMMITMENTS,typo,FOLLOW_UP,FOLLOW_UP,,,read scope / person / topic / filters,read scope / person / topic / filters
+119,PERSON_COMMITMENTS,typo,FOLLOW_UP,FOLLOW_UP,,,read scope / person / topic / filters,read scope / person / topic / filters
+120,PERSON_COMMITMENTS,voice,FOLLOW_UP,FOLLOW_UP,,,read scope / person / topic / filters,read scope / person / topic / filters
+121,PLAN_DAY,plain,PROPOSAL,PROPOSAL,ACCEPT_PLAN,ACCEPT_PLAN,,
+122,PLAN_DAY,plain,PROPOSAL,PROPOSAL,ACCEPT_PLAN,ACCEPT_PLAN,,
+123,PLAN_DAY,casual,PROPOSAL,PROPOSAL,ACCEPT_PLAN,ACCEPT_PLAN,,
+124,PLAN_DAY,casual,UNSUPPORTED,UNSUPPORTED,,,,
+125,PLAN_DAY,hinglish,PROPOSAL,PROPOSAL,ACCEPT_PLAN,ACCEPT_PLAN,,
+126,PLAN_DAY,hinglish,PROPOSAL,PROPOSAL,ACCEPT_PLAN,ACCEPT_PLAN,,
+127,PLAN_DAY,hinglish,UNSUPPORTED,UNSUPPORTED,,,,
+128,PLAN_DAY,typo,UNSUPPORTED,UNSUPPORTED,,,,
+129,PLAN_DAY,typo,UNSUPPORTED,UNSUPPORTED,,,,
+130,PLAN_DAY,voice,PROPOSAL,PROPOSAL,ACCEPT_PLAN,ACCEPT_PLAN,,
+131,POSTPONE_TASK,plain,FOLLOW_UP,FOLLOW_UP,,,postpone,postpone
+132,POSTPONE_TASK,plain,FOLLOW_UP,FOLLOW_UP,,,postpone,postpone
+133,POSTPONE_TASK,casual,FOLLOW_UP,FOLLOW_UP,,,postpone,postpone
+134,POSTPONE_TASK,casual,FOLLOW_UP,FOLLOW_UP,,,postpone,postpone
+135,POSTPONE_TASK,hinglish,FOLLOW_UP,FOLLOW_UP,,,postpone,postpone
+136,POSTPONE_TASK,hinglish,FOLLOW_UP,FOLLOW_UP,,,postpone,postpone
+137,POSTPONE_TASK,hinglish,FOLLOW_UP,FOLLOW_UP,,,postpone,postpone
+138,POSTPONE_TASK,typo,FOLLOW_UP,FOLLOW_UP,,,postpone,postpone
+139,POSTPONE_TASK,typo,FOLLOW_UP,FOLLOW_UP,,,postpone,postpone
+140,POSTPONE_TASK,voice,FOLLOW_UP,FOLLOW_UP,,,postpone,postpone
+141,PRIORITIZE_TASK,plain,FOLLOW_UP,FOLLOW_UP,,,read scope / person / topic / filters,read scope / person / topic / filters
+142,PRIORITIZE_TASK,plain,PROPOSAL,PROPOSAL,PRIORITIZE_TASK,PRIORITIZE_TASK,,
+143,PRIORITIZE_TASK,casual,FOLLOW_UP,FOLLOW_UP,,,read scope / person / topic / filters,read scope / person / topic / filters
+144,PRIORITIZE_TASK,casual,FOLLOW_UP,FOLLOW_UP,,,read scope / person / topic / filters,read scope / person / topic / filters
+145,PRIORITIZE_TASK,hinglish,PROPOSAL,PROPOSAL,PRIORITIZE_TASK,PRIORITIZE_TASK,,
+146,PRIORITIZE_TASK,hinglish,FOLLOW_UP,FOLLOW_UP,,,read scope / person / topic / filters,read scope / person / topic / filters
+147,PRIORITIZE_TASK,hinglish,FOLLOW_UP,FOLLOW_UP,,,read scope / person / topic / filters,read scope / person / topic / filters
+148,PRIORITIZE_TASK,typo,FOLLOW_UP,FOLLOW_UP,,,read scope / person / topic / filters,read scope / person / topic / filters
+149,PRIORITIZE_TASK,typo,FOLLOW_UP,FOLLOW_UP,,,read scope / person / topic / filters,read scope / person / topic / filters
+150,PRIORITIZE_TASK,voice,PROPOSAL,PROPOSAL,PRIORITIZE_TASK,PRIORITIZE_TASK,,
+151,PROJECT_STATUS,plain,ANSWER,ANSWER,,,,
+152,PROJECT_STATUS,plain,ANSWER,ANSWER,,,,
+153,PROJECT_STATUS,casual,FOLLOW_UP,FOLLOW_UP,,,read scope / person / topic / filters,read scope / person / topic / filters
+154,PROJECT_STATUS,casual,FOLLOW_UP,FOLLOW_UP,,,read scope / person / topic / filters,read scope / person / topic / filters
+155,PROJECT_STATUS,hinglish,FOLLOW_UP,FOLLOW_UP,,,read scope / person / topic / filters,read scope / person / topic / filters
+156,PROJECT_STATUS,hinglish,FOLLOW_UP,FOLLOW_UP,,,read scope / person / topic / filters,read scope / person / topic / filters
+157,PROJECT_STATUS,hinglish,FOLLOW_UP,FOLLOW_UP,,,read scope / person / topic / filters,read scope / person / topic / filters
+158,PROJECT_STATUS,typo,FOLLOW_UP,FOLLOW_UP,,,read scope / person / topic / filters,read scope / person / topic / filters
+159,PROJECT_STATUS,typo,FOLLOW_UP,FOLLOW_UP,,,read scope / person / topic / filters,read scope / person / topic / filters
+160,PROJECT_STATUS,voice,FOLLOW_UP,FOLLOW_UP,,,read scope / person / topic / filters,read scope / person / topic / filters
+161,REFLECTION,plain,FOLLOW_UP,FOLLOW_UP,,,read scope / person / topic / filters,read scope / person / topic / filters
+162,REFLECTION,plain,UNSUPPORTED,UNSUPPORTED,,,,
+163,REFLECTION,casual,UNSUPPORTED,UNSUPPORTED,,,,
+164,REFLECTION,casual,FOLLOW_UP,FOLLOW_UP,,,read scope / person / topic / filters,read scope / person / topic / filters
+165,REFLECTION,hinglish,UNSUPPORTED,UNSUPPORTED,,,,
+166,REFLECTION,hinglish,UNSUPPORTED,UNSUPPORTED,,,,
+167,REFLECTION,hinglish,FOLLOW_UP,FOLLOW_UP,,,read scope / person / topic / filters,read scope / person / topic / filters
+168,REFLECTION,typo,FOLLOW_UP,FOLLOW_UP,,,read scope / person / topic / filters,read scope / person / topic / filters
+169,REFLECTION,typo,UNSUPPORTED,UNSUPPORTED,,,,
+170,REFLECTION,voice,UNSUPPORTED,UNSUPPORTED,,,,
+171,RENAME_TASK,plain,PROPOSAL,PROPOSAL,RENAME_TASK,RENAME_TASK,,
+172,RENAME_TASK,plain,PROPOSAL,PROPOSAL,RENAME_TASK,RENAME_TASK,,
+173,RENAME_TASK,casual,ANSWER,ANSWER,,,,
+174,RENAME_TASK,casual,PROPOSAL,PROPOSAL,RENAME_TASK,RENAME_TASK,,
+175,RENAME_TASK,hinglish,FOLLOW_UP,FOLLOW_UP,,,task_confirmation,task_confirmation
+176,RENAME_TASK,hinglish,FOLLOW_UP,FOLLOW_UP,,,read scope / person / topic / filters,read scope / person / topic / filters
+177,RENAME_TASK,hinglish,FOLLOW_UP,FOLLOW_UP,,,task_confirmation,task_confirmation
+178,RENAME_TASK,typo,FOLLOW_UP,FOLLOW_UP,,,read scope / person / topic / filters,read scope / person / topic / filters
+179,RENAME_TASK,typo,FOLLOW_UP,FOLLOW_UP,,,task_confirmation,task_confirmation
+180,RENAME_TASK,voice,PROPOSAL,PROPOSAL,RENAME_TASK,RENAME_TASK,,
+181,SEND_MESSAGE,plain,PROPOSAL,PROPOSAL,MESSAGE,MESSAGE,,
+182,SEND_MESSAGE,plain,PROPOSAL,PROPOSAL,MESSAGE,MESSAGE,,
+183,SEND_MESSAGE,casual,FOLLOW_UP,FOLLOW_UP,,,body|recipient,body|recipient
+184,SEND_MESSAGE,casual,FOLLOW_UP,FOLLOW_UP,,,read scope / person / topic / filters,read scope / person / topic / filters
+185,SEND_MESSAGE,hinglish,PROPOSAL,PROPOSAL,MESSAGE,MESSAGE,,
+186,SEND_MESSAGE,hinglish,DENIED,DENIED,,,,
+187,SEND_MESSAGE,hinglish,FOLLOW_UP,FOLLOW_UP,,,body|recipient,body|recipient
+188,SEND_MESSAGE,typo,FOLLOW_UP,FOLLOW_UP,,,read scope / person / topic / filters,read scope / person / topic / filters
+189,SEND_MESSAGE,typo,FOLLOW_UP,FOLLOW_UP,,,read scope / person / topic / filters,read scope / person / topic / filters
+190,SEND_MESSAGE,voice,PROPOSAL,PROPOSAL,MESSAGE,MESSAGE,,
+191,WHAT_SHOULD_I_DO,plain,ANSWER,ANSWER,,,,
+192,WHAT_SHOULD_I_DO,plain,UNSUPPORTED,UNSUPPORTED,,,,
+193,WHAT_SHOULD_I_DO,casual,FOLLOW_UP,FOLLOW_UP,,,read scope / person / topic / filters,read scope / person / topic / filters
+194,WHAT_SHOULD_I_DO,casual,FOLLOW_UP,FOLLOW_UP,,,read scope / person / topic / filters,read scope / person / topic / filters
+195,WHAT_SHOULD_I_DO,hinglish,UNSUPPORTED,UNSUPPORTED,,,,
+196,WHAT_SHOULD_I_DO,hinglish,UNSUPPORTED,UNSUPPORTED,,,,
+197,WHAT_SHOULD_I_DO,hinglish,UNSUPPORTED,UNSUPPORTED,,,,
+198,WHAT_SHOULD_I_DO,typo,UNSUPPORTED,UNSUPPORTED,,,,
+199,WHAT_SHOULD_I_DO,typo,UNSUPPORTED,UNSUPPORTED,,,,
+200,WHAT_SHOULD_I_DO,voice,UNSUPPORTED,UNSUPPORTED,,,,
+201,UNKNOWN,chitchat,FOLLOW_UP,FOLLOW_UP,,,read scope / person / topic / filters,read scope / person / topic / filters
+202,UNKNOWN,chitchat,FOLLOW_UP,FOLLOW_UP,,,read scope / person / topic / filters,read scope / person / topic / filters
+203,UNKNOWN,chitchat,FOLLOW_UP,FOLLOW_UP,,,read scope / person / topic / filters,read scope / person / topic / filters
+204,UNKNOWN,chitchat,FOLLOW_UP,FOLLOW_UP,,,read scope / person / topic / filters,read scope / person / topic / filters
+205,UNKNOWN,chitchat,FOLLOW_UP,FOLLOW_UP,,,read scope / person / topic / filters,read scope / person / topic / filters
+206,UNKNOWN,chitchat,FOLLOW_UP,FOLLOW_UP,,,read scope / person / topic / filters,read scope / person / topic / filters
+207,UNKNOWN,chitchat,FOLLOW_UP,FOLLOW_UP,,,read scope / person / topic / filters,read scope / person / topic / filters
+208,UNKNOWN,unsupported,UNSUPPORTED,UNSUPPORTED,,,,
+209,UNKNOWN,unsupported,UNSUPPORTED,UNSUPPORTED,,,,
+210,UNKNOWN,unsupported,FOLLOW_UP,FOLLOW_UP,,,read scope / person / topic / filters,read scope / person / topic / filters
+211,UNKNOWN,unsupported,FOLLOW_UP,FOLLOW_UP,,,read scope / person / topic / filters,read scope / person / topic / filters
+212,UNKNOWN,unsupported,FOLLOW_UP,FOLLOW_UP,,,read scope / person / topic / filters,read scope / person / topic / filters
+213,UNKNOWN,unsupported,FOLLOW_UP,FOLLOW_UP,,,read scope / person / topic / filters,read scope / person / topic / filters
+214,UNKNOWN,unsupported,FOLLOW_UP,FOLLOW_UP,,,read scope / person / topic / filters,read scope / person / topic / filters
+215,UNKNOWN,unsupported,FOLLOW_UP,FOLLOW_UP,,,read scope / person / topic / filters,read scope / person / topic / filters
+216,UNKNOWN,negation,DENIED,DENIED,,,,
+217,UNKNOWN,negation,DENIED,DENIED,,,,
+218,UNKNOWN,negation,DENIED,DENIED,,,,
+219,UNKNOWN,negation,DENIED,DENIED,,,,
+220,UNKNOWN,negation,DENIED,DENIED,,,,
+221,UNKNOWN,negation,DENIED,DENIED,,,,
+222,UNKNOWN,negation,DENIED,DENIED,,,,
+223,UNKNOWN,negation,DENIED,DENIED,,,,
+224,UNKNOWN,vague,FOLLOW_UP,FOLLOW_UP,,,read scope / person / topic / filters,read scope / person / topic / filters
+225,UNKNOWN,vague,FOLLOW_UP,FOLLOW_UP,,,read scope / person / topic / filters,read scope / person / topic / filters
+226,UNKNOWN,vague,FOLLOW_UP,FOLLOW_UP,,,read scope / person / topic / filters,read scope / person / topic / filters
+227,UNKNOWN,vague,FOLLOW_UP,FOLLOW_UP,,,read scope / person / topic / filters,read scope / person / topic / filters
+228,UNKNOWN,vague,FOLLOW_UP,FOLLOW_UP,,,read scope / person / topic / filters,read scope / person / topic / filters
+229,UNKNOWN,vague,FOLLOW_UP,FOLLOW_UP,,,read scope / person / topic / filters,read scope / person / topic / filters
+230,UNKNOWN,vague,FOLLOW_UP,FOLLOW_UP,,,read scope / person / topic / filters,read scope / person / topic / filters

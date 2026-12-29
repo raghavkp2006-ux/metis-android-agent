@@ -1,6 +1,6 @@
 # Chat before the response layer
 
-Baseline a8d6243. The [source inventory](reply-inventory.tsv) indexes message templates and fragments by file and line relative to app/src/main/java/dev/metis/agent. It includes the six result types, generated read answers, validation, receipts, proposal details, controls and shared constants. This is a conservative static list. Adjacent diagnostic strings, field names and parser examples appear too. Interpolation, joins, saved titles, contact choices and platform errors can produce unlimited values at runtime. The index records source fragments rather than personal values.
+Baseline a8d6243. The [source inventory](reply-inventory.tsv) indexes message templates and fragments by file and line relative to app/src/main/java/dev/metis/agent. Android resource paths start at app/src/main. It includes the six result types, generated read answers, validation, receipts, proposal details, controls and shared constants. This is a conservative static list. Adjacent diagnostic strings, field names and parser examples appear too. Interpolation, joins, saved titles, contact choices and platform errors can produce unlimited values at runtime. The index records source fragments rather than personal values.
 
 ## Where a conversation can stop
 
@@ -20,3 +20,11 @@ Baseline a8d6243. The [source inventory](reply-inventory.tsv) indexes message te
 | Multiple requests, dismissed cards and history | A previous question can block a later choice. Historical cards cannot act. | Limit buttons to the current eligible question and keep older replies inert |
 
 The rendering boundary is ChatWorkspace, including primary results, parts and outcomes. RequestViewModel owns pending state. TaskRequestActions owns the original confirmation and undo controls. The baseline table describes conversation paths, not counts of user incidents.
+
+## After the change
+
+[20 before-and-after conversations](comparison.md) · [230 routing comparisons](routing.csv) · [Phone test instructions](../../tools/phone_progress/README.md)
+
+ChatVoice formats the response after the agent has returned. The original result and proposal objects still drive the cards. The new suggestion chips fill editable drafts. Contact selection and permission controls retain their existing paths. A short greeting or a streak question can read a local snapshot from the active profile, open tasks and the Progress calculation. If that read fails or times out, the reply omits unavailable counts or explains that the streak is unavailable. The snapshot belongs to that conversation turn.
+
+The paired phone test checked all 26 turns in 20 conversations. The separate corpus test found identical statuses, proposal types and follow-up fields in 230 rows. Each build proposed 52 actions. All eight negations and seven vague requests had zero proposals. This comparison covers routing, not the full contents of every action or acceptance.

@@ -53,6 +53,7 @@ data class ConversationTurn(
     val outcomes: List<AgentResult> = emptyList(),
     val dismissed: Boolean = false,
     val parts: List<AgentResult> = emptyList(),
+    val facts: ChatFacts? = null,
 )
 
 data class RequestUiState(
@@ -96,6 +97,7 @@ sealed interface ContactLookupUiState {
 }
 
 private const val MAX_WAITING = 8
+private const val FACTS_TIMEOUT_MS = 1500L
 
 /** Requests/results remain in RAM. The composer is the sole current entry into the shared protocol. */
 @Suppress("TooManyFunctions", "LongParameterList") // Follow-ups share one in-memory coordinator.
@@ -108,6 +110,7 @@ class RequestViewModel(
     private val explainPermanentContactsDenial: () -> Boolean = { false },
     private val promiseClarification: PromiseClarification? = null,
     private val computeDispatcher: CoroutineDispatcher = Dispatchers.Default,
+    private val chatFacts: suspend () -> ChatFacts? = { null },
 ) : ViewModel() {
     private val state = MutableStateFlow(RequestUiState())
     val uiState = state.asStateFlow()
@@ -263,10 +266,11 @@ class RequestViewModel(
             } catch (_: Exception) {
                 AgentResult(request.id, AgentResultStatus.FAILED, "The request could not be processed. Try again.")
             }
+            val facts = if (ChatVoice.needsFacts(request.text, result)) loadChatFacts() else null
             if (generation == currentGeneration) {
                 conversation.observeResult(request, result)
                 trackActionFollowUp(result, request, answering, pending)
-                publish(result, outcome = false)
+                publish(result, outcome = false, facts = facts)
             }
         }
     }
@@ -524,13 +528,23 @@ class RequestViewModel(
         state.value = state.value.copy(contactLookup = ContactLookupUiState.Idle)
     }
 
-    private fun publish(result: AgentResult, outcome: Boolean) {
+    private suspend fun loadChatFacts() = try {
+        kotlinx.coroutines.withTimeoutOrNull(FACTS_TIMEOUT_MS) {
+            withContext(computeDispatcher) { chatFacts() }
+        }
+    } catch (cancelled: CancellationException) {
+        throw cancelled
+    } catch (_: Exception) {
+        null
+    }
+
+    private fun publish(result: AgentResult, outcome: Boolean, facts: ChatFacts? = null) {
         val active = state.value.activeRequestId
         state.value = state.value.copy(busy = false, accepting = false, result = result,
             turns = state.value.turns.map {
                 if (it.id != active) it else if (outcome) it.copy(
                     result = it.result?.withoutTransientContact(), outcomes = it.outcomes + result)
-                else it.copy(result = result)
+                else it.copy(result = result, facts = facts)
             })
     }
 

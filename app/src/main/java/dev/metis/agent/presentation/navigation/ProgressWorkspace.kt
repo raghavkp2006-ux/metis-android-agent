@@ -46,6 +46,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -78,6 +79,11 @@ private fun LocalPersonalRepository.dashboard() = combine(
         it.weekday == today.dayOfWeek.value && it.kind != ScheduleKind.FREE
     }.sortedBy { it.startMin })
 }.flowOn(Dispatchers.Default)
+
+internal suspend fun LocalPersonalRepository.chatProgress(name: String?, pending: Int): ChatFacts {
+    val current = dashboard().first()
+    return ChatFacts(name, current.schedule.size, pending, current.history.current)
+}
 
 @Composable
 internal fun ProgressWorkspace(onSelect: (Workspace) -> Unit) {
