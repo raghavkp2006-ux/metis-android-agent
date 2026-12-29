@@ -519,6 +519,73 @@ class ClarificationFollowUpTest {
         assertNull(h.agent.activeClarification)
     }
 
+    @Test
+    fun onlyUndatedAlarmsRollToTheNextOccurrence(): Unit = runBlocking {
+        // The harness clock is fixed at 15:30 in Kolkata.
+        for ((text, expected) in listOf(
+            "set alarm for 7 am" to "2026-10-15T07:00",
+            "set alarm for 3:30 pm" to "2026-10-15T15:30",
+            "set alarm for 3:31 pm" to "2026-10-14T15:31",
+            "set alarm for tomorrow at 7 pm" to "2026-10-15T19:00",
+        )) {
+            val h = harness()
+            val result = h.agent.process(h.request(text))
+            val alarm = result.proposals.single().action as CreateAlarmAction
+            assertEquals(text, expected, alarm.trigger.local.toString())
+            assertTrue(alarm.trigger.instant > clock.instant())
+        }
+    }
+
+    @Test
+    fun datedPastAndEqualTimesAskInsteadOfProposing(): Unit = runBlocking {
+        for (text in listOf("set alarm for today at 7 am", "wake me today at 3:30 pm",
+            "aaj subah 7 baje utha do", "remind me today at 7 am to pack lunch",
+            "remind me at 3:30 pm to pack lunch", "remind me 2026-10-13 at 6 pm to pack lunch")) {
+            val h = harness()
+            val result = h.agent.process(h.request(text))
+            assertEquals(text, AgentResultStatus.FOLLOW_UP, result.status)
+            assertTrue(text, result.proposals.isEmpty())
+        }
+    }
+
+    @Test
+    fun periodAnswersPreserveTheDayAndLabelAndRejectPastTimes(): Unit = runBlocking {
+        for (text in listOf("set alarm for today at 7", "aaj 7 baje alarm laga do",
+            "remind me today at 7 to pack lunch", "remind me at 7 to pack lunch")) {
+            val h = harness()
+            assertEquals(text, "AM or PM?", h.agent.process(h.request(text)).message)
+            val answer = h.agent.process(h.request("AM"))
+            assertEquals(text, AgentResultStatus.FOLLOW_UP, answer.status)
+            assertTrue(text, answer.proposals.isEmpty())
+        }
+        val h = harness()
+        h.agent.process(h.request("set alarm for 7 called Lab"))
+        val alarm = h.agent.process(h.request("AM")).proposals.single().action as CreateAlarmAction
+        assertEquals("Lab", alarm.label)
+        assertEquals("2026-10-15T07:00", alarm.trigger.local.toString())
+    }
+
+    @Test
+    fun delayedRequestsUseTheClockAtProposalTime(): Unit = runBlocking {
+        val h = harness()
+        val earlier = now.minusSeconds(3600)
+        val reminder = h.agent.process(h.request("remind me at 3 pm to read", earlier))
+        assertEquals(AgentResultStatus.FOLLOW_UP, reminder.status)
+        assertTrue(reminder.proposals.isEmpty())
+        val alarm = h.agent.process(h.request("set alarm for 3 pm", earlier))
+        assertEquals("2026-10-15T15:00", (alarm.proposals.single().action as CreateAlarmAction).trigger.local.toString())
+    }
+
+    @Test
+    fun tomorrowInTheOriginalTurnDoesNotMoveAtMidnight(): Unit = runBlocking {
+        val midnight = Instant.parse("2026-10-14T18:30:00Z")
+        val h = createHarness(Clock.fixed(midnight, zone))
+        val first = h.request("wake me tomorrow at 7", midnight.minusSeconds(10))
+        assertEquals("AM or PM?", h.agent.process(first).message)
+        val alarm = h.agent.process(h.request("AM", midnight)).proposals.single().action as CreateAlarmAction
+        assertEquals("2026-10-15T07:00", alarm.trigger.local.toString())
+    }
+
     private fun createHarness(testClock: Clock): TestHarness {
         val taskStore = TestTaskStore()
         val promiseStore = TestPromiseStore()

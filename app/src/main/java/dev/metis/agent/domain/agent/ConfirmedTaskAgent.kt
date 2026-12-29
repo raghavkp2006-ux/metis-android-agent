@@ -330,7 +330,7 @@ class ConfirmedTaskAgent(
     private fun completionSuggestion(request: ParsedRequest, selection: CompletionSelection): SpecialistResult =
         if (selection is CompletionSelection.Selected) SpecialistResult.Suggestion(
             TaskAction(ActionIdentity(UUID.randomUUID(), request.request.id, UUID.randomUUID()),
-                TaskMutation.Complete(selection.target)),
+                TaskMutation.Complete(selection.target), selection.title),
             "Mark this task completed: ${selection.title}. Accept to change only its local status; " +
                 "reminders and schedule blocks stay as they are.")
         else SpecialistResult.Clarification(

@@ -363,7 +363,7 @@ class EnglishRules(private val readCandidate: ReadCandidate = ReadCandidate.V12,
         else AlarmResolution.resolve(request, day, timeStr, zone)
         return listOf(ExtractedEntity(
             EntityKind.TIME, match.value, match.range.first, match.range.last + 1, 1.0,
-            resolved?.let { NormalizedValue.Time(it) }
+            resolved?.let { NormalizedValue.Time(it, nextOccurrence = day == null) }
         ))
     }
 
@@ -647,9 +647,9 @@ class EnglishRules(private val readCandidate: ReadCandidate = ReadCandidate.V12,
             rule(AgentIntent.CREATE_ALARM, "alarm (?:(?:for|at) )?(\\d{1,2}(?::\\d{2})?(?: ?(?:am|pm))?)[!.]?"),
             rule(AgentIntent.CREATE_ALARM, "(\\d{1,2}(?::\\d{2})?(?: ?(?:am|pm))?)\\s+alarm[!.]?"),
             rule(AgentIntent.CREATE_ALARM,
-                "(?:(?:kal|aaj) )?(\\d{1,2}(?::\\d{2})?)\\s*baje(?: ka)? alarm(?: (?:laga\\s*(?:do|de|karo)|set\\s*(?:kar\\s*do|karo)))?[!.]?"),
+                "(?:(kal|aaj) )?(\\d{1,2}(?::\\d{2})?)\\s*baje(?: ka)? alarm(?: (?:laga\\s*(?:do|de|karo)|set\\s*(?:kar\\s*do|karo)))?[!.]?"),
             rule(AgentIntent.CREATE_ALARM,
-                "(?:(?:kal|aaj) )?(?:subah|shaam|raat|dopahar) (\\d{1,2}(?::\\d{2})?)\\s*baje\\s*utha\\s*(?:dena|do|de)[!.]?"),
+                "(?:(kal|aaj) )?(?:subah|shaam|raat|dopahar) (\\d{1,2}(?::\\d{2})?)\\s*baje\\s*utha\\s*(?:dena|do|de)[!.]?"),
 
             // Calls (Original Strict Rule First)
             rule(AgentIntent.CALL_PERSON, "(?:call|dial|phone)(?: (.+?))?[!.]?"),

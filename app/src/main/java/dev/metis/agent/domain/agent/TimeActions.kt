@@ -65,9 +65,11 @@ class AcceptPlanAction(
     val expectedRevision: Long,
     acceptedBlocks: List<RevisionTarget>,
     reminderProposalIds: List<UUID> = emptyList(),
+    blockTitles: List<String> = emptyList(),
 ) : Action {
     override val type = ActionType.ACCEPT_PLAN
     val acceptedBlocks = frozenList(acceptedBlocks)
+    val blockTitles = frozenList(blockTitles)
     val reminderProposalIds = frozenList(reminderProposalIds)
     init {
         require(expectedRevision >= 0 && acceptedBlocks.isNotEmpty())

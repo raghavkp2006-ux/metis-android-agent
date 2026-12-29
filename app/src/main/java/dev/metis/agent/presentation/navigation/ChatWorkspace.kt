@@ -2,6 +2,7 @@
 
 package dev.metis.agent.presentation.navigation
 
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -15,9 +16,10 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.selection.SelectionContainer
+import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Text
 import androidx.compose.material3.Surface
 import androidx.compose.material3.MaterialTheme
@@ -85,7 +87,7 @@ internal fun ChatWorkspace(
             verticalArrangement = if (request.turns.isEmpty()) Arrangement.Center else Arrangement.spacedBy(28.dp),
                 modifier = Modifier.fillMaxSize().testTag("chat_messages")) {
             if (request.turns.isEmpty()) item(key = "greeting") { ChatGreeting(onDraft, expanded, onExpand) }
-            items(request.turns, key = { it.id }) { turn ->
+            itemsIndexed(request.turns, key = { _, turn -> turn.id }) { index, turn ->
                 Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
                     Row(Modifier.fillMaxWidth().padding(start = 36.dp), horizontalArrangement = Arrangement.End) {
                         Surface(shape = androidx.compose.foundation.shape.RoundedCornerShape(
@@ -108,18 +110,21 @@ internal fun ChatWorkspace(
                             val proposal = result.proposals.singleOrNull()
                             if (proposal != null && onRejectProposal != null) onRejectProposal(proposal) else onReject()
                         }
-                        ChatAgentMessage(result, eligible, request.busy, onAccept, onUndo, cancelCard,
+                        val reply = remember(turn.text, result, turn.facts, index) {
+                            ChatVoice.reply(turn.text, result, turn.facts, index)
+                        }
+                        ChatAgentMessage(result, reply, onDraft, eligible, request.busy, onAccept, onUndo, cancelCard,
                             onActionPersonChoice, onActionContactPermission, onActionContactSkip,
                             choiceEligible = result.followUp?.id == firstQuestion)
                     }
-                    if (turn.dismissed) Text("Request dismissed Â· nothing was executed.",
+                    if (turn.dismissed) Text("Request dismissed. You can start a new one.",
                         style = MaterialTheme.typography.bodySmall,
                         modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
                     if (request.busy && request.activeRequestId == turn.id) Row(
                         verticalAlignment = Alignment.CenterVertically,
                         modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }) {
                         MetisOrb(diameter = 40.dp, active = true)
-                        Text(if (request.accepting) "Verifying your actionâ€¦" else "METIS is workingâ€¦",
+                        Text(if (request.accepting) "Checking the result…" else "One moment…",
                             color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
@@ -135,7 +140,7 @@ internal fun ChatWorkspace(
         if (newMessage && !atBottom) FilledTonalButton(onClick = {
             scope.launch { listState.scrollToItem(request.turns.size) }
             newMessage = false
-        }, modifier = Modifier.align(Alignment.BottomCenter).padding(8.dp)) { Text("New message â†“") }
+        }, modifier = Modifier.align(Alignment.BottomCenter).padding(8.dp)) { Text("New message ↓") }
     }
 }
 
@@ -157,7 +162,7 @@ private fun ChatGreeting(onDraft: (String) -> Unit, expanded: Boolean, onExpand:
 @Composable
 @Suppress("CyclomaticComplexMethod") // Each result type has its own explicit controls.
 private fun ChatAgentMessage(
-    result: AgentResult, eligible: Boolean, busy: Boolean,
+    result: AgentResult, reply: ChatReply, onDraft: (String) -> Unit, eligible: Boolean, busy: Boolean,
     onAccept: (ActionProposal) -> Unit, onUndo: (ActionReceipt) -> Unit, onReject: () -> Unit,
     onActionPersonChoice: (Int) -> Unit, onActionContactPermission: (UUID) -> Unit,
     onActionContactSkip: (UUID) -> Unit,
@@ -166,19 +171,20 @@ private fun ChatAgentMessage(
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text("METIS", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
         SelectionContainer(Modifier.testTag("request_result")) {
-            Text(result.message,
+            Text(reply.text,
                 color = if (result.status == AgentResultStatus.FAILED) MaterialTheme.colorScheme.error
                     else MaterialTheme.colorScheme.onSurface)
         }
         if (!eligible && (result.proposals.isNotEmpty() || result.completedActions.isNotEmpty())) {
-            Text("Inactive Â· only the current result can be acted on.", style = MaterialTheme.typography.bodySmall,
+            Text("This card is closed. Use the latest reply.", style = MaterialTheme.typography.bodySmall,
                 modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
         }
         TaskRequestActions(result, busy, onAccept, onUndo, onReject, eligible)
         val followUp = result.followUp
         val canChoose = eligible && choiceEligible
+        if (canChoose && reply.drafts.isNotEmpty()) ReplyChoices(reply.drafts, busy, onDraft)
         if (canChoose && followUp != null && followUp.missingFields.singleOrNull() in
-            setOf("selection", "reminder_contact_choice", "reference_person", "reference_item")) {
+            setOf("selection", "reminder_contact_choice", "reference_person", "reference_item", "person")) {
             followUp.suggestedChoices.forEachIndexed { index, name ->
                 val optionKind = if (followUp.missingFields == setOf("reference_item")) "Item" else "Person"
                 OutlinedButton(onClick = { onActionPersonChoice(index) }, enabled = !busy,
@@ -198,8 +204,8 @@ private fun ChatAgentMessage(
                 Text("Continue without contacts")
             }
         }
-        if (eligible && result.status == AgentResultStatus.FOLLOW_UP &&
-            result.followUp?.missingFields == setOf("time")) {
+        if (eligible && followUp?.missingFields == setOf("time") &&
+            result.message in setOf("What time?", "AM or PM?")) {
             OutlinedButton(onClick = onReject, enabled = !busy) { Text("Cancel reminder") }
         }
         result.completedActions.forEach { receipt ->
@@ -215,6 +221,21 @@ private fun ChatAgentMessage(
                         style = MaterialTheme.typography.bodySmall)
                 }
             }
+        }
+    }
+}
+
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+@Composable
+private fun ReplyChoices(drafts: List<String>, busy: Boolean, onDraft: (String) -> Unit) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        drafts.forEach { draft ->
+            AssistChip(
+                onClick = { onDraft(draft) },
+                label = { Text(draft.trimEnd()) },
+                enabled = !busy,
+                modifier = Modifier.testTag("reply_choice"),
+            )
         }
     }
 }

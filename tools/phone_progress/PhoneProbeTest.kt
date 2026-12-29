@@ -7,6 +7,19 @@ import dev.metis.agent.domain.storage.SavedPerson
 import dev.metis.agent.domain.storage.SavedTask
 import dev.metis.agent.platform.ContactsPermissionPolicy
 import dev.metis.agent.presentation.navigation.requestModelFor
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.assertTextContains
+import androidx.compose.ui.semantics.SemanticsProperties
+import dev.metis.agent.domain.storage.SavedUserProfile
+import dev.metis.agent.domain.storage.ScheduleBlock
+import dev.metis.agent.domain.storage.ScheduleKind
+import dev.metis.agent.data.storage.BlockCheckin
+import java.time.LocalDate
+import org.json.JSONObject
 import android.os.Handler
 import android.os.Looper
 import android.view.FrameMetrics
@@ -193,6 +206,60 @@ class PhoneProbeTest {
                 }
                 val message = result.message.replace('\n', ' ').replace('\t', ' ')
                 output.appendText("$i\t$input\t${result.status}\t$message\t$actions\n")
+            }
+        }
+    }
+
+    @Test fun chatVoice() {
+        val today = LocalDate.now()
+        val repository = PersonalStorage.repository(ui.activity)
+        runBlocking {
+            repository.foundation.userProfile.save(SavedUserProfile("Mira", java.time.ZoneId.systemDefault().id,
+                "en-IN", 1, false, true))
+            listOf("lab report", "reading", "laundry").forEach { repository.saveTask(SavedTask(it)) }
+            repository.timetable.replaceSchedule(listOf(
+                ScheduleBlock("lab", today.dayOfWeek.value, 540, 600, "Circuits lab", ScheduleKind.LAB, true),
+                ScheduleBlock("study", today.dayOfWeek.value, 1080, 1140, "Study group", ScheduleKind.CLASS, true)
+            ), emptyList())
+            for (day in 1L..3L) repository.progress.save(BlockCheckin(today.minusDays(day).toString(), "lab", true))
+        }
+        val scripts = listOf(
+            "Hi", "Thanks!", "How are you?", "What can you do?", "What's my streak?",
+            "Show my tasks", "Show timetable for today", "Play music", "Open Spotify", "What's the weather?",
+            "do it", "tomorrow", "Don't delete the lab report", "Don't remind me at 8",
+            "Add task review notes", "Remind me tomorrow to pack lunch|9|PM",
+            "Move the lab report to tomorrow|8:30|AM", "Set an alarm for 7|PM",
+            "Set a timer for 15 minutes", "Remind me tomorrow to read|cancel"
+        )
+        val output = File(ui.activity.filesDir, "voice.jsonl")
+        output.writeText("")
+        scripts.forEachIndexed { index, script ->
+            ui.runOnIdle { vm.dismiss() }
+            ui.waitForIdle()
+            script.split('|').forEachIndexed { turn, input ->
+                ui.runOnIdle { check(vm.submit(input, ShellDestination.AGENT)) }
+                val state = runBlocking { withTimeout(30000) {
+                    vm.uiState.first { !it.busy && it.turns.size == turn + 1 && it.result != null }
+                } }
+                val result = requireNotNull(state.result)
+                check(result.completedActions.isEmpty() && state.parts.isEmpty())
+                ui.waitForIdle()
+                val messages = ui.onAllNodes(hasAnyAncestor(hasTestTag("request_result")), useUnmergedTree = true)
+                    .fetchSemanticsNodes().flatMap { it.config.getOrElse(SemanticsProperties.Text) { emptyList() } }
+                val buttons = ui.onAllNodesWithTag("reply_choice").fetchSemanticsNodes()
+                    .flatMap { it.config[SemanticsProperties.Text] }.map { it.text }
+                check(result.proposals.all { it.requiresConfirmation })
+                if (buttons.isNotEmpty() && index in 7..11) check(buttons.size in 2..3)
+                val line = JSONObject().put("case", index + 1).put("input", input).put("reply", messages.last().text)
+                    .put("options", JSONArray(buttons)).put("status", result.status.name)
+                    .put("actions", JSONArray(result.proposals.map { it.action.type.name }))
+                output.appendText("$line\n")
+                if (index == 7 && buttons.isNotEmpty()) {
+                    ui.onAllNodesWithTag("reply_choice")[0].performScrollTo().performClick()
+                    ui.onNodeWithTag("composer_input").assertTextContains("Show my tasks")
+                    check(vm.uiState.value.turns.size == 1)
+                    ui.onNodeWithTag("composer_input").performTextClearance()
+                }
             }
         }
     }

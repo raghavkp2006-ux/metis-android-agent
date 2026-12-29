@@ -61,7 +61,12 @@ sealed interface TaskMutation {
     }
 }
 
-data class TaskAction(override val identity: ActionIdentity, val mutation: TaskMutation) : Action {
+data class TaskAction(
+    override val identity: ActionIdentity,
+    val mutation: TaskMutation,
+    /** Display only. The revision target remains the sole authority for edits. */
+    val targetTitle: String? = (mutation as? TaskMutation.Create)?.title,
+) : Action {
     override val type = ActionType.TASK
 }
 

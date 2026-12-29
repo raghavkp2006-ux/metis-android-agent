@@ -250,6 +250,7 @@ internal fun requestModelFor(
     )
     return RequestViewModel(
         agentChain,
+        chatFacts = { repository.chatFacts() },
         reminderClarification = reminders,
         promiseClarification = promises,
         contactsResolver = contacts,

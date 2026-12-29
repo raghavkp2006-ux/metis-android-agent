@@ -66,7 +66,7 @@ internal fun TaskRequestActions(
         }
         (proposal.action as? CreateAlarmAction)?.let { alarm ->
             dev.metis.agent.presentation.designsystem.ActionProposal(
-                ProposalDisplay("Set alarm", listOfNotNull("Time: ${alarm.trigger.local.toLocalTime()}",
+                ProposalDisplay("Set alarm", listOfNotNull("Time: ${alarm.trigger.local} (${alarm.trigger.zone})",
                     "Label: ${alarm.label}", lmDetail, "Expires: ${proposal.expiresAt}"), "R1 · alarm", proposal.reason,
                     canAccept = eligible, busy = busy, inactive = !eligible),
                 { onAccept(proposal) }, onCancel, Modifier.testTag(
@@ -96,9 +96,10 @@ internal fun TaskRequestActions(
             { onAccept(proposal) }, onCancel, Modifier.testTag(
                 if (eligible) "task_proposal" else "inactive_task_proposal"),
         )
-        val complete = (proposal.action as? TaskAction)?.mutation as? TaskMutation.Complete
+        val task = proposal.action as? TaskAction
+        val complete = task?.mutation as? TaskMutation.Complete
         if (complete != null) dev.metis.agent.presentation.designsystem.ActionProposal(
-            ProposalDisplay("Complete task", listOf("Open → Completed", "Reminders and schedules stay as they are.",
+            ProposalDisplay("Complete task", listOfNotNull(task?.targetTitle, "Open → Completed", "Reminders and schedules stay as they are.",
                 "Expires: ${proposal.expiresAt}"),
                 "R1 · local write", proposal.reason, canAccept = eligible, busy = busy, inactive = !eligible),
             { onAccept(proposal) }, onCancel, Modifier.testTag(
@@ -121,7 +122,8 @@ private fun TaskEditProposal(
     proposal: ActionProposal, busy: Boolean, onAccept: (ActionProposal) -> Unit, onCancel: () -> Unit,
         eligible: Boolean = true,
 ) {
-    val mutation = (proposal.action as TaskAction).mutation
+    val task = proposal.action as TaskAction
+    val mutation = task.mutation
     val fields = when (mutation) {
         is TaskMutation.Update -> listOfNotNull(
             (mutation.patch.title as? dev.metis.agent.domain.agent.FieldChange.Set)?.value?.let { "New title: $it" },
@@ -134,7 +136,7 @@ private fun TaskEditProposal(
     }
     dev.metis.agent.presentation.designsystem.ActionProposal(
         ProposalDisplay(if (mutation is TaskMutation.Delete) "Delete task permanently" else "Change task",
-            fields + "Expires: ${proposal.expiresAt}", "${proposal.risk} · local write", proposal.reason,
+            listOfNotNull(task.targetTitle) + fields + "Expires: ${proposal.expiresAt}", "${proposal.risk} · local write", proposal.reason,
             canAccept = eligible, busy = busy, inactive = !eligible), { onAccept(proposal) }, onCancel,
                 Modifier.testTag(if (eligible) "task_edit_proposal" else "inactive_task_edit_proposal"))
 }

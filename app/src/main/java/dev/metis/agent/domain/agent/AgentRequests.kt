@@ -29,7 +29,7 @@ enum class AgentIntent {
 
 enum class EntityKind { PERSON, TIME, DURATION, LOCATION, TASK, MEMORY, GOAL, TITLE }
 sealed interface NormalizedValue {
-    data class Time(val value: ResolvedTime) : NormalizedValue
+    data class Time(val value: ResolvedTime, val nextOccurrence: Boolean = false) : NormalizedValue
     data class Duration(val seconds: Long) : NormalizedValue { init { require(seconds > 0) } }
     data class Reference(val value: EntityReference) : NormalizedValue
     data class Text(val value: String) : NormalizedValue { init { requireText(value) } }

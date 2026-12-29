@@ -113,9 +113,14 @@ class LanguageSpecialist(
 
     private fun alarm(request: ParsedRequest): SpecialistResult {
         val timeEntity = request.entities.firstOrNull { it.type == EntityKind.TIME }
-        val time = timeEntity?.normalizedValue as? NormalizedValue.Time
+        val parsed = timeEntity?.normalizedValue as? NormalizedValue.Time
+        val now = maxOf(request.context.now, request.request.timestamp)
+        val time = parsed?.value?.let {
+            if (parsed.nextOccurrence) AlarmResolution.occurrence(now, null, it.local.toLocalTime(), it.zone, now)
+            else it.takeIf { trigger -> trigger.instant > now }
+        }
         return if (time == null) {
-            SpecialistResult.Clarification("Specify an alarm time with AM/PM or HH:mm.", setOf("time"))
+            SpecialistResult.Clarification("What future time should I use for the alarm? Include AM or PM.", setOf("alarm_time"))
         } else if (Capability.CLOCK_ALARM !in request.context.capabilities.available) {
             SpecialistResult.Unsupported(
                 "I understood an alarm request. Alarm creation is not available yet. No action was taken."
@@ -124,12 +129,12 @@ class LanguageSpecialist(
             val label = request.entities.firstOrNull { it.type == EntityKind.TITLE }?.rawValue ?: "Alarm"
             val identity = ActionIdentity(UUID.randomUUID(), request.request.id, UUID.randomUUID())
             val reason = if (request.prediction.isUnderstoodByLm) {
-                "Set alarm for ${time.value.local.toLocalTime()}. Understood by language model (${(request.prediction.confidence * 100).toInt()}%)."
+                "Set alarm for ${time.local.toLocalTime()}. Understood by language model (${(request.prediction.confidence * 100).toInt()}%)."
             } else {
-                "Set alarm for ${time.value.local.toLocalTime()}."
+                "Set alarm for ${time.local.toLocalTime()}."
             }
             SpecialistResult.Suggestion(
-                CreateAlarmAction(identity, time.value, label),
+                CreateAlarmAction(identity, time, label),
                 reason
             )
         }
