@@ -261,6 +261,9 @@ class ClarificationRegistryTest {
         h = createHarness(clock)
         h.agent.process(h.request("remind me tomorrow to call Contact A"))
         res = h.agent.process(h.request("8"))
+        assertEquals("AM or PM?", res.message)
+        assertTrue(res.proposals.isEmpty())
+        res = h.agent.process(h.request("pm"))
         assertEquals(AgentResultStatus.PROPOSAL, res.status)
         assertEquals(ActionType.CREATE_REMINDER, res.proposals.single().action.type)
 

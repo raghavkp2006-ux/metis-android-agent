@@ -49,6 +49,26 @@ def prepare(benchmark=False):
     shutil.copy2(Path(__file__).with_name("PhoneProbeTest.kt"), package)
     (tests / "assets").mkdir(exist_ok=True)
     (tests / "assets/phrases.json").write_text(json.dumps([r["text"] for r in rows]), encoding="utf-8")
+    cases = [r["text"] for r in rows if r["intent"] in ("CREATE_REMINDER", "POSTPONE_TASK")
+             or r["style"] in ("negation", "vague")]
+    if len(cases) != 35:
+        raise ValueError("Unexpected reminder, postponement or control corpus")
+    scripts = [[text, "PM"] if i in (0, 2, 3, 4, 7) else
+               [text, "Monday", "9", "PM"] if i == 13 else
+               [text, "9", "PM"] if i < 20 else [text] for i, text in enumerate(cases)]
+    scripts += [
+        ["remind me tomorrow to call Priya", "9", "PM"],
+        ["move the reading to Friday at 8", "PM"],
+        ["don't postpone the quiz to tomorrow at 6pm"],
+        ["don't remind me tomorrow at 7pm to call Sam"],
+        ["remind me tomorrow at 7:15 to call Sam", "AM"],
+        ["postpone the quiz to tomorrow", "at 8:30", "AM"],
+        ["remind me tomorrow to call Priya", "cancel", "9pm"],
+        ["move laundry to tomorrow", "cancel", "9pm"],
+        ["remind me tomorrow to call Sam", "9", "not PM"],
+        ["postpone gym to tomorrow", "9", "not AM"],
+    ]
+    (tests / "assets/conversations.json").write_text(json.dumps(scripts), encoding="utf-8")
     return tree
 
 

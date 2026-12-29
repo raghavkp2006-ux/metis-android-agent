@@ -1,11 +1,13 @@
 """Run the prepared synthetic APK pair on one explicitly selected physical phone."""
 import argparse
+from datetime import date
 import os
 import re
 from pathlib import Path
 import subprocess
 import xml.etree.ElementTree as ET
 
+from check_conversations import check
 from prepare import TARGET
 
 RUNNER = "dev.metis.agent.testing.IsolatedAndroidJUnitRunner"
@@ -67,13 +69,16 @@ def run(args):
                 "total_ns,deadline_ns,dropped\n" + samples[1].replace(";", "\n") + "\n", encoding="utf-8")
         return
     selection = [] if args.case == "all" else ["-e", "class", "dev.metis.agent.PhoneProbeTest#" + args.case]
+    phone_date = date.fromisoformat(adb("shell", "date", "+%Y-%m-%d"))
     log = adb("shell", "am", "instrument", "-w", "-r", *selection, runner)
     (args.output / "instrumentation.log").write_text(log, encoding="utf-8")
     require("OK (" in log and "FAILURES!!!" not in log, "Check instrumentation.log")
-    for case, filename in (("timing", "timing.txt"), ("proposalsOnly", "proposals.csv")):
+    for case, filename in (("conversations", "turns.tsv"), ("timing", "timing.txt"), ("proposalsOnly", "proposals.csv")):
         if args.case in ("all", case):
             result = adb("shell", "run-as", TARGET, "cat", "files/" + filename)
             (args.output / filename).write_text(result + "\n", encoding="utf-8")
+            if case == "conversations":
+                check(args.output / filename, phone_date)
 
 
 if __name__ == "__main__":
@@ -81,5 +86,5 @@ if __name__ == "__main__":
     parser.add_argument("--serial", required=True)
     parser.add_argument("--tree", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
-    parser.add_argument("--case", choices=["all", "timing", "proposalsOnly", "benchmark"], default="all")
+    parser.add_argument("--case", choices=["all", "timing", "proposalsOnly", "conversations", "benchmark"], default="all")
     run(parser.parse_args())

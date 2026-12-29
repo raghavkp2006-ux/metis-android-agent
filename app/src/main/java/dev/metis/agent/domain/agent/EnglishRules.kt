@@ -37,6 +37,7 @@ class EnglishRules(private val readCandidate: ReadCandidate = ReadCandidate.V12,
         // content or OPEN-task state. No validator calls this classifier recursively.
         readCandidate.parse(request)?.let { return it }
         if (isNegated(text)) return LanguageParse(AgentIntent.UNKNOWN, negated = true)
+        ScheduleRules.parse(request, zone())?.let { return it }
         ReadGrammarV8.parse(text)?.let { return it }
         if (isBareHinglishReminder(text)) return LanguageParse(AgentIntent.UNKNOWN)
         val match = RULES.firstNotNullOfOrNull { rule -> rule.pattern.matchEntire(text)?.let { rule to it } }
@@ -117,16 +118,6 @@ class EnglishRules(private val readCandidate: ReadCandidate = ReadCandidate.V12,
                 )
             }
         }
-        if (patternStr.contains("to (.+?) at", ignoreCase = true) && match.groups.size >= 4) {
-            val dayGroup = match.groups[1]
-            val titleGroup = match.groups[2]
-            val timeGroup = match.groups[3]
-            val resolved = timeGroup?.let { ReminderResolution.resolve(request, dayGroup?.value, it.value, zone()) }
-            return listOfNotNull<ExtractedEntity>(
-                timeGroup?.let { entity(EntityKind.TIME, it, resolved?.let { res -> NormalizedValue.Time(res) }) },
-                titleGroup?.let { entity(EntityKind.TITLE, it) }
-            )
-        }
         if (isHinglishReminderPattern(patternStr)) {
             return extractHinglishReminderEntities(request, match)
         }
@@ -200,32 +191,13 @@ class EnglishRules(private val readCandidate: ReadCandidate = ReadCandidate.V12,
     }
 
     private fun extractPostponeEntities(request: AgentRequest, groups: MatchResult): List<ExtractedEntity> {
-        val nonNullGroups = (1 until groups.groups.size).mapNotNull { groups.groups[it] }
-        if (nonNullGroups.size >= 2 && groups.groups.size > POSTPONE_TIME_GROUP && groups.groups[POSTPONE_TIME_GROUP] != null) {
-            return listOf(
-                entity(EntityKind.TASK, groups.groups[1]!!),
-                entity(EntityKind.TIME, groups.groups[2]!!,
-                    ReminderResolution.resolve(request, groups.groupValues[2],
-                        groups.groupValues[POSTPONE_TIME_GROUP], zone())
-                        ?.let { NormalizedValue.Time(it) })
-            )
-        }
-        if (nonNullGroups.isNotEmpty()) {
-            val taskGroup = nonNullGroups[0]
-            val timeGroup = nonNullGroups.getOrNull(1)
-            val timeString = timeGroup?.value ?: "tomorrow"
-            val resolved = ReminderResolution.resolveDate(request, timeString, zone())?.let { date ->
-                val time = ReminderResolution.resolveOnDate(request, date, "09:00", zone())
-                    ?: ResolvedTime(date.atTime(9, 0).atZone(zone()).toInstant(), date.atTime(9, 0), zone())
-                NormalizedValue.Time(time)
-            }
-            val timeEntity = timeGroup?.let { entity(EntityKind.TIME, it, resolved) } ?: run {
-                val start = request.text.indexOf(timeString).takeIf { it >= 0 } ?: 0
-                ExtractedEntity(EntityKind.TIME, timeString, start, start + timeString.length, 1.0, resolved)
-            }
-            return listOf(entity(EntityKind.TASK, taskGroup), timeEntity)
-        }
-        return emptyList()
+        val day = requireNotNull(groups.groups[2])
+        val clock = requireNotNull(groups.groups[3])
+        val span = day.range.first..clock.range.last
+        val time = ReminderResolution.resolve(request, day.value, clock.value, zone())
+        return listOf(entity(EntityKind.TASK, requireNotNull(groups.groups[1])),
+            entity(EntityKind.TIME, MatchGroup(request.text.substring(span), span),
+                time?.let { NormalizedValue.Time(it) }))
     }
 
     private fun externalEntities(
@@ -516,7 +488,6 @@ class EnglishRules(private val readCandidate: ReadCandidate = ReadCandidate.V12,
         val ML_CALL_REGEX = Regex("(?i)(?:call|dial|phone|ring)\\s+(?:to\\s+)?(.+)|(.+?)\\s*(?:ko\\s*(?:call|phone|dial)|call|dial)")
         val ML_MESSAGE_REGEX = Regex("(?i)(?:send (?:a )?message to|message|text)\\s+(.+?)\\s*(?:saying|that|with|ki|:)\\s*(.+)|(.+?)\\s*ko\\s*message\\s*(?:kar\\s*do|bhejo|karo)?\\s*(?:ki|that|saying)?\\s*(.+)")
         val ML_MEMORY_REGEX = Regex("(?i)(?:maine\\s+)?(.+?)\\s*(?:kya\\s*(?:save|likha|note)\\s*kiya\\s*tha|kya\\s*tha)|(?:what do you know about|search (?:my )?memory for|what did i save about)\\s+(.+)")
-        const val POSTPONE_TIME_GROUP = 3
         const val SECONDS_PER_MINUTE = 60L
         const val MAX_TIMER_SECONDS = 86_400L
 
@@ -532,7 +503,12 @@ class EnglishRules(private val readCandidate: ReadCandidate = ReadCandidate.V12,
             Regex("""^\s*(?:please\s+)?(?:don['’]?t|dont|dnt)\s+forget\s+to\b""", RegexOption.IGNORE_CASE),
         )
 
+        private val POSITIVE_REMINDER = Regex(
+            """^\s*(?:please )?don['’]?t let me forget (?:to )?""", RegexOption.IGNORE_CASE)
+
         fun isNegated(text: String): Boolean {
+            if (POSITIVE_REMINDER.containsMatchIn(text)) return NEGATION.containsMatchIn(
+                text.replaceFirst(POSITIVE_REMINDER, ""))
             if (NEGATION_EXCEPTIONS.any { it.containsMatchIn(text) }) return false
             return NEGATION.containsMatchIn(text)
         }
@@ -599,11 +575,6 @@ class EnglishRules(private val readCandidate: ReadCandidate = ReadCandidate.V12,
             // In X Duration Reminder
             rule(AgentIntent.CREATE_REMINDER,
                 "remind me in (.+?) to (.+?)[!.]?"),
-            // Typo / inverted Reminder
-            rule(AgentIntent.CREATE_REMINDER,
-                "(?:remind|remnd) me (?:(?:on )?(today|tomorrow|\\d{4}-\\d{2}-\\d{2}|" +
-                    "monday|tuesday|wednesday|thursday|friday|saturday|sunday) )?to (.+?)" +
-                    " at (\\d{1,2}(?::\\d{2})?(?: ?(?:am|pm))?)[!.]?"),
             rule(AgentIntent.CREATE_REMINDER,
                 "(?:don['’]?t|dont|dnt) forget to (.+?)[!.]?"),
             // Hinglish Reminder

@@ -91,9 +91,9 @@ class ReminderOptionalTimeTest {
 
     @Test fun followUpFormatsReuseTitleAndCapturedDate(): Unit = runBlocking {
         val cases = listOf(
-            Triple("remind me tomorrow to call Rahul", "8", "2026-10-10T02:30:00Z"),
+            Triple("remind me tomorrow to call Rahul", "08:00", "2026-10-10T02:30:00Z"),
             Triple("remind me tomorrow to call Rahul", "8 pm", "2026-10-10T14:30:00Z"),
-            Triple("remind me tomorrow to call Rahul", "at 8:30", "2026-10-10T03:00:00Z"),
+            Triple("remind me tomorrow to call Rahul", "at 08:30", "2026-10-10T03:00:00Z"),
             Triple("remind me on Friday to call Rahul", "8 pm", "2026-10-09T14:30:00Z"),
             Triple("remind me to call Rahul", "8 pm", "2026-10-09T14:30:00Z"),
         )
@@ -144,7 +144,7 @@ class ReminderOptionalTimeTest {
             model.submitAndWait("remind me tomorrow to call Rahul", origin)
             assertEquals(AgentResultStatus.FOLLOW_UP, model.uiState.value.result?.status)
             assertTrue(model.uiState.value.result!!.proposals.isEmpty())
-            model.submitAndWait("at 8:30", origin)
+            model.submitAndWait("at 08:30", origin)
             assertEquals(AgentResultStatus.PROPOSAL, model.uiState.value.result?.status)
             assertEquals("call Rahul", (model.uiState.value.result!!.proposals.single().action as
                 CreateReminderAction).title)

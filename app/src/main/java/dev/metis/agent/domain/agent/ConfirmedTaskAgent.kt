@@ -70,7 +70,7 @@ class ConfirmedTaskAgent(
     private var pendingTaskClarification: TaskPendingClarification? = null
 
     override fun fork() = ConfirmedTaskAgent(
-        reads, store, zone, localCalendar, readCandidate, clarificationRegistry, clock
+        reads, store, zone, localCalendar, readCandidate, null, clock
     )
 
     @Suppress("LongMethod", "NestedBlockDepth", "ReturnCount")
@@ -82,6 +82,15 @@ class ConfirmedTaskAgent(
                 return AgentResult(
                     request.id, AgentResultStatus.DENIED, "Task clarification cancelled. Nothing was saved."
                 )
+            }
+            if (active.slot == "postpone") {
+                val schedule = active.payload as PostponeQuestion
+                if (EnglishRules().parse(request).intent == AgentIntent.UNKNOWN) {
+                    return schedule.answer(request, active, taskRegistry, zone()) { resumed ->
+                        processTask(resumed, schedule.selection)
+                    }
+                }
+                taskRegistry.consume(active)
             }
             if (active.fitsSlot(request.text) || EnglishRules().parse(request).intent == AgentIntent.UNKNOWN) {
                 val payload = active.payload as? TaskPendingClarification
@@ -109,6 +118,11 @@ class ConfirmedTaskAgent(
                 }
             }
         }
+        return processTask(request)
+    }
+
+    @Suppress("LongMethod", "NestedBlockDepth")
+    private suspend fun processTask(request: AgentRequest, expected: CompletionSelection.Selected? = null): AgentResult {
         discardProposal()
         val capturedZone = zone()
         val rules = EnglishRules(readCandidate) { capturedZone }
@@ -124,6 +138,7 @@ class ConfirmedTaskAgent(
                         prediction.isUnderstoodByLm
                     )
                 }
+                if (expected != null && completion != expected) completion = CompletionSelection.Unavailable
                 val base = store.context(request)
                 val scopedRead = readCandidate.scoped && prediction.intent in ReadSafetyV12.intents
                 return ResolvedContext(if (scopedRead) request.timestamp else base.now,
@@ -175,6 +190,14 @@ class ConfirmedTaskAgent(
                                 SpecialistResult.Clarification(
                                     "No matching open task found. Which task did you mean?", setOf("task"))
                             }
+                        } else if (request.prediction.intent == AgentIntent.POSTPONE_TASK &&
+                            currentCompletion == CompletionSelection.Unavailable && expected == null) {
+                            val title = request.entities.first().rawValue
+                            val candidate = store.resolveCompletion(title, true) as? CompletionSelection.Selected
+                            if (candidate == null) TaskEditSuggestions.respond(request, currentCompletion)
+                            else SpecialistResult.Clarification(
+                                "Did you mean to postpone '${candidate.title}'? Use the exact title.",
+                                setOf("task_confirmation"))
                         } else TaskEditSuggestions.respond(request, currentCompletion)
                     }
                     else -> language.respond(request)
@@ -184,6 +207,12 @@ class ConfirmedTaskAgent(
         val result = LocalAgentOrchestrator(rules, rules, context, specialist, ProposalPolicy(),
             "Review the task action. Nothing changes until you accept.", localCalendar, readCandidate).process(request)
         currentCoroutineContext().ensureActive()
+        val selected = completion as? CompletionSelection.Selected
+        val postpone = prediction.intent == AgentIntent.POSTPONE_TASK && !prediction.isUnderstoodByLm
+        if (postpone && selected != null && result.followUp?.missingFields == setOf("change")) {
+            val raw = entities.single { it.type == EntityKind.TIME }.rawValue
+            return PostponeQuestion.begin(request, raw, selected, capturedZone, taskRegistry) ?: result
+        }
         val followUp = result.followUp
         if (followUp != null && "project" in followUp.missingFields) {
             val pendingData = pendingTaskClarification
