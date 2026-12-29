@@ -24,6 +24,39 @@ import org.junit.Test
 
 class EnglishRulesTest {
     @Test
+    fun conversationalCommandsKeepExactSlotsAndBlockNegation() {
+        val commands = mapOf(
+            "rename Study to physics" to listOf("Study", "physics"),
+            "mark my budget task complete" to listOf("budget"),
+            "remove the tax return from my tasks" to listOf("tax return"),
+            "set garden to medium priority" to listOf("garden", "medium"),
+            "send Casey a text saying Lunch at noon" to listOf("Casey", "Lunch at noon"),
+        )
+        commands.forEach { (input, expected) ->
+            val parsed = rules.parse(request(input))
+            assertEquals(input, expected, parsed.entities.map { it.rawValue })
+            assertTrue(input, rules.parse(request("do not $input")).negated)
+        }
+        assertNull(rules.parse(request("rename invoices to high priority")).entities.last().normalizedValue)
+        listOf("delete that task", "rename it to something", "mark them done").forEach {
+            assertEquals(it, AgentIntent.UNKNOWN, rules.parse(request(it)).intent)
+        }
+    }
+
+    @Test
+    fun durationAndPlanningAliasesRetainBounds() {
+        val timer = rules.parse(request("start a twelve minute timer"))
+        assertEquals(NormalizedValue.Duration(720), timer.entities.single().normalizedValue)
+        assertNull(rules.parse(request("start a thirty hour timer")).entities.single().normalizedValue)
+        val now = Instant.parse("2026-01-01T12:00:00Z")
+        val planner = dev.metis.agent.domain.planner.PlannerWindow
+        fun window(text: String) = planner.resolve(text, now, ZoneId.of("UTC"), null)
+        assertEquals(window("plan my day tomorrow"), window("create my schedule for tomorrow"))
+        assertEquals(window("plan my day"), window("aaj ka schedule bana do"))
+        assertNull(window("organize sometime"))
+    }
+
+    @Test
     fun taskEditGrammarPreservesTitlesAndResolvesOnlyExplicitTimes() {
         val rename = rules.parse(request("rename task: Study 😀! to: Study physics!"))
         assertEquals(AgentIntent.UPDATE_TASK, rename.intent)
@@ -36,7 +69,7 @@ class EnglishRulesTest {
         assertTrue(postponed.entities.last().normalizedValue is NormalizedValue.Time)
         assertNull(rules.parse(request("postpone task: Study until tomorrow at 8")).entities.last().normalizedValue)
         assertTrue(rules.parse(request("don't delete task: Study")).negated)
-        listOf("rename Study to physics", "delete all tasks", "postpone task: Study until soon").forEach {
+        listOf("rename Study", "delete all tasks", "postpone task: Study until soon").forEach {
             assertEquals(AgentIntent.UNKNOWN, rules.parse(request(it)).intent)
         }
     }

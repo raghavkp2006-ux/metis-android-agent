@@ -53,35 +53,7 @@ fun AgentApp(viewModel: ShellViewModel = viewModel()) {
     val contactsPermission = remember(context) { ContactsPermissionPolicy(context) }
     val requestModel: RequestViewModel = viewModel(factory = viewModelFactory {
         initializer {
-            val repository = PersonalStorage.repository(context)
-            val contacts = AndroidContactsResolver(context)
-            val reminders = ConfirmedReminderAgent(
-                ConfirmedTaskAgent(LocalAgentReads(repository), repository.taskActions, localCalendar = true,
-                    readCandidate = ReadCandidate.V16),
-                    ReminderRuntime.store(context), contacts = contacts,
-                    mayRequestContacts = contactsPermission::mayAutoRequest)
-            val promises = ConfirmedPromiseAgent(reminders, repository.promiseActions, contacts = contacts,
-                mayRequestContacts = contactsPermission::mayAutoRequest)
-            val externalStore = repository.externalActions(AndroidExternalActionLauncher(context))
-            val external = ConfirmedExternalActionAgent(promises, externalStore, contacts = contacts)
-            val agentChain = dev.metis.agent.domain.agent.TimetableAgent(
-                dev.metis.agent.data.storage.registerGraphReadsV18(
-                    dev.metis.agent.domain.planner.PlannerAgent(
-                        DecisionAgent(external, repository.decisions),
-                        repository.planner,
-                    ),
-                    repository,
-                ),
-                repository.timetable,
-            )
-            RequestViewModel(
-                agentChain,
-                reminderClarification = reminders,
-                promiseClarification = promises,
-                contactsResolver = contacts,
-                contactsPermissionBlocked = contactsPermission::isPermanentlyDenied,
-                explainPermanentContactsDenial = contactsPermission::shouldExplainPermanentDenial,
-            )
+            requestModelFor(context, contactsPermission, AndroidContactsResolver(context))
         }
     })
     val requestState by requestModel.uiState.collectAsStateWithLifecycle()
@@ -249,4 +221,39 @@ private tailrec fun Context.findActivity(): Activity? = when (this) {
     is Activity -> this
     is ContextWrapper -> baseContext.findActivity()
     else -> null
+}
+
+internal fun requestModelFor(
+    context: Context,
+    contactsPermission: ContactsPermissionPolicy,
+    contacts: dev.metis.agent.domain.contacts.ContactsResolver,
+): RequestViewModel {
+    val repository = PersonalStorage.repository(context)
+    val reminders = ConfirmedReminderAgent(
+        ConfirmedTaskAgent(LocalAgentReads(repository), repository.taskActions, localCalendar = true,
+            readCandidate = ReadCandidate.V16),
+            ReminderRuntime.store(context), contacts = contacts,
+            mayRequestContacts = contactsPermission::mayAutoRequest)
+    val promises = ConfirmedPromiseAgent(reminders, repository.promiseActions, contacts = contacts,
+        mayRequestContacts = contactsPermission::mayAutoRequest)
+    val externalStore = repository.externalActions(AndroidExternalActionLauncher(context))
+    val external = ConfirmedExternalActionAgent(promises, externalStore, contacts = contacts)
+    val agentChain = dev.metis.agent.domain.agent.TimetableAgent(
+        dev.metis.agent.data.storage.registerGraphReadsV18(
+            dev.metis.agent.domain.planner.PlannerAgent(
+                DecisionAgent(external, repository.decisions),
+                repository.planner,
+            ),
+            repository,
+        ),
+        repository.timetable,
+    )
+    return RequestViewModel(
+        agentChain,
+        reminderClarification = reminders,
+        promiseClarification = promises,
+        contactsResolver = contacts,
+        contactsPermissionBlocked = contactsPermission::isPermanentlyDenied,
+        explainPermanentContactsDenial = contactsPermission::shouldExplainPermanentDenial,
+    )
 }

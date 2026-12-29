@@ -1,6 +1,7 @@
 """Run the prepared synthetic APK pair on one explicitly selected physical phone."""
 import argparse
 import os
+import re
 from pathlib import Path
 import subprocess
 import xml.etree.ElementTree as ET
@@ -34,7 +35,10 @@ def run(args):
     root = args.tree / "app/build/outputs/apk"
     app = root / "capabilityTest/app-capabilityTest.apk"
     test = root / "androidTest/capabilityTest/app-capabilityTest-androidTest.apk"
-    verify(*(ET.fromstring(subprocess.check_output([analyzer, "manifest", "print", p])) for p in (app, test)))
+    manifests = [ET.fromstring(subprocess.check_output([analyzer, "manifest", "print", p])) for p in (app, test)]
+    verify(*manifests)
+    debuggable = manifests[0].find("application").get(ANDROID + "debuggable") == "true"
+    require(debuggable != (args.case == "benchmark"), "Use --benchmark builds only for frame measurements")
 
     def adb(*command):
         return subprocess.check_output([sdk / "platform-tools/adb", "-s", args.serial, *command],
@@ -52,6 +56,16 @@ def run(args):
     for package in (TARGET, TARGET + ".test"):
         uid = uids["package:" + package]
         require(list(uids.values()).count(uid) == 1, "Synthetic UID is shared")
+    if args.case == "benchmark":
+        for index in range(1, 4):
+            log = adb("shell", "am", "instrument", "-w", "-r", "-e", "class",
+                      "dev.metis.agent.PhoneProbeTest#typingFrames", runner)
+            (args.output / f"run-{index}.log").write_text(log, encoding="utf-8")
+            samples = re.search(r"^INSTRUMENTATION_STATUS: frame_samples=([0-9,;-]+)", log, re.MULTILINE)
+            require("OK (1 test)" in log and samples, "Missing frame samples")
+            (args.output / f"run-{index}.csv").write_text(
+                "total_ns,deadline_ns,dropped\n" + samples[1].replace(";", "\n") + "\n", encoding="utf-8")
+        return
     selection = [] if args.case == "all" else ["-e", "class", "dev.metis.agent.PhoneProbeTest#" + args.case]
     log = adb("shell", "am", "instrument", "-w", "-r", *selection, runner)
     (args.output / "instrumentation.log").write_text(log, encoding="utf-8")
@@ -67,5 +81,5 @@ if __name__ == "__main__":
     parser.add_argument("--serial", required=True)
     parser.add_argument("--tree", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
-    parser.add_argument("--case", choices=["all", "timing", "proposalsOnly"], default="all")
+    parser.add_argument("--case", choices=["all", "timing", "proposalsOnly", "benchmark"], default="all")
     run(parser.parse_args())

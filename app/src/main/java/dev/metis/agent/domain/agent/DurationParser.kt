@@ -16,6 +16,8 @@ internal object DurationParser {
         "half a hour" to HALF_HOUR_SECONDS,
         "quarter hour" to QUARTER_HOUR_SECONDS,
         "quarter of an hour" to QUARTER_HOUR_SECONDS,
+        "an hour and a half" to SECONDS_PER_HOUR + HALF_HOUR_SECONDS,
+        "one and a half hours" to SECONDS_PER_HOUR + HALF_HOUR_SECONDS,
         "an hour" to SECONDS_PER_HOUR,
         "a hour" to SECONDS_PER_HOUR,
         "a minute" to SECONDS_PER_MINUTE,
@@ -37,7 +39,10 @@ internal object DurationParser {
         "tees minute" to HALF_HOUR_SECONDS,
     )
 
-    private val HINDI_NUMBERS = mapOf(
+    private val NUMBER_WORDS = listOf("one", "two", "three", "four", "five", "six", "seven", "eight", "nine",
+        "ten", "eleven", "twelve", "thirteen", "fourteen", "fifteen", "sixteen", "seventeen", "eighteen",
+        "nineteen", "twenty").mapIndexed { index, word -> word to index + 1L }.toMap() + mapOf(
+        "thirty" to 30L, "forty" to 40L, "fifty" to 50L, "sixty" to 60L,
         "ek" to 1L, "do" to 2L, "teen" to 3L, "char" to 4L, "paanch" to 5L, "panch" to 5L,
         "che" to 6L, "saat" to 7L, "aath" to 8L, "nau" to 9L, "das" to 10L, "dus" to 10L,
         "pandrah" to 15L, "bees" to 20L, "pachees" to 25L, "tees" to 30L
@@ -53,7 +58,7 @@ internal object DurationParser {
         val s = raw.trim().lowercase(Locale.ROOT)
         SPECIAL[s]?.let { return if (it in 1..MAX_TIMER_SECONDS) it else null }
 
-        for ((word, num) in HINDI_NUMBERS) {
+        for ((word, num) in NUMBER_WORDS) {
             if (s.startsWith("$word ")) {
                 val rem = s.removePrefix("$word ").trim()
                 val multiplier = when (rem) {
