@@ -16,7 +16,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.AssistChip
@@ -87,7 +87,7 @@ internal fun ChatWorkspace(
             verticalArrangement = if (request.turns.isEmpty()) Arrangement.Center else Arrangement.spacedBy(28.dp),
                 modifier = Modifier.fillMaxSize().testTag("chat_messages")) {
             if (request.turns.isEmpty()) item(key = "greeting") { ChatGreeting(onDraft, expanded, onExpand) }
-            items(request.turns, key = { it.id }) { turn ->
+            itemsIndexed(request.turns, key = { _, turn -> turn.id }) { index, turn ->
                 Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
                     Row(Modifier.fillMaxWidth().padding(start = 36.dp), horizontalArrangement = Arrangement.End) {
                         Surface(shape = androidx.compose.foundation.shape.RoundedCornerShape(
@@ -110,8 +110,8 @@ internal fun ChatWorkspace(
                             val proposal = result.proposals.singleOrNull()
                             if (proposal != null && onRejectProposal != null) onRejectProposal(proposal) else onReject()
                         }
-                        val reply = remember(turn.text, result, turn.facts) {
-                            ChatVoice.reply(turn.text, result, turn.facts)
+                        val reply = remember(turn.text, result, turn.facts, index) {
+                            ChatVoice.reply(turn.text, result, turn.facts, index)
                         }
                         ChatAgentMessage(result, reply, onDraft, eligible, request.busy, onAccept, onUndo, cancelCard,
                             onActionPersonChoice, onActionContactPermission, onActionContactSkip,

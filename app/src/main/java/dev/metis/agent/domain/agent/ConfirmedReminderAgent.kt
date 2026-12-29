@@ -288,8 +288,9 @@ class ConfirmedReminderAgent(
                 return AgentResult(answer.id, AgentResultStatus.DENIED,
                     "Reminder clarification cancelled after two invalid time answers.")
             }
-            val question = current.prompt
+            val question = ReminderResolution.TIME_QUESTION
             val next = current.decrementTurn(UUID.randomUUID(), answer.id)
+                .copy(prompt = question, payload = payload.copy(hour = null))
             if (!clarificationRegistry.replace(current, next)) return denied(answer)
             return AgentResult(answer.id, AgentResultStatus.FOLLOW_UP, question,
                 followUp = FollowUpQuestion(next.questionId, answer.id, question, setOf("time")))
@@ -474,11 +475,12 @@ class ConfirmedReminderAgent(
     private fun suggestion(request: ParsedRequest, capturedZone: ZoneId,
         selected: ActionPersonChoice?): SpecialistResult {
         val timeEntity = request.entities.firstOrNull { it.type == EntityKind.TIME }
-        val time = timeEntity?.normalizedValue as? NormalizedValue.Time
+        val now = maxOf(request.context.now, request.request.timestamp)
+        val time = (timeEntity?.normalizedValue as? NormalizedValue.Time)?.takeIf { it.value.instant > now }
         val title = request.entities.firstOrNull { it.type == EntityKind.TITLE }?.rawValue
         val validTitle = title != null && title.length <= MAX_TITLE && title.none { it.isISOControl() }
         val dateAvailable = ScheduleRules.date(request.request,
-            timeEntity?.rawValue, capturedZone) != null
+            timeEntity?.rawValue, capturedZone)?.let { !it.isBefore(now.atZone(capturedZone).toLocalDate()) } == true
         if (time == null && validTitle && dateAvailable) {
             val hour = ScheduleRules.ambiguous(timeEntity?.rawValue)
             return SpecialistResult.Clarification(ScheduleRules.question(hour), setOf("time"))

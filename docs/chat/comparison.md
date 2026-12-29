@@ -20,9 +20,9 @@ Mira is a test profile with three open tasks, two timetable blocks today and a t
 
 | # | You | Before | After |
 | --- | --- | --- | --- |
-| 8 | Play music | Command understanding is not available yet. No action was taken. | I can’t play media here. Try one of these or rephrase your request.<br><br>**Show my tasks** · **Show timetable for today** · **What can you do?** |
-| 9 | Open Spotify | Command understanding is not available yet. No action was taken. | I can’t open that app here. Try one of these or rephrase your request.<br><br>**Show my tasks** · **Show timetable for today** · **What can you do?** |
-| 10 | What's the weather? | I cannot safely read the saved records for this request: What's the weather?<br>Specify one supported read with a named person or a concrete memory topic. Date, age, subject, priority and other filters need clarification before searching. | I can’t look up the weather offline. Try one of these or rephrase your request.<br><br>**Show my tasks** · **Show timetable for today** · **What can you do?** |
+| 8 | Play music | Command understanding is not available yet. No action was taken. | I can’t play media here. Would you like to check your tasks instead?<br><br>**Show my tasks** · **Show timetable for today** · **What can you do?** |
+| 9 | Open Spotify | Command understanding is not available yet. No action was taken. | I can’t open that app here. What else can I help with?<br><br>**Show my tasks** · **Show timetable for today** · **What can you do?** |
+| 10 | What's the weather? | I cannot safely read the saved records for this request: What's the weather?<br>Specify one supported read with a named person or a concrete memory topic. Date, age, subject, priority and other filters need clarification before searching. | I can’t check the weather offline. I can show your schedule for today.<br><br>**Show my tasks** · **Show timetable for today** · **What can you do?** |
 | 11 | do it | I cannot safely read the saved records for this request: do it<br>Specify one supported read with a named person or a concrete memory topic. Date, age, subject, priority and other filters need clarification before searching. | Which request did you mean? Choose a starting point.<br><br>**Show my tasks** · **Show timetable for today** · **What can you do?** |
 | 12 | tomorrow | I cannot safely read the saved records for this request: tomorrow<br>Specify one supported read with a named person or a concrete memory topic. Date, age, subject, priority and other filters need clarification before searching. | What would you like to check for tomorrow?<br><br>**Show timetable for tomorrow** · **Show my tasks** · **What can you do?** |
 
@@ -40,12 +40,12 @@ Mira is a test profile with three open tasks, two timetable blocks today and a t
 | 15 | Add task review notes | Review the task action. Nothing changes until you accept. | Add “review notes” to your tasks? Review the details, then accept or cancel. |
 | 16 | Remind me tomorrow to pack lunch | What time? | What time should I remind you?<br><br>**9 AM** · **6 PM** · **9 PM** |
 | 16 | 9 | AM or PM? | For the reminder, did you mean AM or PM?<br><br>**AM** · **PM** |
-| 16 | PM | Review this approximate reminder. Nothing is scheduled until you accept. | Set a reminder for “pack lunch” on 30 Dec 2026 at 9:00 PM? Review the details, then accept or cancel. |
+| 16 | PM | Review this approximate reminder. Nothing is scheduled until you accept. | Set a reminder for “pack lunch” on 30 Dec 2026, 9:00 PM? Review the details, then accept or cancel. |
 | 17 | Move the lab report to tomorrow | What time? | What time should the task be due?<br><br>**9 AM** · **6 PM** · **9 PM** |
 | 17 | 8:30 | AM or PM? | For the new deadline, did you mean AM or PM?<br><br>**AM** · **PM** |
-| 17 | AM | Review the task action. Nothing changes until you accept. | Move the deadline to 30 Dec 2026 at 8:30 AM? Review the details, then accept or cancel. |
+| 17 | AM | Review the task action. Nothing changes until you accept. | Move “lab report” to 30 Dec 2026, 8:30 AM? Review the details, then accept or cancel. |
 | 18 | Set an alarm for 7 | AM or PM? | For the alarm, did you mean AM or PM?<br><br>**AM** · **PM** |
-| 18 | PM | Review this alarm request. Nothing is set until you accept. | Set an alarm for 29 Dec 2026 at 7:00 PM? Review the details, then accept or cancel. |
-| 19 | Set a timer for 15 minutes | Review this timer request. Nothing is started until you accept. | Start a 15-minute timer? Review the details, then accept or cancel. |
+| 18 | PM | Review this alarm request. Nothing is set until you accept. | Set an alarm for 30 Dec 2026, 7:00 PM? Review the details, then accept or cancel. |
+| 19 | Set a timer for 15 minutes | Review this timer request. Nothing is started until you accept. | Start a timer for 15 minutes? Review the details, then accept or cancel. |
 | 20 | Remind me tomorrow to read | What time? | What time should I remind you?<br><br>**9 AM** · **6 PM** · **9 PM** |
 | 20 | cancel | Clarification cancelled. Nothing was saved. | I’ve stopped that request. You can start another whenever you’re ready.<br><br>**Show my tasks** · **Show timetable for today** |

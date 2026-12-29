@@ -2,7 +2,7 @@
 
 package dev.metis.agent.domain.agent
 
-import java.time.LocalDate
+import java.time.Instant
 import java.time.LocalDateTime
 import java.time.LocalTime
 import java.time.ZoneId
@@ -94,7 +94,7 @@ internal object AlarmResolution {
                     start,
                     end,
                     1.0,
-                    resolved?.let { NormalizedValue.Time(it) }
+                    resolved?.let { NormalizedValue.Time(it, nextOccurrence = dayString == null) }
                 )
             )
             labelGroup?.let {
@@ -128,36 +128,29 @@ internal object AlarmResolution {
                 start,
                 end,
                 1.0,
-                resolved?.let { NormalizedValue.Time(it) }
+                resolved?.let { NormalizedValue.Time(it, nextOccurrence = dayString == null) }
             )
         )
     }
 
     fun resolve(request: AgentRequest, day: String?, timeStr: String, zone: ZoneId): ResolvedTime? {
         val localTime = parseTime(timeStr, request.text) ?: return null
-        val requestedDate = when {
-            day.equals("tomorrow", true) || day.equals("kal", true) ->
-                request.timestamp.atZone(zone).toLocalDate().plusDays(1)
-            day.equals("today", true) || day.equals("aaj", true) ->
-                request.timestamp.atZone(zone).toLocalDate()
-            day == null -> {
-                val today = request.timestamp.atZone(zone).toLocalDate()
-                val candidateLocal = LocalDateTime.of(today, localTime)
-                val offsets = zone.rules.getValidOffsets(candidateLocal)
-                if (offsets.size == 1 && candidateLocal.toInstant(offsets.single()) > request.timestamp) {
-                    today
-                } else {
-                    today.plusDays(1)
-                }
-            }
+        return occurrence(request.timestamp, day, localTime, zone, request.timestamp)
+    }
+
+    /** Relative dates stay anchored to the first turn. Only an undated alarm can roll forward. */
+    fun occurrence(anchor: Instant, day: String?, time: LocalTime, zone: ZoneId, now: Instant): ResolvedTime? {
+        val today = now.atZone(zone).toLocalDate()
+        val date = when (day?.lowercase(Locale.ROOT)) {
+            "tomorrow", "kal" -> anchor.atZone(zone).toLocalDate().plusDays(1)
+            "today", "aaj" -> anchor.atZone(zone).toLocalDate()
+            null -> if (time > now.atZone(zone).toLocalTime()) today else today.plusDays(1)
             else -> return null
         }
-        val local = LocalDateTime.of(requestedDate, localTime)
-        val offsets = zone.rules.getValidOffsets(local)
-        if (offsets.size != 1) return null
-        val instant = local.toInstant(offsets.single())
-        if (instant <= request.timestamp && (day.equals("today", true) || day.equals("aaj", true))) return null
-        return ResolvedTime(instant, local, zone)
+        val local = LocalDateTime.of(date, time)
+        val offset = zone.rules.getValidOffsets(local).singleOrNull() ?: return null
+        val instant = local.toInstant(offset)
+        return if (instant > now) ResolvedTime(instant, local, zone) else null
     }
 
     private fun parseTime(value: String, contextText: String = ""): LocalTime? {

@@ -462,36 +462,21 @@ class ConfirmedExternalActionAgent(
         val resolvedHour = (hour % 12) + if (amPm == "pm") 12 else 0
         val localTime = java.time.LocalTime.of(resolvedHour, minute)
 
-        val localDate = when {
-            day.equals("tomorrow", true) || day.equals("kal", true) ->
-                request.timestamp.atZone(capturedZone).toLocalDate().plusDays(1)
-            day.equals("today", true) || day.equals("aaj", true) ->
-                request.timestamp.atZone(capturedZone).toLocalDate()
-            else -> {
-                val today = request.timestamp.atZone(capturedZone).toLocalDate()
-                val candidateLocal = java.time.LocalDateTime.of(today, localTime)
-                val offsets = capturedZone.rules.getValidOffsets(candidateLocal)
-                if (offsets.size == 1 && candidateLocal.toInstant(offsets.single()) > request.timestamp) {
-                    today
-                } else {
-                    today.plusDays(1)
-                }
-            }
+        val now = maxOf(clock.instant(), request.timestamp)
+        val resolvedTime = AlarmResolution.occurrence(active.createdAt, day, localTime, capturedZone, now)
+        if (resolvedTime == null) {
+            if (!clarificationRegistry.consume(active)) return null
+            val question = "What future time should I use for the alarm? Include AM or PM."
+            return AgentResult(request.id, AgentResultStatus.FOLLOW_UP, question,
+                followUp = FollowUpQuestion(UUID.randomUUID(), request.id, question, setOf("alarm_time")))
         }
-        val local = java.time.LocalDateTime.of(localDate, localTime)
-        val offsets = capturedZone.rules.getValidOffsets(local)
-        if (offsets.size != 1) return null
-        val instant = local.toInstant(offsets.single())
-        val resolvedTime = ResolvedTime(instant, local, capturedZone)
-
         val identity = ActionIdentity(UUID.randomUUID(), request.id, UUID.randomUUID())
         val action = CreateAlarmAction(identity, resolvedTime, label)
-        val now = clock.instant()
         val proposal = ActionProposal(
             UUID.randomUUID(),
             action,
             ActionRequirements.risk(action),
-            "Set alarm for ${local.toLocalTime()}.",
+            "Set alarm for $localTime.",
             emptyList(),
             true,
             now,

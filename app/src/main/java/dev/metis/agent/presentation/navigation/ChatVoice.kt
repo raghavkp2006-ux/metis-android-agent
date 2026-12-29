@@ -1,6 +1,8 @@
 package dev.metis.agent.presentation.navigation
 
+import dev.metis.agent.domain.agent.AcceptPlanAction
 import dev.metis.agent.domain.agent.AgentResult
+import dev.metis.agent.domain.agent.FieldChange
 import dev.metis.agent.domain.agent.AgentResultStatus
 import dev.metis.agent.domain.agent.CallAction
 import dev.metis.agent.domain.agent.CreateAlarmAction
@@ -29,7 +31,7 @@ internal object ChatVoice {
     private const val REMINDER_EXAMPLE = "Remind me tomorrow to take a break"
     private val explore = listOf(TASKS, TODAY, HELP)
     private val overview = listOf(TODAY, TASKS, STREAK)
-    private val dateTime = DateTimeFormatter.ofPattern("d MMM yyyy 'at' h:mm a", Locale.ENGLISH)
+    private val dateTime = DateTimeFormatter.ofPattern("d MMM yyyy, h:mm a", Locale.ENGLISH)
     private val greetings = setOf("hi", "hello", "hey", "hi metis", "hello metis", "hey metis")
     private val thanks = setOf("thanks", "thank you", "thanks metis", "thank you metis")
     private val help = setOf("what can you do", "help", "what can you help me with")
@@ -45,8 +47,8 @@ internal object ChatVoice {
     fun needsFacts(input: String, result: AgentResult) =
         fallback(result) && key(input).let { it in greetings || it in streaks }
 
-    fun reply(input: String, result: AgentResult, facts: ChatFacts? = null): ChatReply {
-        if (fallback(result)) return conversation(key(input), facts)
+    fun reply(input: String, result: AgentResult, facts: ChatFacts? = null, turn: Int = 0): ChatReply {
+        if (fallback(result)) return conversation(key(input), facts, turn)
         return when (result.status) {
             AgentResultStatus.PROPOSAL -> proposal(result)
             AgentResultStatus.FOLLOW_UP -> question(result)
@@ -57,7 +59,7 @@ internal object ChatVoice {
         }
     }
 
-    private fun conversation(key: String, facts: ChatFacts?): ChatReply = when (key) {
+    private fun conversation(key: String, facts: ChatFacts?, turn: Int): ChatReply = when (key) {
         in greetings -> {
             val hello = facts?.name?.let { "Hi, $it." } ?: "Hi."
             val summary = if (facts == null) "" else
@@ -79,21 +81,28 @@ internal object ChatVoice {
             }
             ChatReply(summary, listOf(TASKS, TODAY))
         }
-        else -> clarify(key)
+        else -> clarify(key, turn)
     }
 
-    private fun clarify(key: String) = when (key) {
+    private val unclear = listOf(
+        "I’m not sure what you mean. Could you give me a little more detail?",
+        "Which task or part of your day would you like help with?",
+        "I need a clearer request. Pick an option below or tell me what you’d like to do.",
+    )
+
+    private fun clarify(key: String, turn: Int) = when (key) {
         "tomorrow", "today" -> ChatReply("What would you like to check for $key?",
             listOf("Show timetable for $key", TASKS, HELP))
         "do it", "that one", "it" -> ChatReply("Which request did you mean? Choose a starting point.", explore)
         else -> {
             val message = when {
-                key.startsWith("play ") || key.startsWith("stream ") -> "I can’t play media here."
-                key.startsWith("open ") -> "I can’t open that app here."
-                key.contains("weather") -> "I can’t look up the weather offline."
-                else -> "I’m not sure what you mean."
+                key.startsWith("play ") || key.startsWith("stream ") ->
+                    "I can’t play media here. Would you like to check your tasks instead?"
+                key.startsWith("open ") -> "I can’t open that app here. What else can I help with?"
+                key.contains("weather") -> "I can’t check the weather offline. I can show your schedule for today."
+                else -> unclear[turn % unclear.size]
             }
-            ChatReply("$message Try one of these or rephrase your request.", explore)
+            ChatReply(message, explore)
         }
     }
 
@@ -131,6 +140,8 @@ internal object ChatVoice {
             message == "What time?" -> ChatReply(
                 if (field == "postpone") "What time should the task be due?" else "What time should I remind you?",
                 listOf("9 AM", "6 PM", "9 PM"))
+            field == "alarm_time" -> ChatReply("Please send the alarm request again with a future time and AM or PM.",
+                listOf("Set an alarm for tomorrow at 7 AM", "Set an alarm for tomorrow at 8 AM"))
             field == "postpone" -> ChatReply("Which day next week should the task be due?",
                 listOf("Monday", "Wednesday", "Friday"))
             field == "capability" -> ChatReply(message.substringBefore(" Your requested scope") +
@@ -178,12 +189,13 @@ internal object ChatVoice {
     private fun proposal(result: AgentResult): ChatReply {
         val action = result.proposals.singleOrNull()?.action
         val change = when (action) {
-            is TaskAction -> taskChange(action.mutation)
+            is TaskAction -> taskChange(action)
+            is AcceptPlanAction -> "Save the plan for " + action.blockTitles.joinToString { "“$it”" }
             is CreateReminderAction -> "Set a reminder for “${action.title}” on " +
                 dateTime.format(action.trigger.local)
-            is CreateAlarmAction -> "Set an alarm for ${dateTime.format(action.trigger.local)}"
-            is CreateTimerAction -> "Start a ${duration(action.durationSeconds)} timer"
-            is CreatePromiseAction -> "Save this promise to ${action.personName}"
+            is CreateAlarmAction -> "Set ${label(action.label, "alarm")} for ${dateTime.format(action.trigger.local)}"
+            is CreateTimerAction -> "Start ${label(action.label, "timer")} for ${duration(action.durationSeconds)}"
+            is CreatePromiseAction -> "Save “${action.description}” as a promise to ${action.personName}"
             is CallAction -> "Open the dialer for ${action.targetLabel}"
             is MessageAction -> "Open a message draft for ${action.recipient}"
             else -> null
@@ -192,15 +204,35 @@ internal object ChatVoice {
         else ChatReply("$change? Review the details, then accept or cancel.")
     }
 
-    private fun duration(seconds: Long) =
-        if (seconds % MINUTE == 0L) "${seconds / MINUTE}-minute" else "$seconds-second"
+    private fun label(value: String, kind: String) = when {
+        value.equals(kind, true) -> if (kind == "alarm") "an alarm" else "a timer"
+        else -> "the “$value” $kind"
+    }
 
-    private fun taskChange(task: TaskMutation) = when (task) {
-        is TaskMutation.Create -> "Add “${task.title}” to your tasks"
-        is TaskMutation.Postpone -> "Move the deadline to ${dateTime.format(task.due.local)}"
-        is TaskMutation.Delete -> "Permanently delete this task"
-        is TaskMutation.Update -> "Update this task"
-        is TaskMutation.Complete -> "Mark this task complete"
+    private fun duration(seconds: Long): String {
+        val minutes = seconds % MINUTE == 0L
+        val amount = if (minutes) seconds / MINUTE else seconds
+        val unit = if (minutes) "minute" else "second"
+        return "$amount $unit" + if (amount == 1L) "" else "s"
+    }
+
+    private fun taskChange(action: TaskAction): String {
+        val name = action.targetTitle?.let { "“$it”" } ?: "the selected task"
+        return when (val task = action.mutation) {
+            is TaskMutation.Create -> "Add “${task.title}” to your tasks"
+            is TaskMutation.Postpone -> "Move $name to ${dateTime.format(task.due.local)}"
+            is TaskMutation.Delete -> "Permanently delete $name"
+            is TaskMutation.Update -> {
+                val title = (task.patch.title as? FieldChange.Set)?.value
+                val priority = (task.patch.priority as? FieldChange.Set)?.value
+                when {
+                    title != null -> "Rename $name to “$title”"
+                    priority != null -> "Set the priority of $name to $priority"
+                    else -> "Update $name"
+                }
+            }
+            is TaskMutation.Complete -> "Mark $name complete"
+        }
     }
 
     // Only shorten a fully recognized open-task list. Keep bounded results and dated rows intact.

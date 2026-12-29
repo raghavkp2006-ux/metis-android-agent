@@ -51,6 +51,14 @@ class ChatVoiceTest {
         }
     }
 
+    @Test fun fallbackVariesAcrossTurnsAndStaysStableOnRedraw() {
+        val result = question("intent")
+        val replies = (0..2).map { ChatVoice.reply("hmm", result, turn = it) }
+        assertEquals(3, replies.map { it.text }.distinct().size)
+        assertEquals(replies.first(), ChatVoice.reply("hmm", result, turn = 0))
+        assertTrue(replies.all { it.drafts.size in 2..3 })
+    }
+
     @Test fun questionsKeepTheirIdsAndOriginalChoices() {
         val period = question("postpone", "AM or PM?")
         val original = period.followUp

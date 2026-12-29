@@ -52,7 +52,7 @@ internal object PlanEncoding {
         val action = AcceptPlanAction(ActionIdentity(actionId(request), request, actionId(request)), planId(request), 0,
             blocks.map {
                 RevisionTarget(EntityReference(MemoryEntityType.SCHEDULE, UUID.fromString(it.metadata.id)), 0)
-            })
+            }, blockTitles = blocks.map { it.title })
         return ActionProposal(UUID.randomUUID(), action, RiskLevel.R1, description(blocks, output, window),
             emptyList(), true, at, at.plusSeconds(LIFETIME_SECONDS))
     }

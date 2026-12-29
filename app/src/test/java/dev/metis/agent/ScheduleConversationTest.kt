@@ -9,6 +9,7 @@ import dev.metis.agent.domain.agent.EntityKind
 import dev.metis.agent.domain.agent.InputSource
 import dev.metis.agent.domain.agent.TaskAction
 import dev.metis.agent.domain.agent.TaskMutation
+import dev.metis.agent.presentation.navigation.ChatVoice
 import java.time.LocalDateTime
 import java.util.UUID
 import kotlinx.coroutines.runBlocking
@@ -37,7 +38,9 @@ class ScheduleConversationTest {
         assertEquals("field notes", selected?.title)
         assertEquals("AM or PM?", agent.process(request("at 7:25")).message)
         val answer = request("pm")
-        val proposal = agent.process(answer).proposals.single()
+        val result = agent.process(answer)
+        assertTrue(ChatVoice.reply(answer.text, result).text.contains("Move “field notes” to 26 Oct 2026, 7:25 PM?"))
+        val proposal = result.proposals.single()
         val mutation = (proposal.action as TaskAction).mutation as TaskMutation.Postpone
         assertEquals(selected?.target, mutation.target)
         assertEquals(LocalDateTime.parse("2026-10-26T19:25"), mutation.due.local)

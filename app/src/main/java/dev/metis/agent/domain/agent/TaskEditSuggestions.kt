@@ -19,7 +19,7 @@ internal object TaskEditSuggestions {
         return if (mutation == null) clarification("change",
             "Use a title of at most 500 characters, priority 0–3, or a future explicit date and unambiguous time.")
         else SpecialistResult.Suggestion(TaskAction(
-            ActionIdentity(UUID.randomUUID(), request.request.id, UUID.randomUUID()), mutation),
+            ActionIdentity(UUID.randomUUID(), request.request.id, UUID.randomUUID()), mutation, selection.title),
             "Task: ${selection.title}. " + if (mutation is TaskMutation.Delete)
                 "Permanently delete this unlinked task and remove its personal action history. There is no undo."
             else "Change only the displayed task fields. Reminders and schedule blocks stay as they are.")
