@@ -37,6 +37,13 @@ def prepare(benchmark=False):
     gradle = tree / "app/build.gradle.kts"
     replace_once(gradle, 'applicationId = "dev.metis.agent"', 'applicationId = "dev.metis.agent.phone"')
     replace_once(gradle, 'applicationIdSuffix = ".capabilitytest"', 'applicationIdSuffix = ".test"')
+    # Only the phone copy gets the short launcher label and cobalt adaptive icon.
+    replace_once(
+        tree / "app/src/capabilityTest/res/values/strings.xml",
+        '<string name="app_name">METIS Synthetic Test</string>',
+        '<string name="app_name">METIS TEST</string>\n'
+        '    <color name="ic_launcher_background">#143BBC</color>',
+    )
     if benchmark:
         # Match release flags without shrinking away the instrumentation entry points.
         replace_once(gradle, 'initWith(getByName("debug"))', """initWith(getByName("release"))
