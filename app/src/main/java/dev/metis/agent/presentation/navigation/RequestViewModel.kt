@@ -185,12 +185,13 @@ class RequestViewModel(
         text: String, context: ScreenContext, origin: ConversationOrigin, source: InputSource,
     ) {
         val rawRequest = AgentRequest(UUID.randomUUID(), text, source, clock.instant(), context, state.value.sessionId)
-        val request = referenceAnswer(rawRequest, origin) ?: return
+        val resolved = referenceAnswer(rawRequest, origin) ?: return
+        val request = resolved.copy(text = ChatLanguage.command(resolved.text))
         val currentGeneration = ++generation
         state.value = state.value.copy(busy = true, accepting = false, result = null,
             activeRequestId = request.id,
             turns = state.value.turns.map { it.copy(result = it.result?.withoutTransientContact()) } +
-                ConversationTurn(request.id, request.text, origin))
+                ConversationTurn(request.id, resolved.text, origin))
         runOperation {
             val activeSnapshot = conversation.active
             val historySnapshot = conversation.historySnapshot()

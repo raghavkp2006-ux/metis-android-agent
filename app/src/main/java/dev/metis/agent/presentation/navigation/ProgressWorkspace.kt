@@ -30,6 +30,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import dev.metis.agent.PersonalStorage
+import dev.metis.agent.data.storage.HabitCount
 import dev.metis.agent.data.storage.BlockCheckin
 import dev.metis.agent.data.storage.LocalPersonalRepository
 import dev.metis.agent.domain.storage.DailyProgress
@@ -46,7 +47,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -68,6 +68,14 @@ private fun LocalPersonalRepository.dashboard() = combine(
     }.distinctUntilChanged(),
 ) { tasks, habits, marks, schedule, clock ->
     val (today, zone) = clock
+    Dashboard(progressHistory(today, zone, tasks, habits, marks), schedule.filter {
+        it.weekday == today.dayOfWeek.value && it.kind != ScheduleKind.FREE
+    }.sortedBy { it.startMin })
+}.flowOn(Dispatchers.Default)
+
+internal fun progressHistory(
+    today: LocalDate, zone: ZoneId, tasks: List<Long>, habits: List<HabitCount>, marks: List<BlockCheckin>,
+): ProgressHistory {
     val completed = tasks.groupingBy { Instant.ofEpochMilli(it).atZone(zone).toLocalDate() }.eachCount()
     val ticks = habits.associate { LocalDate.parse(it.day) to it.total }
     val blocks = marks.groupBy { LocalDate.parse(it.day) }
@@ -75,14 +83,7 @@ private fun LocalPersonalRepository.dashboard() = combine(
         DailyProgress(completed[date] ?: 0, ticks[date] ?: 0,
             blocks[date].orEmpty().associate { it.blockId to it.done })
     }
-    Dashboard(ProgressHistory(today, days), schedule.filter {
-        it.weekday == today.dayOfWeek.value && it.kind != ScheduleKind.FREE
-    }.sortedBy { it.startMin })
-}.flowOn(Dispatchers.Default)
-
-internal suspend fun LocalPersonalRepository.chatProgress(name: String?, pending: Int): ChatFacts {
-    val current = dashboard().first()
-    return ChatFacts(name, current.schedule.size, pending, current.history.current)
+    return ProgressHistory(today, days)
 }
 
 @Composable

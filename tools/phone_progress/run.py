@@ -88,5 +88,5 @@ if __name__ == "__main__":
     parser.add_argument("--tree", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--case", default="all",
-                        choices=["all", "timing", "proposalsOnly", "conversations", "chatVoice", "benchmark"])
+                        choices=["all", "timing", "proposalsOnly", "conversations", "chatVoice", "chatVariations", "benchmark"])
     run(parser.parse_args())

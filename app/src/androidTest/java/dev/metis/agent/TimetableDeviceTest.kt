@@ -15,6 +15,7 @@ import dev.metis.agent.domain.storage.RoutineRule
 import dev.metis.agent.domain.storage.RuleHardness
 import dev.metis.agent.domain.storage.ScheduleBlock
 import dev.metis.agent.domain.storage.ScheduleKind
+import dev.metis.agent.presentation.navigation.chatFacts
 import java.time.Clock
 import java.time.Instant
 import java.time.ZoneId
@@ -53,6 +54,37 @@ class TimetableDeviceTest {
             AgentResult(proposal.requestId, AgentResultStatus.ANSWER, "Fallback accepted")
         override suspend fun undo(receipt: ActionReceipt) = UndoResult.NOT_SUPPORTED
         override fun discardProposal() {}
+    }
+
+    @Test
+    fun greetingMatchesTuesdayTimetableAt2115(): Unit = runBlocking {
+        val zone = ZoneId.of("Asia/Kolkata")
+        val clock = Clock.fixed(Instant.parse("2026-12-29T15:45:00Z"), zone)
+        val repository = fixture.repository
+        val agent = TimetableAgent(dummyFallback, repository.timetable, clock) { zone }
+        suspend fun today() = agent.process(request("Show timetable for today").copy(timestamp = clock.instant()))
+        assertEquals(null, repository.chatFacts(clock).blocks)
+        assertEquals("No schedule imported.", today().message)
+        val week = listOf(15, 13, 15, 15, 15, 7, 8).flatMapIndexed { day, total ->
+            List(total) { index ->
+                val start = 450 + index * 60
+                ScheduleBlock("$day-$index", day + 1, start, start + 45, "Block $index",
+                    if (index < 4) ScheduleKind.CLASS else ScheduleKind.ROUTINE, true)
+            }
+        }
+        repository.timetable.replaceSchedule(week, emptyList())
+        val result = today()
+        assertEquals(AgentResultStatus.ANSWER, result.status)
+        val shown = result.message.lines().count { it.startsWith("•") }
+        assertEquals(13, shown)
+        assertEquals(shown, repository.chatFacts(clock).blocks)
+        val free = ScheduleBlock("free", 2, 1380, 1410, "Free", ScheduleKind.FREE, false)
+        repository.timetable.replaceSchedule(listOf(free), emptyList())
+        assertEquals(1, repository.chatFacts(clock).blocks)
+        assertTrue(today().message.contains("Free"))
+        repository.timetable.replaceSchedule(week.filter { it.weekday != 2 }, emptyList())
+        assertEquals(0, repository.chatFacts(clock).blocks)
+        assertTrue(today().message.contains("No schedule blocks"))
     }
 
     @Test

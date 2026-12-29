@@ -2,6 +2,7 @@ package dev.metis.agent.presentation.navigation
 
 import dev.metis.agent.domain.agent.AcceptPlanAction
 import dev.metis.agent.domain.agent.AgentResult
+import dev.metis.agent.domain.agent.GENERIC_UNSUPPORTED_MESSAGE
 import dev.metis.agent.domain.agent.FieldChange
 import dev.metis.agent.domain.agent.AgentResultStatus
 import dev.metis.agent.domain.agent.CallAction
@@ -32,20 +33,18 @@ internal object ChatVoice {
     private val explore = listOf(TASKS, TODAY, HELP)
     private val overview = listOf(TODAY, TASKS, STREAK)
     private val dateTime = DateTimeFormatter.ofPattern("d MMM yyyy, h:mm a", Locale.ENGLISH)
-    private val greetings = setOf("hi", "hello", "hey", "hi metis", "hello metis", "hey metis")
-    private val thanks = setOf("thanks", "thank you", "thanks metis", "thank you metis")
-    private val help = setOf("what can you do", "help", "what can you help me with")
     private val streaks = setOf("what's my streak", "what is my streak", "my streak", "show my streak")
+    private val genericUnsupported = setOf(REQUEST_UNSUPPORTED_MESSAGE, GENERIC_UNSUPPORTED_MESSAGE)
     private val fallbackFields = setOf("intent", "read scope / person / topic / filters")
 
-    private fun key(input: String) = input.trim().trimEnd('!', '.', '?').lowercase(Locale.ROOT).replace('’', '\'')
+    private fun key(input: String) = ChatLanguage.key(input)
 
     private fun fallback(result: AgentResult) =
         result.followUp?.missingFields?.singleOrNull() in fallbackFields ||
-            result.status == AgentResultStatus.UNSUPPORTED && result.message == REQUEST_UNSUPPORTED_MESSAGE
+            result.status == AgentResultStatus.UNSUPPORTED && result.message in genericUnsupported
 
     fun needsFacts(input: String, result: AgentResult) =
-        fallback(result) && key(input).let { it in greetings || it in streaks }
+        fallback(result) && key(input).let { it == "hi" || it in streaks }
 
     fun reply(input: String, result: AgentResult, facts: ChatFacts? = null, turn: Int = 0): ChatReply {
         if (fallback(result)) return conversation(key(input), facts, turn)
@@ -59,18 +58,23 @@ internal object ChatVoice {
         }
     }
 
-    private fun conversation(key: String, facts: ChatFacts?, turn: Int): ChatReply = when (key) {
-        in greetings -> {
-            val hello = facts?.name?.let { "Hi, $it." } ?: "Hi."
-            val summary = if (facts == null) "" else
-                " You have ${count(facts.blocks, "block")} today and ${count(facts.pending, "open task")}."
-            ChatReply("$hello$summary Where would you like to start?", overview)
+    private fun greeting(facts: ChatFacts?): ChatReply {
+        val hello = facts?.name?.let { "Hi, $it." } ?: "Hi."
+        val summary = when {
+            facts == null -> ""
+            facts.blocks == null -> " No timetable imported. You have ${count(facts.pending, "open task")}."
+            else -> " You have ${count(facts.blocks, "block")} today and ${count(facts.pending, "open task")}."
         }
-        in thanks ->
+        return ChatReply("$hello$summary Where would you like to start?", overview)
+    }
+
+    private fun conversation(key: String, facts: ChatFacts?, turn: Int): ChatReply = when (key) {
+        "hi" -> greeting(facts)
+        "thanks" ->
             ChatReply("You’re welcome. What else can I help with?", listOf(TASKS, TODAY))
         "how are you", "how are you doing" ->
             ChatReply("Thanks for asking. I’m ready to help. What’s on your mind?", overview)
-        in help ->
+        "help" ->
             ChatReply("I can check your schedule, show tasks and prepare reminders. What would you like to try?",
                 listOf(TASKS, TODAY, REMINDER_EXAMPLE))
         in streaks -> {

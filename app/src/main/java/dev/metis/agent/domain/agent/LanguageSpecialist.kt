@@ -5,6 +5,8 @@ package dev.metis.agent.domain.agent
 import java.time.ZoneId
 import java.util.UUID
 
+internal const val GENERIC_UNSUPPORTED_MESSAGE = "This request is not supported yet. No action was taken."
+
 /** Narrow read port: parsing has no mutation or Android executor dependency. */
 interface AgentReadPort {
     suspend fun tasks(scope: ReadScopeV15.Tasks, now: Long, zone: ZoneId): SpecialistResult =
@@ -84,7 +86,7 @@ class LanguageSpecialist(
             "I understood a task request. Task creation is not available yet. No data was saved.")
         AgentIntent.CREATE_TIMER -> timer(request)
         AgentIntent.CREATE_ALARM -> alarm(request)
-        else -> SpecialistResult.Unsupported("This request is not supported yet. No action was taken.")
+        else -> SpecialistResult.Unsupported(GENERIC_UNSUPPORTED_MESSAGE)
     }
 
     private fun timer(request: ParsedRequest): SpecialistResult {

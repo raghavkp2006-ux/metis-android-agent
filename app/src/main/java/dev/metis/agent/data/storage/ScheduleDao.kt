@@ -37,6 +37,13 @@ interface ScheduleDao {
     @Query("DELETE FROM routine_rules")
     suspend fun deleteAllRules()
 
+    // Match hasSchedule() and daySchedule() in one snapshot without decrypting titles.
+    @Query("""
+        SELECT CASE WHEN EXISTS(SELECT 1 FROM timetable_blocks) OR EXISTS(SELECT 1 FROM routine_rules)
+        THEN (SELECT COUNT(*) FROM timetable_blocks WHERE weekday = :weekday) END
+    """)
+    suspend fun dayCount(weekday: Int): Int?
+
     @Query("SELECT COUNT(*) FROM timetable_blocks")
     suspend fun blockCount(): Int
 
