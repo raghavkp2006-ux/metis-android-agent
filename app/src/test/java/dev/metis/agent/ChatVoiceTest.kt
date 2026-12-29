@@ -9,6 +9,7 @@ import dev.metis.agent.domain.agent.REQUEST_UNSUPPORTED_MESSAGE
 import dev.metis.agent.domain.agent.RiskLevel
 import dev.metis.agent.domain.agent.TaskAction
 import dev.metis.agent.domain.agent.TaskMutation
+import dev.metis.agent.presentation.navigation.ChatLanguage
 import dev.metis.agent.presentation.navigation.ChatFacts
 import dev.metis.agent.presentation.navigation.ChatVoice
 import java.time.Instant
@@ -38,6 +39,32 @@ class ChatVoiceTest {
         assertFalse(ChatVoice.needsFacts("thanks", result))
         assertFalse(ChatVoice.reply("hi", result).text.any(Char::isDigit))
         assertFalse(ChatVoice.reply("my streak", result).text.contains("0"))
+    }
+
+    @Test fun socialVariationsUseWholeTurnsOnly() {
+        val result = question("intent")
+        for (text in listOf("hii", "HEYYY!", "hellooo Metis")) {
+            assertTrue(ChatVoice.needsFacts(text, result))
+            assertEquals(ChatVoice.reply("hi", result, facts), ChatVoice.reply(text, result, facts))
+        }
+        for (text in listOf("what u can do for me", "wat can u do", "kya kar sakte ho",
+            "hey, what  can U do for me?", "aap kya kya kar sakte hain")) {
+            assertEquals(text, ChatVoice.reply("help", result), ChatVoice.reply(text, result))
+        }
+        assertEquals(ChatVoice.reply("thanks", result), ChatVoice.reply("Thx Metis!", result))
+        assertEquals("add task Call U!", ChatLanguage.command("Heyy, Metis! add task Call U!"))
+        assertEquals("don't remind me", ChatLanguage.command("hi don't remind me"))
+        assertEquals("hire a cab", ChatLanguage.command("hire a cab"))
+        assertFalse(ChatVoice.needsFacts("hi do it", result))
+        assertFalse(ChatVoice.reply("what can you do tomorrow", result) == ChatVoice.reply("help", result))
+    }
+
+    @Test fun noImportedScheduleIsDifferentFromAnEmptyDay() {
+        val result = question("intent")
+        val missing = ChatVoice.reply("hi", result, ChatFacts(null, null, 2, 0))
+        assertTrue(missing.text.contains("No timetable imported"))
+        assertFalse(missing.text.contains("0 blocks"))
+        assertTrue(ChatVoice.reply("hi", result, ChatFacts(null, 0, 2, 0)).text.contains("0 blocks today"))
     }
 
     @Test fun vagueUnsupportedAndFailedHaveDraftsAndNoProposal() {

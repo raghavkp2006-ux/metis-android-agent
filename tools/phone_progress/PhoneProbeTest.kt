@@ -210,6 +210,50 @@ class PhoneProbeTest {
         }
     }
 
+    @Test fun chatVariations() {
+        val repo = PersonalStorage.repository(ui.activity)
+        fun submit(input: String, expected: String, create: Boolean = false) {
+            ui.runOnIdle { vm.dismiss() }
+            ui.waitForIdle()
+            ui.runOnIdle { check(vm.submit(input, ShellDestination.AGENT)) }
+            val state = runBlocking { withTimeout(30000) {
+                vm.uiState.first { !it.busy && it.turns.size == 1 && it.result != null }
+            } }
+            val result = requireNotNull(state.result)
+            check(result.completedActions.isEmpty() && state.parts.isEmpty())
+            check(state.turns.single().text == input)
+            if (create) {
+                val proposal = result.proposals.single()
+                check(proposal.requiresConfirmation)
+                check(((proposal.action as TaskAction).mutation as TaskMutation.Create).title == "buy pens")
+            } else check(result.proposals.isEmpty()) { input }
+            ui.waitForIdle()
+            val messages = ui.onAllNodes(hasAnyAncestor(hasTestTag("request_result")), useUnmergedTree = true)
+                .fetchSemanticsNodes().flatMap { it.config.getOrElse(SemanticsProperties.Text) { emptyList() } }
+            check(messages.any { it.text.contains(expected) }) { "$input -> $messages" }
+        }
+        submit("hi", "No timetable imported")
+        runBlocking {
+            repo.saveTask(SavedTask("lab report"))
+            repo.timetable.replaceSchedule(List(13) {
+                ScheduleBlock("block-$it", LocalDate.now().dayOfWeek.value, 420 + it * 60, 465 + it * 60,
+                    "Study $it", ScheduleKind.ROUTINE, true)
+            }, emptyList())
+        }
+        for (text in listOf("hii", "heyy", "Hello, Metis!")) submit(text, "13 blocks today")
+        for (text in listOf("what u can do for me", "wat can u do", "kya kar sakte ho")) {
+            submit(text, "I can check your schedule")
+        }
+        submit("thx", "welcome")
+        submit("hi show my tasks", "lab report")
+        submit("Heyy, show timetable for today", "Study 12")
+        submit("hey, add task buy pens", "buy pens", create = true)
+        submit("hi don't remind me at 8", "won’t")
+        submit("heyy don't delete the lab report", "won’t")
+        submit("hi do it", "Which request")
+        submit("tomorrow", "What would you like")
+    }
+
     @Test fun chatVoice() {
         val today = LocalDate.now()
         val repository = PersonalStorage.repository(ui.activity)
