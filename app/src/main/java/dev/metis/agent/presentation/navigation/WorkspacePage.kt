@@ -91,6 +91,7 @@ private fun WorkspaceContent(
 ) {
     when (state.workspace) {
         Workspace.TODAY -> TodayWorkspace(records, onSelect, onEntity, state.selectedEntity)
+        Workspace.PROGRESS -> ProgressWorkspace(onSelect)
         Workspace.HABITS -> HabitWorkspace()
         Workspace.PLAN -> {
             MetisCard { ScheduleRecords(records, onDraft) }

@@ -241,6 +241,8 @@ def check_emulator_attestation(path, verified):
     attestation = json.loads(Path(path).read_text(encoding="utf-8"))
     if attestation.get("status") != "PASS" or attestation.get("mode") != "suite" or not attestation.get("emulator"):
         raise ValueError("REFUSED: emulator attestation did not pass the full suite")
+    if attestation.get("test_class", "all") != "all":
+        raise ValueError("REFUSED: a filtered emulator run is not full suite evidence")
     if not attestation.get("isolation_proof_passed"):
         raise ValueError("REFUSED: emulator isolation proof is missing")
     if not attestation.get("emulator_reboot_verified"):
@@ -308,7 +310,8 @@ def device_run(args, verified):
         else:
             result["test_class"] = args.test_class or "all"
             result["instrumentation"] = device.instrument(destination, args.test_class)
-            if emulator:
+            # Only the full suite runs all screenshot producers.
+            if emulator and not args.test_class:
                 result["screenshots"] = device.pull_screenshots(destination)
             result["emulator_reboot_verified"] = proof.get("emulator_reboot_verified", False)
         result["isolation_proof_passed"] = True

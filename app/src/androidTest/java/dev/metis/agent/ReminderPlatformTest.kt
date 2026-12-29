@@ -1,9 +1,7 @@
 package dev.metis.agent
 
-import android.Manifest
 import android.app.NotificationChannel
 import android.app.NotificationManager
-import android.os.Build
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -30,7 +28,7 @@ class ReminderPlatformTest {
     }
     @Test fun registrationContainsOnlyIdAndSurvivesPlatformRecreationThenCancels(): Unit = runBlocking {
         val context = ApplicationProvider.getApplicationContext<android.content.Context>()
-        enablePermission()
+        requireTestNotifications()
         val platform = AndroidReminderPlatform(context)
         assertTrue(platform.notificationsAvailable())
         val id = UUID.randomUUID()
@@ -55,7 +53,7 @@ class ReminderPlatformTest {
 
     @Test fun postingIsReadBackSeparatelyAndCancellationRemovesIt(): Unit = runBlocking {
         val context = ApplicationProvider.getApplicationContext<android.content.Context>()
-        enablePermission()
+        requireTestNotifications()
         val platform = AndroidReminderPlatform(context)
         val id = UUID.randomUUID()
         try {
@@ -72,7 +70,7 @@ class ReminderPlatformTest {
     @Ignore("Notification app-op mutation is exercised by the host permission script; API 26 has no runtime notification permission.")
     @Test fun disabledNotificationsPreventRegistration(): Unit = runBlocking {
         val context = ApplicationProvider.getApplicationContext<android.content.Context>()
-        enablePermission()
+        requireTestNotifications()
         val manager = context.getSystemService(NotificationManager::class.java)
         val id = UUID.randomUUID()
         // Exercise Android's real app notification gate and restore it after this isolated device check.
@@ -92,14 +90,6 @@ class ReminderPlatformTest {
         } finally {
             instrumentation.uiAutomation.executeShellCommand("appops set ${context.packageName} POST_NOTIFICATION allow")
                 .use { android.os.ParcelFileDescriptor.AutoCloseInputStream(it).readBytes() }
-        }
-    }
-
-    private fun enablePermission() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            val instrumentation = InstrumentationRegistry.getInstrumentation()
-            instrumentation.uiAutomation.grantRuntimePermission(instrumentation.targetContext.packageName,
-                Manifest.permission.POST_NOTIFICATIONS)
         }
     }
 }

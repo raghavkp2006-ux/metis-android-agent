@@ -35,12 +35,15 @@ import java.time.Clock
 import java.time.Instant
 import java.util.UUID
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 data class ConversationTurn(
     val id: UUID,
@@ -54,6 +57,7 @@ data class ConversationTurn(
 
 data class RequestUiState(
     val busy: Boolean = false,
+    val queued: Int = 0,
     val result: AgentResult? = null,
     val accepting: Boolean = false,
     val turns: List<ConversationTurn> = emptyList(),
@@ -61,7 +65,9 @@ data class RequestUiState(
     val sessionId: UUID = UUID.randomUUID(),
     val contactLookup: ContactLookupUiState = ContactLookupUiState.Idle,
     val parts: List<AgentResult> = emptyList(),
-)
+) {
+    val queueFull get() = queued >= MAX_WAITING
+}
 
 sealed interface ContactLookupUiState {
     data object Idle : ContactLookupUiState
@@ -89,6 +95,8 @@ sealed interface ContactLookupUiState {
     }
 }
 
+private const val MAX_WAITING = 8
+
 /** Requests/results remain in RAM. The composer is the sole current entry into the shared protocol. */
 @Suppress("TooManyFunctions", "LongParameterList") // Follow-ups share one in-memory coordinator.
 class RequestViewModel(
@@ -99,6 +107,7 @@ class RequestViewModel(
     private val contactsPermissionBlocked: () -> Boolean = { false },
     private val explainPermanentContactsDenial: () -> Boolean = { false },
     private val promiseClarification: PromiseClarification? = null,
+    private val computeDispatcher: CoroutineDispatcher = Dispatchers.Default,
 ) : ViewModel() {
     private val state = MutableStateFlow(RequestUiState())
     val uiState = state.asStateFlow()
@@ -109,7 +118,7 @@ class RequestViewModel(
     private var contactGeneration = 0L
     private val conversation = EnglishConversationState(orchestrator as? ConfirmableAgent, clock)
 
-    fun submit(text: String, destination: ShellDestination, source: InputSource = InputSource.TEXT) {
+    fun submit(text: String, destination: ShellDestination, source: InputSource = InputSource.TEXT): Boolean {
         val workspace = when (destination) {
             ShellDestination.TODAY -> Workspace.TODAY
             ShellDestination.PLAN -> Workspace.PLAN
@@ -117,53 +126,116 @@ class RequestViewModel(
             ShellDestination.TIMELINE -> Workspace.ACTIVITY
             ShellDestination.YOU -> Workspace.SETTINGS
         }
-        submit(text, ConversationOrigin(workspace), source)
+        return submit(text, ConversationOrigin(workspace), source)
     }
 
-    fun submit(text: String, origin: ConversationOrigin, source: InputSource = InputSource.TEXT) {
-        submit(text, origin.screenContext(), origin, source)
+    fun submit(text: String, origin: ConversationOrigin, source: InputSource = InputSource.TEXT): Boolean {
+        if (text.isBlank() || text.length > ShellViewModel.MAX_DRAFT_LENGTH || waiting.size >= MAX_WAITING) return false
+        waiting.addLast { processSubmission(text, origin.screenContext(), origin, source) }
+        state.value = state.value.copy(queued = waiting.size)
+        if (idle.value) drain()
+        return true
+    }
+
+    private val waiting = ArrayDeque<() -> Unit>()
+    private val idleState = MutableStateFlow(true)
+    val idle = idleState.asStateFlow()
+
+    private fun drain() {
+        while (waiting.isNotEmpty() && processing == null) {
+            idleState.value = false
+            val next = waiting.removeFirst()
+            state.value = state.value.copy(queued = waiting.size)
+            next()
+        }
+        if (processing == null) idleState.value = true
+    }
+
+    private fun runOperation(block: suspend () -> Unit) {
+        idleState.value = false
+        val token = generation
+        val job = viewModelScope.launch(start = kotlinx.coroutines.CoroutineStart.LAZY) {
+            try {
+                block()
+            } finally {
+                if (generation == token && coroutineContext[Job]?.isActive == true) {
+                    processing = null
+                    drain()
+                }
+            }
+        }
+        processing = job
+        job.start()
+    }
+
+    private fun cancelProcessing() {
+        generation++
+        waiting.clear()
+        state.value = state.value.copy(queued = waiting.size)
+        processing?.cancel()
+        processing = null
+        idleState.value = true
     }
 
     @Suppress("CyclomaticComplexMethod", "LongMethod", "ReturnCount") // Routing and stale-result guards stay together.
-    private fun submit(text: String, context: ScreenContext, origin: ConversationOrigin, source: InputSource) {
-        if (state.value.busy || text.isBlank() || text.length > ShellViewModel.MAX_DRAFT_LENGTH) return
+    private fun processSubmission(
+        text: String, context: ScreenContext, origin: ConversationOrigin, source: InputSource,
+    ) {
         val rawRequest = AgentRequest(UUID.randomUUID(), text, source, clock.instant(), context, state.value.sessionId)
         val request = referenceAnswer(rawRequest, origin) ?: return
-        if (conversation.handles(request)) {
-            submitConversation(request, origin)
-            return
-        }
-        conversation.observe(request)
-        val pending = clarifications.current()?.takeIf { it.kind in setOf(
-            RequestClarificationKind.REMINDER_TIME, RequestClarificationKind.REMINDER_PERSON,
-            RequestClarificationKind.PROMISE) }
-        val cancelled = pending != null && text.trim().lowercase(java.util.Locale.ROOT) in
-            setOf("cancel", "ignore")
-        val answering = pending?.takeIf { !cancelled && when (it.kind) {
-            RequestClarificationKind.REMINDER_TIME -> isReminderFollowUpAnswer(request, it.sessionId, it.expiresAt)
-            RequestClarificationKind.REMINDER_PERSON -> request.timestamp < it.expiresAt &&
-                request.conversationId == it.sessionId &&
-                EnglishRules().parse(request).intent == AgentIntent.UNKNOWN
-            RequestClarificationKind.PROMISE -> request.timestamp < it.expiresAt &&
-                request.conversationId == it.sessionId &&
-                EnglishRules().parse(request).intent == AgentIntent.UNKNOWN
-            else -> false
-        } }?.let {
-            clarifications.answer(it.kind, it.originalRequestId, it.questionId, request)
-        }
-        if (pending != null && answering == null) {
-            cancelReminderClarification()
-            cancelPromiseClarification()
-        }
-        (orchestrator as? ConfirmableAgent)?.discardProposal()
         val currentGeneration = ++generation
-        state.value = state.value.copy(busy = true, result = null, activeRequestId = request.id,
+        state.value = state.value.copy(busy = true, accepting = false, result = null,
+            activeRequestId = request.id,
             turns = state.value.turns.map { it.copy(result = it.result?.withoutTransientContact()) } +
-                ConversationTurn(request.id, text, origin))
-        processing = viewModelScope.launch {
+                ConversationTurn(request.id, request.text, origin))
+        runOperation {
+            val activeSnapshot = conversation.active
+            val historySnapshot = conversation.historySnapshot()
+            val conversationRequest = withContext(computeDispatcher) {
+                conversation.handles(request, activeSnapshot, historySnapshot)
+            }
+            if (generation != currentGeneration) return@runOperation
+            if (conversationRequest) {
+                submitConversation(request, currentGeneration)
+                return@runOperation
+            }
+            val mentions = withContext(computeDispatcher) {
+                EnglishConversationRules.mentions(request)
+            }
+            if (generation != currentGeneration) return@runOperation
+            conversation.observe(request, mentions)
+            val pending = clarifications.current()?.takeIf { it.kind in setOf(
+                RequestClarificationKind.REMINDER_TIME, RequestClarificationKind.REMINDER_PERSON,
+                RequestClarificationKind.PROMISE) }
+            val cancelRequested = pending != null && text.trim().lowercase(java.util.Locale.ROOT) in
+                setOf("cancel", "ignore")
+            val needsUnknownIntent = pending != null && !cancelRequested &&
+                pending.kind in setOf(RequestClarificationKind.REMINDER_PERSON, RequestClarificationKind.PROMISE) &&
+                request.timestamp < pending.expiresAt && request.conversationId == pending.sessionId
+            val unknownIntent = if (needsUnknownIntent) withContext(computeDispatcher) {
+                EnglishRules().parse(request).intent == AgentIntent.UNKNOWN
+            } else false
+            if (generation != currentGeneration) return@runOperation
+            val answering = pending?.takeIf { !cancelRequested && when (it.kind) {
+                RequestClarificationKind.REMINDER_TIME -> isReminderFollowUpAnswer(request, it.sessionId, it.expiresAt)
+                RequestClarificationKind.REMINDER_PERSON -> request.timestamp < it.expiresAt &&
+                    request.conversationId == it.sessionId && unknownIntent
+                RequestClarificationKind.PROMISE -> request.timestamp < it.expiresAt &&
+                    request.conversationId == it.sessionId && unknownIntent
+                else -> false
+            } }?.let {
+                clarifications.answer(it.kind, it.originalRequestId, it.questionId, request)
+            }
+            if (pending != null && answering == null) {
+                // Replacing a question must not cancel this worker or the rest of its queue.
+                clarifications.clear()
+                reminderClarification?.cancelReminderClarification()
+                promiseClarification?.cancelPromiseClarification()
+            }
+            (orchestrator as? ConfirmableAgent)?.discardProposal()
             val result = try {
                 (when {
-                    cancelled -> AgentResult(request.id, AgentResultStatus.DENIED,
+                    cancelRequested -> AgentResult(request.id, AgentResultStatus.DENIED,
                         "Clarification cancelled. Nothing was saved.")
                     answering?.kind == RequestClarificationKind.REMINDER_TIME ->
                         requireNotNull(reminderClarification).answerReminder(
@@ -276,14 +348,14 @@ class RequestViewModel(
         val accepted = clarifications.answer(current.kind, current.originalRequestId, questionId, request) ?: return
         val currentGeneration = ++generation
         state.value = state.value.copy(busy = true)
-        processing = viewModelScope.launch {
+        runOperation {
             val result = try {
                 when (current.kind) {
                     RequestClarificationKind.REMINDER_PERSON -> requireNotNull(reminderClarification)
                         .answerReminderContactPermission(current.originalRequestId, questionId, request, granted)
                     RequestClarificationKind.PROMISE -> requireNotNull(promiseClarification)
                         .answerPromiseContactPermission(current.originalRequestId, questionId, request, granted)
-                    else -> return@launch
+                    else -> return@runOperation
                 }
             } catch (cancelled: CancellationException) { throw cancelled }
             catch (_: Exception) { AgentResult(request.id, AgentResultStatus.FAILED,
@@ -302,9 +374,7 @@ class RequestViewModel(
         cancelPromiseClarification()
         cancelContactLookup()
         (orchestrator as? ConfirmableAgent)?.discardProposal()
-        generation++
-        processing?.cancel()
-        processing = null
+        cancelProcessing()
         state.value = RequestUiState()
     }
 
@@ -337,9 +407,7 @@ class RequestViewModel(
                 RequestClarificationKind.REMINDER_PERSON)) return
         clarifications.clear()
         reminderClarification?.cancelReminderClarification()
-        generation++
-        processing?.cancel()
-        processing = null
+        cancelProcessing()
         (orchestrator as? ConfirmableAgent)?.discardProposal()
         if (state.value.result?.status == AgentResultStatus.FOLLOW_UP || state.value.busy) {
             val active = state.value.activeRequestId
@@ -355,9 +423,7 @@ class RequestViewModel(
         if (clarifications.current()?.kind != RequestClarificationKind.PROMISE) return
         clarifications.clear()
         promiseClarification?.cancelPromiseClarification()
-        generation++
-        processing?.cancel()
-        processing = null
+        cancelProcessing()
         (orchestrator as? ConfirmableAgent)?.discardProposal()
         if (state.value.result?.status == AgentResultStatus.FOLLOW_UP || state.value.busy) {
             val active = state.value.activeRequestId
@@ -492,7 +558,7 @@ class RequestViewModel(
         if (state.value.busy || state.value.result?.proposals?.singleOrNull() !== proposal) return
         val currentGeneration = generation
         state.value = state.value.copy(busy = true, accepting = true)
-        processing = viewModelScope.launch {
+        runOperation {
             val result = try { agent.accept(proposal) } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (_: Exception) {
@@ -516,7 +582,7 @@ class RequestViewModel(
         if (state.value.busy || state.value.result?.completedActions?.singleOrNull() !== receipt) return
         val currentGeneration = generation
         state.value = state.value.copy(busy = true, accepting = true)
-        processing = viewModelScope.launch {
+        runOperation {
             val result = try { agent.undo(receipt) } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (_: Exception) { UndoResult.FAILED }
@@ -529,16 +595,15 @@ class RequestViewModel(
         }
     }
 
-    private fun submitConversation(request: AgentRequest, origin: ConversationOrigin) {
+    private suspend fun submitConversation(request: AgentRequest, currentGeneration: Long) {
         clarifications.clear()
         reminderClarification?.cancelReminderClarification()
         promiseClarification?.cancelPromiseClarification()
         (orchestrator as? ConfirmableAgent)?.discardProposal()
         state.value = state.value.copy(activeRequestId = request.id, result = null, parts = emptyList(),
             turns = state.value.turns.map { it.copy(result = it.result?.withoutTransientContact(),
-                parts = it.parts.map { part -> part.withoutTransientContact() }) } +
-                ConversationTurn(request.id, request.text, origin))
-        updateConversation { conversation.process(request) }
+                parts = it.parts.map { part -> part.withoutTransientContact() }) })
+        runConversationOperation(accepting = false, currentGeneration) { conversation.process(request) }
     }
 
     @Suppress("ReturnCount") // A reference answer must preserve the existing action question and expiry.
@@ -600,26 +665,29 @@ class RequestViewModel(
     private fun cancelConversationPending() {
         if (!conversation.active || state.value.accepting) return
         conversation.dropPending()
-        generation++
-        processing?.cancel()
-        processing = null
+        cancelProcessing()
         state.value = state.value.copy(busy = false, result = null, parts = emptyList(), activeRequestId = null)
     }
 
     private fun updateConversation(accepting: Boolean = false, operation: suspend () -> List<AgentResult>) {
         val currentGeneration = ++generation
         state.value = state.value.copy(busy = true, accepting = accepting)
-        processing = viewModelScope.launch {
-            val results = try { operation() }
-            catch (cancelled: CancellationException) { throw cancelled }
-            catch (_: Exception) {
-                conversation.dropPending()
-                listOf(AgentResult(requireNotNull(state.value.activeRequestId), AgentResultStatus.FAILED,
-                    if (accepting) "The accepted action could not be verified. Review Activity before retrying."
-                    else "The request could not be processed. Try again."))
-            }
-            if (generation == currentGeneration) publishConversation(results)
+        runOperation {
+            runConversationOperation(accepting, currentGeneration, operation)
         }
+    }
+
+    private suspend fun runConversationOperation(accepting: Boolean, currentGeneration: Long,
+        operation: suspend () -> List<AgentResult>) {
+        val results = try { operation() }
+        catch (cancelled: CancellationException) { throw cancelled }
+        catch (_: Exception) {
+            conversation.dropPending()
+            listOf(AgentResult(requireNotNull(state.value.activeRequestId), AgentResultStatus.FAILED,
+                if (accepting) "The accepted action could not be verified. Review Activity before retrying."
+                else "The request could not be processed. Try again."))
+        }
+        if (generation == currentGeneration) publishConversation(results)
     }
 
     private fun publishConversation(results: List<AgentResult>) {
@@ -632,6 +700,7 @@ class RequestViewModel(
     }
 
     override fun onCleared() {
+        cancelProcessing()
         conversation.reset()
         super.onCleared()
     }

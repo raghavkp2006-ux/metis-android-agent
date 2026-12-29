@@ -160,12 +160,13 @@ fun AgentApp(viewModel: ShellViewModel = viewModel()) {
                 },
                 onSubmit = { source ->
                     val current = viewModel.uiState.value
-                    if (current.draft.isNotBlank() && !requestModel.uiState.value.busy) {
-                        val origin = ConversationOrigin(current.workspace, current.selectedEntity)
+                    val origin = ConversationOrigin(current.workspace, current.selectedEntity)
+                    if (requestModel.submit(current.draft, origin, source)) {
                         focusManager.clearFocus()
                         keyboard?.hide()
-                        requestModel.submit(current.draft, origin, source)
-                        if (current.workspace == Workspace.PEOPLE) requestModel.cancelContactLookup()
+                        if (current.workspace == Workspace.PEOPLE) {
+                            requestModel.cancelContactLookup()
+                        }
                         viewModel.updateDraft("")
                         draftState.value = ""
                         viewModel.selectWorkspace(Workspace.CHAT)

@@ -20,8 +20,15 @@ class EnglishRules(private val readCandidate: ReadCandidate = ReadCandidate.V12,
         return mlFallback(request)?.entities ?: parsed.entities
     }
 
-    @Suppress("ReturnCount") // Explicit safe exits before entity resolution.
     fun parse(request: AgentRequest): LanguageParse {
+        val captured = zone()
+        return request.ruleResults.computeIfAbsent(readCandidate to captured) {
+            EnglishRules(readCandidate) { captured }.parseUncached(request)
+        }
+    }
+
+    @Suppress("ReturnCount") // Explicit safe exits before entity resolution.
+    private fun parseUncached(request: AgentRequest): LanguageParse {
         if (request.source !in setOf(InputSource.TEXT, InputSource.VOICE)) {
             return LanguageParse(AgentIntent.UNSUPPORTED)
         }
@@ -279,7 +286,11 @@ class EnglishRules(private val readCandidate: ReadCandidate = ReadCandidate.V12,
         listOf(entity(EntityKind.DURATION, duration, seconds?.let { NormalizedValue.Duration(it) }))
     }.orEmpty()
 
-    private fun mlFallback(request: AgentRequest): LanguageParse? {
+    // The first prediction parses the bundled model. Keep that work off the UI thread.
+    private suspend fun mlFallback(request: AgentRequest): LanguageParse? =
+        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { predictFallback(request) }
+
+    private fun predictFallback(request: AgentRequest): LanguageParse? {
         if (!dev.metis.agent.ml.NluIntentClassifier.ML_FALLBACK_ENABLED) return null
         val classifier = dev.metis.agent.ml.NluIntentClassifier.getOrCreate {
             try {
@@ -303,7 +314,7 @@ class EnglishRules(private val readCandidate: ReadCandidate = ReadCandidate.V12,
 
         if (!nlu.accepted || nlu.agentIntent == AgentIntent.UNKNOWN) return null
         if (nlu.rawLabel in dev.metis.agent.ml.NluIntentClassifier.WRITE_INTENTS) {
-            if (isInterrogative(request.text)) return null
+            if (isInterrogative(request.text) || STARTS_WITH_READ_VERB.containsMatchIn(request.text)) return null
         }
         if (nlu.rawLabel in dev.metis.agent.ml.NluIntentClassifier.DESTRUCTIVE_INTENTS) {
             if (isCompoundReadPlusAction(request.text)) return null

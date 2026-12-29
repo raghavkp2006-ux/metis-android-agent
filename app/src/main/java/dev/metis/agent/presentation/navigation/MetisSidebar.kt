@@ -66,7 +66,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.metis.agent.presentation.designsystem.liquidGlass
 
-private val pinned = listOf(Workspace.PROJECTS_GOALS, Workspace.PLAN, Workspace.MEMORY)
+private val pinned = listOf(Workspace.PROGRESS, Workspace.PROJECTS_GOALS, Workspace.PLAN, Workspace.MEMORY)
 private val tools = listOf(Workspace.HABITS, Workspace.PEOPLE, Workspace.INSIGHTS,
     Workspace.ACTIVITY, Workspace.SETTINGS)
 

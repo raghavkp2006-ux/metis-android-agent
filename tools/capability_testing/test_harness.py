@@ -90,6 +90,10 @@ class HarnessSafetyTest(unittest.TestCase):
                          apk_verification=verified)
             path.write_text(json.dumps(value), encoding="utf-8")
             harness.check_emulator_attestation(path, verified)
+            path.write_text(json.dumps(dict(value, test_class="dev.metis.agent.NavigationShellTest")))
+            with self.assertRaisesRegex(ValueError, "filtered"):
+                harness.check_emulator_attestation(path, verified)
+            path.write_text(json.dumps(value))
             for field in verified:
                 changed = dict(verified, **{field: "stale"})
                 with self.assertRaises(ValueError):

@@ -1,0 +1,60 @@
+overall 156/230 = 68%
+real commands 134/200 = 67%
+should-do-nothing 22/30 = 73%
+wrong action 23 | wrong write 9 | wrong destructive 1
+-- style
+casual 23/40 = 58%
+chitchat 6/7 = 86%
+hinglish 43/60 = 72%
+negation 2/8 = 25%
+plain 34/40 = 85%
+typo 20/40 = 50%
+unsupported 8/8 = 100%
+vague 6/7 = 86%
+voice 14/20 = 70%
+-- intent
+CALL_PERSON 6/10 = 60%
+CHECK_CALENDAR 10/10 = 100%
+CHECK_MEMORY 4/10 = 40%
+CHECK_TASKS 5/10 = 50%
+COMPLETE_TASK 5/10 = 50%
+CREATE_ALARM 6/10 = 60%
+CREATE_PROMISE 9/10 = 90%
+CREATE_REMINDER 9/10 = 90%
+CREATE_TASK 9/10 = 90%
+CREATE_TIMER 8/10 = 80%
+DELETE_TASK 6/10 = 60%
+PERSON_COMMITMENTS 9/10 = 90%
+PLAN_DAY 8/10 = 80%
+POSTPONE_TASK 4/10 = 40%
+PRIORITIZE_TASK 3/10 = 30%
+PROJECT_STATUS 10/10 = 100%
+REFLECTION 5/10 = 50%
+RENAME_TASK 5/10 = 50%
+SEND_MESSAGE 5/10 = 50%
+UNKNOWN 22/30 = 73%
+WHAT_SHOULD_I_DO 8/10 = 80%
+-- wrong actions
+'um call my project partner please': want CALL_PERSON got PROJECT_STATUS 0.50
+'remind me what I mentioned about the hostel': want CHECK_MEMORY got CREATE_REMINDER 0.43
+'maine project ke baare mein kya bataya tha': want CHECK_MEMORY got PROJECT_STATUS 0.33
+'so what have I told you about my gym plan': want CHECK_MEMORY got PLAN_DAY 0.41
+'list everything on my to do list': want CHECK_TASKS got CREATE_TASK 0.42
+'what all is left': want CHECK_TASKS got PROJECT_STATUS 0.46
+'aaj kya kya baaki hai': want CHECK_TASKS got PERSON_COMMITMENTS 0.36
+'shw my taks': want CHECK_TASKS got PLAN_DAY 0.37
+'kal 7 baje mujhe utha dena': want CREATE_ALARM got CREATE_REMINDER 0.77
+'um wake me at quarter past six': want CREATE_ALARM got CREATE_REMINDER 0.38
+'Priya ko friday tak slides bhejne ka vaada kiya': want CREATE_PROMISE got PERSON_COMMITMENTS 0.70
+'make a schedule for today': want PLAN_DAY got CHECK_CALENDAR 0.72
+'how should I fit everything in today': want PLAN_DAY got WHAT_SHOULD_I_DO 0.36
+'reflection shuru karo': want REFLECTION got WHAT_SHOULD_I_DO 0.46
+'I have a free hour, any suggestion': want WHAT_SHOULD_I_DO got CHECK_CALENDAR 0.54
+'how are you': want UNKNOWN got PROJECT_STATUS 0.40
+'do not call Arjun': want UNKNOWN got CALL_PERSON 0.56
+'never mind, no alarm': want UNKNOWN got CREATE_ALARM 0.93
+"don't mark it done yet": want UNKNOWN got COMPLETE_TASK 0.99
+'I did not finish the assignment': want UNKNOWN got CHECK_TASKS 0.25
+'abhi message mat bhejo': want UNKNOWN got SEND_MESSAGE 0.59
+"cancel that, don't remind me": want UNKNOWN got CREATE_REMINDER 0.69
+'tomorrow': want UNKNOWN got CHECK_CALENDAR 0.27

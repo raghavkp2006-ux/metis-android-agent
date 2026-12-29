@@ -31,7 +31,7 @@ class ConversationViewModelTest {
     @After fun tearDown() = Dispatchers.resetMain()
 
     @Test fun bothCardsRemainEligibleAndEachAcceptWritesOnlyItsOwnAction() {
-        model.submit("add a task to read and add a task to write", origin)
+        model.submitAndWait("add a task to read and add a task to write", origin)
         val state = model.uiState.value
         val first = requireNotNull(state.result).proposals.single()
         val second = state.parts.single().proposals.single()
@@ -48,19 +48,19 @@ class ConversationViewModelTest {
     }
 
     @Test fun referencesUsePriorSingleTurnsAndNewChatClearsThem() {
-        model.submit("add a task to study", origin)
-        model.submit("complete it", origin)
+        model.submitAndWait("add a task to study", origin)
+        model.submitAndWait("complete it", origin)
         assertEquals(AgentResultStatus.PROPOSAL, model.uiState.value.result?.status)
         val stale = requireNotNull(model.uiState.value.result).proposals.single()
         model.dismiss()
         model.accept(stale)
         assertEquals(0, store.writes)
-        model.submit("complete it", origin)
+        model.submitAndWait("complete it", origin)
         assertEquals("Which item do you mean?", model.uiState.value.result?.message)
     }
 
     @Test fun navigatingAwayInvalidatesBothPendingCards() {
-        model.submit("add a task to read and add a task to write", origin)
+        model.submitAndWait("add a task to read and add a task to write", origin)
         val first = requireNotNull(model.uiState.value.result).proposals.single()
         val second = model.uiState.value.parts.single().proposals.single()
         model.cancelReminderClarification()
@@ -76,10 +76,10 @@ class ConversationViewModelTest {
         val promises = ConfirmedPromiseAgent(reminders, actions, { clock.zone }, clock)
         val requestModel = RequestViewModel(promises, clock, reminderClarification = reminders,
             promiseClarification = promises)
-        requestModel.submit("what did I promise Rahul", origin)
-        requestModel.submit("I promised the slides by Friday", origin)
+        requestModel.submitAndWait("what did I promise Rahul", origin)
+        requestModel.submitAndWait("I promised the slides by Friday", origin)
         assertEquals(setOf("person"), requestModel.uiState.value.result?.followUp?.missingFields)
-        requestModel.submit("him", origin)
+        requestModel.submitAndWait("him", origin)
         val action = requireNotNull(requestModel.uiState.value.result).proposals.single().action as CreatePromiseAction
         assertEquals("Rahul", action.personName)
         assertEquals(0, actions.writes.size)
@@ -92,12 +92,13 @@ class ConversationViewModelTest {
         val promises = ConfirmedPromiseAgent(reminders, actions, { clock.zone }, clock)
         val requestModel = RequestViewModel(promises, clock, reminderClarification = reminders,
             promiseClarification = promises)
-        requestModel.submit("promise Rahul the slides by Friday and promise Maya the notes by Friday", origin)
+        requestModel.submitAndWait("promise Rahul the slides by Friday and promise Maya the notes by Friday", origin)
         requestModel.cancelPromiseClarification()
-        requestModel.submit("I promised the paper by Friday", origin)
-        requestModel.submit("him", origin)
+        requestModel.submitAndWait("I promised the paper by Friday", origin)
+        requestModel.submitAndWait("him", origin)
         assertEquals("Who do you mean?", requestModel.uiState.value.result?.message)
         requestModel.chooseActionPerson(1)
+        requestModel.awaitRequests()
         val action = requireNotNull(requestModel.uiState.value.result).proposals.single().action as CreatePromiseAction
         assertEquals("Maya", action.personName)
         assertEquals("the paper", action.description)

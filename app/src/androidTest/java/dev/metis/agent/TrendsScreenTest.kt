@@ -68,6 +68,22 @@ class TrendsScreenTest {
     }
 
     @Test fun emptyPopulatedDarkLargeFontAndLowMoodAreReadable() {
+        dev.metis.agent.testing.TestSafety.requireIsolated(compose.activity)
+        val preferences = compose.activity.getSharedPreferences(
+            AppIsolation.name("metis.welcome"), android.content.Context.MODE_PRIVATE)
+        val key = "trends_insights_visible"
+        val previous = if (preferences.contains(key)) preferences.getBoolean(key, true) else null
+        preferences.edit().putBoolean(key, true).apply()
+        try {
+            verifyTrendScreens()
+        } finally {
+            val editor = preferences.edit()
+            if (previous == null) editor.remove(key) else editor.putBoolean(key, previous)
+            editor.apply()
+        }
+    }
+
+    private fun verifyTrendScreens() {
         val records = MemoryDisciplineRepository()
         val model = TrendsViewModel(records, clock) { ZoneOffset.UTC }
         val dark = androidx.compose.runtime.mutableStateOf(false)

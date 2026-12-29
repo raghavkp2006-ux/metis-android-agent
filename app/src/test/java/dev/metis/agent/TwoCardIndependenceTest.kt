@@ -45,7 +45,7 @@ class TwoCardIndependenceTest {
             val clock = ConversationClock()
             val store = RecheckingTwoCardStore(clock)
             val model = RequestViewModel(ConfirmedTaskAgent(ConversationReads(), store, { clock.zone }), clock)
-            model.submit("add a task to read and add a task to write", ConversationOrigin(Workspace.CHAT))
+            model.submitAndWait("add a task to read and add a task to write", ConversationOrigin(Workspace.CHAT))
             val a = requireNotNull(model.uiState.value.result).proposals.single()
             val b = model.uiState.value.parts.single().proposals.single()
             assertNotEquals(case.name, a.action.identity.id, b.action.identity.id)

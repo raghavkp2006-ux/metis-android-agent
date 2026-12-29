@@ -18,6 +18,23 @@ class ScheduleMigrationTest {
     private val fixture = StorageTestFixture()
     @After fun cleanup() = fixture.close()
 
+    @Test fun progressMigrationPreservesBlocksAndSeparatesDates() {
+        helper.createDatabase(fixture.name, 9).use { db ->
+            db.execSQL("INSERT INTO timetable_blocks VALUES ('a', 1, 60, 90, X'01', 'CLASS', 1, NULL)")
+        }
+        helper.runMigrationsAndValidate(fixture.name, 10, true,
+            dev.metis.agent.data.storage.ProgressMigration).use { db ->
+            db.query("SELECT id FROM timetable_blocks").use { assertEquals(1, it.count) }
+            db.execSQL("INSERT INTO block_checkins VALUES ('2026-01-05', 'a', 1)")
+            db.execSQL("INSERT INTO block_checkins VALUES ('2026-01-12', 'a', 0)")
+            assertThrows(android.database.sqlite.SQLiteConstraintException::class.java) {
+                db.execSQL("INSERT INTO block_checkins VALUES ('2026-01-05', 'a', 0)")
+            }
+            db.execSQL("DELETE FROM timetable_blocks")
+            db.query("SELECT * FROM block_checkins").use { assertEquals(2, it.count) }
+        }
+    }
+
     @Test
     fun v8RowsRemainValidAndNewTimetableTablesInstalled(): Unit {
         val taskId = UUID.randomUUID().toString()

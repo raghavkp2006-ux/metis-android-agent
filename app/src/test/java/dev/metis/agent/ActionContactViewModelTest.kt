@@ -50,7 +50,7 @@ class ActionContactViewModelTest {
         var mayAsk = true
         val agent = agent(contacts) { mayAsk }
         val model = RequestViewModel(agent, clock, promiseClarification = agent)
-        model.submit("I owe Rahul the slides by Friday", origin)
+        model.submitAndWait("I owe Rahul the slides by Friday", origin)
         val question = requireNotNull(model.uiState.value.result)
         assertEquals(setOf("contact_permission"), question.followUp?.missingFields)
         assertTrue(question.proposals.isEmpty())
@@ -58,9 +58,10 @@ class ActionContactViewModelTest {
         assertTrue(model.hasPendingActionContactPermission(questionId))
         mayAsk = false
         model.onActionContactPermissionResult(questionId, false)
+        model.awaitRequests()
         assertEquals(AgentResultStatus.PROPOSAL, model.uiState.value.result?.status)
         assertFalse(model.hasPendingActionContactPermission(questionId))
-        model.submit("I owe Rahul the slides by Friday", origin)
+        model.submitAndWait("I owe Rahul the slides by Friday", origin)
         assertEquals(AgentResultStatus.PROPOSAL, model.uiState.value.result?.status)
     }
 
@@ -68,12 +69,13 @@ class ActionContactViewModelTest {
         val contacts = FakeContactsResolver(listOf(contact("Contact C"), contact("Contact D")))
         val agent = agent(contacts) { true }
         val model = RequestViewModel(agent, clock, promiseClarification = agent)
-        model.submit("I promised Contact the slides by Friday", origin)
+        model.submitAndWait("I promised Contact the slides by Friday", origin)
         val result = requireNotNull(model.uiState.value.result)
         assertEquals(AgentResultStatus.FOLLOW_UP, result.status)
         assertEquals(2, result.followUp?.suggestedChoices?.size)
         assertFalse(model.uiState.value.toString().contains("Contact C"))
         model.chooseActionPerson(1)
+        model.awaitRequests()
         assertEquals(AgentResultStatus.PROPOSAL, model.uiState.value.result?.status)
         assertTrue(model.uiState.value.turns.first().result?.followUp?.suggestedChoices?.isEmpty() == true)
         model.reject()

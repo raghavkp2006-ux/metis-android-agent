@@ -1,7 +1,5 @@
 package dev.metis.agent
 
-import android.Manifest
-import android.os.Build
 import android.util.Log
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.ComposeTimeoutException
@@ -16,7 +14,6 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.printToLog
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import androidx.test.platform.app.InstrumentationRegistry
 import androidx.lifecycle.ViewModelProvider
 import dev.metis.agent.platform.ReminderRuntime
 import dev.metis.agent.presentation.navigation.RequestViewModel
@@ -43,10 +40,7 @@ class ReminderScreenTest {
     }
 
     @Test fun proposalDisclosesPrecisionAndOnlyAcceptedReminderCanBeCancelled() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            InstrumentationRegistry.getInstrumentation().uiAutomation.grantRuntimePermission(
-                composeRule.activity.packageName, Manifest.permission.POST_NOTIFICATIONS)
-        }
+        requireTestNotifications(composeRule.activity)
         val repository = PersonalStorage.repository(composeRule.activity)
         val store = ReminderRuntime.store(composeRule.activity)
         val title = "Synthetic reminder ${UUID.randomUUID()}"
