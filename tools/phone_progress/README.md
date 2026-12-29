@@ -1,5 +1,7 @@
 # Physical phone verification
 
+Look for **METIS TEST** with a cobalt blue icon background on the phone. The personal app is **METIS** with a plum background. If Android themed icons override the colours, use the label.
+
 Use an unlocked phone and keep the screen on. These commands are for a disposable synthetic test app. Its fixtures clear its own database. Never point instrumentation at the production package or run the legacy dev.metis.agent.test runner, which can target production.
 
 From a checkout with the Android SDK, JDK 17, Python 3.12 and ANDROID_HOME configured, run the following in PowerShell.
