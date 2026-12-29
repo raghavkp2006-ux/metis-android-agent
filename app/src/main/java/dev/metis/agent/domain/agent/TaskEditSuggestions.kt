@@ -30,11 +30,11 @@ internal object TaskEditSuggestions {
     private const val LOW_PRIORITY = 1
 
     private fun update(request: ParsedRequest, target: RevisionTarget): TaskMutation.Update? {
-        val value = request.entities.firstOrNull { it.type == EntityKind.TITLE }?.rawValue ?: return null
-        val priority = Regex("(?i)\\b(?:prioritize|priority)\\b").containsMatchIn(request.request.text)
-        val patch = if (priority) {
+        val field = request.entities.firstOrNull { it.type == EntityKind.TITLE } ?: return null
+        val value = field.rawValue
+        val patch = if (field.normalizedValue is NormalizedValue.Text) {
             val num = value.toIntOrNull() ?: when (value.lowercase(Locale.ROOT)) {
-                "high" -> HIGH_PRIORITY
+                "high", "top" -> HIGH_PRIORITY
                 "medium" -> MEDIUM_PRIORITY
                 "low" -> LOW_PRIORITY
                 else -> null

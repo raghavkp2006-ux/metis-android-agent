@@ -370,7 +370,8 @@ class RulesHardeningTest {
         val r27 = harness.agent.process(harness.request("delete the DSP task"))
         assertTrue("Row 27 proposal or confirmation step expected", r27.status in setOf(AgentResultStatus.PROPOSAL, AgentResultStatus.FOLLOW_UP))
         assertFalse("Must not be 'No matching open task found'", r27.message.contains("No matching open task found"))
-        assertTrue("Recognized DSP assignment", r27.message.contains("DSP assignment") || r27.proposals.isNotEmpty())
+        assertEquals("Partial title must not delete a longer task", AgentResultStatus.FOLLOW_UP, r27.status)
+        assertTrue(r27.proposals.isEmpty())
 
         // Row 34: "delet the dsp taks" (typo)
         val r34 = harness.agent.process(harness.request("delet the dsp taks"))

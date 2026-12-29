@@ -21,7 +21,7 @@ def replace_once(path, old, new):
     path.write_text(source.replace(old, new), encoding="utf-8")
 
 
-def prepare():
+def prepare(benchmark=False):
     rows = list(csv.DictReader((ROOT / "metis_test_v1.csv").read_text(encoding="utf-8-sig").splitlines()))
     if len(rows) != 230:
         raise ValueError("Expected the 230-row v1 evaluation")
@@ -37,6 +37,12 @@ def prepare():
     gradle = tree / "app/build.gradle.kts"
     replace_once(gradle, 'applicationId = "dev.metis.agent"', 'applicationId = "dev.metis.agent.phone"')
     replace_once(gradle, 'applicationIdSuffix = ".capabilitytest"', 'applicationIdSuffix = ".test"')
+    if benchmark:
+        # Match release flags without shrinking away the instrumentation entry points.
+        replace_once(gradle, 'initWith(getByName("debug"))', """initWith(getByName("release"))
+            signingConfig = signingConfigs.getByName("debug")
+            isDebuggable = false
+            isMinifyEnabled = false""")
     tests = tree / "app/src/androidTest"
     package = tests / "java/dev/metis/agent"
     replace_once(package / "testing/IsolatedAndroidJUnitRunner.kt", "dev.metis.agent.capabilitytest", TARGET)
@@ -47,4 +53,7 @@ def prepare():
 
 
 if __name__ == "__main__":
-    print(prepare())
+    import argparse
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--benchmark", action="store_true")
+    print(prepare(parser.parse_args().benchmark))

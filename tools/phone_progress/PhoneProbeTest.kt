@@ -1,5 +1,12 @@
 package dev.metis.agent
 
+import dev.metis.agent.domain.contacts.ContactCandidate
+import dev.metis.agent.domain.contacts.ContactMatcher
+import dev.metis.agent.domain.contacts.ContactsResolver
+import dev.metis.agent.domain.storage.SavedPerson
+import dev.metis.agent.domain.storage.SavedTask
+import dev.metis.agent.platform.ContactsPermissionPolicy
+import dev.metis.agent.presentation.navigation.requestModelFor
 import android.os.Handler
 import android.os.Looper
 import android.view.FrameMetrics
@@ -34,6 +41,28 @@ class PhoneProbeTest {
         vm = ui.runOnIdle { ViewModelProvider(ui.activity)[RequestViewModel::class.java] }
     }
 
+    private val contacts = listOf("Arjun", "Priya", "Sam", "lab assistant", "brother", "bhaiya",
+        "warden", "project partner", "mentor", "sir", "team").mapIndexed { i, name ->
+        ContactCandidate("synthetic-$i", name, lookupKey = "probe-$i", phoneNumber = "+120255501${10 + i}")
+    }
+    private val resolver = object : ContactsResolver {
+        override suspend fun resolve(query: String) = ContactMatcher.resolve(query, contacts)
+        override suspend fun resolvePerson(query: String) = ContactMatcher.resolvePerson(query, contacts)
+    }
+
+    private fun seed() = runBlocking {
+        val repository = PersonalStorage.repository(ui.activity)
+        listOf("lab report", "DSP assignment", "reading", "resume update", "gym", "quiz prep", "poster work",
+            "laundry", "buy breadboard", "viva prep", "clean desk", "train ticket", "old quiz", "assignment",
+            "resume", "poster", "quiz", "viva", "dentist", "book train tickets").forEach {
+            repository.saveTask(SavedTask(it, estimatedSeconds = 900))
+        }
+        contacts.forEach {
+            repository.foundation.person.save(SavedPerson(it.displayName, phone = it.phoneNumber,
+                contactLookupKey = it.lookupKey))
+        }
+    }
+
     private fun send(text: String): String {
         var start = 0L
         var returned = 0L
@@ -57,7 +86,32 @@ class PhoneProbeTest {
                 else -> m.javaClass.simpleName.uppercase() + "_TASK"
             } else a.type.name
         }
-        return "${(returned-start)/1e6},${(end-start)/1e6},${state.result?.status},$actions"
+        val fields = results.flatMap { it.followUp?.missingFields.orEmpty() }.sorted().joinToString("|")
+        return "${(returned-start)/1e6},${(end-start)/1e6},${state.result?.status},$actions,$fields"
+    }
+
+    @Test fun typingFrames() {
+        check(android.os.Build.VERSION.SDK_INT >= 31)
+        val samples = CopyOnWriteArrayList<String>()
+        val window = ui.activity.window
+        val listener = Window.OnFrameMetricsAvailableListener { _, frame, dropped ->
+            val total = frame.getMetric(FrameMetrics.TOTAL_DURATION)
+            val budget = frame.getMetric(FrameMetrics.DEADLINE)
+            samples.add("$total,$budget,$dropped")
+        }
+        val input = ui.onNodeWithTag("composer_input")
+        input.performTextInput("Warm up")
+        input.performTextClearance()
+        ui.runOnIdle { window.addOnFrameMetricsAvailableListener(listener, Handler(Looper.getMainLooper())) }
+        repeat(3) {
+            for (c in "What should I do today?") input.performTextInput(c.toString())
+            input.performTextClearance()
+        }
+        ui.runOnIdle { window.removeOnFrameMetricsAvailableListener(listener) }
+        check(samples.isNotEmpty())
+        InstrumentationRegistry.getInstrumentation().sendStatus(2, android.os.Bundle().apply {
+            putString("frame_samples", samples.joinToString(";"))
+        })
     }
 
     @Test fun timing() {
@@ -83,12 +137,16 @@ class PhoneProbeTest {
     }
 
     @Test fun proposalsOnly() {
+        seed()
+        val context = ui.activity.applicationContext
         val source = InstrumentationRegistry.getInstrumentation().context.assets
         val rows = JSONArray(source.open("phrases.json").bufferedReader().use { it.readText() })
         check(rows.length() == 230 && NluIntentClassifier.ML_FALLBACK_ENABLED)
         val output = File(ui.activity.filesDir, "proposals.csv")
-        output.writeText("index,submit_ms,result_ms,status,proposals\n")
+        output.writeText("index,submit_ms,result_ms,status,proposals,fields\n")
         for (i in 0 until rows.length()) {
+            // One independent production agent chain per request, including its working memory.
+            vm = ui.runOnIdle { requestModelFor(context, ContactsPermissionPolicy(context), resolver) }
             output.appendText("${i+1}," + send(rows.getString(i)) + "\n")
         }
         check(NluIntentClassifier.getOrCreate { null } != null) { "ML asset never loaded" }

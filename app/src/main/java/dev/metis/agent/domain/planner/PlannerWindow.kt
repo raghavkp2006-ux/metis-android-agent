@@ -8,12 +8,18 @@ data class PlanningWindow(val span: TimeSpan, val zone: ZoneId, val assumed: Boo
 
 /** Closed grammar and strict zone resolution. Overnight, past and ambiguous DST windows need clarification. */
 object PlannerWindow {
-    const val EXPRESSION = "plan my (day|evening)( tomorrow)?(?: from (\\d{2}:\\d{2}) to (\\d{2}:\\d{2}))?[!.?]?"
+    private const val DAY = "(?:(?:help me )?(?:plan|organi[sz]e)|" +
+        "(?:make|create) (?:a |my )?schedule for) (today|tomorrow)"
+    private const val HINDI = "(aaj|kal) ka (?:din|schedule) (?:plan karo|bana do)"
+    const val ALTERNATIVES = "(?:$DAY|$HINDI)[!.?]?"
+    private val alternative = Regex("\\s*(?:please )?$ALTERNATIVES\\s*", RegexOption.IGNORE_CASE)
+    const val EXPRESSION = "(?:alright )?plan (?:out )?my (day|evening)( tomorrow)?" +
+        "(?: from (\\d{2}:\\d{2}) to (\\d{2}:\\d{2}))?[!.?]?"
     private val pattern = Regex("\\s*(?:please )?$EXPRESSION\\s*", RegexOption.IGNORE_CASE)
 
     @Suppress("ReturnCount") // Reject unresolved temporal boundaries without guessing offsets or dates.
     fun resolve(text: String, now: Instant, zone: ZoneId, dayStart: LocalTime?): PlanningWindow? {
-        val match = pattern.matchEntire(text) ?: return null
+        val match = pattern.matchEntire(canonicalDay(text)) ?: return null
         val tomorrow = match.groupValues[2].isNotEmpty()
         val date = now.atZone(zone).toLocalDate().plusDays(if (tomorrow) 1 else 0)
         val explicit = match.groupValues[START_GROUP].isNotEmpty()
@@ -31,6 +37,12 @@ object PlannerWindow {
         val actual = if (explicit || tomorrow) from else maxOf(from, roundedNow)
         if (actual <= now || actual >= until) return null
         return PlanningWindow(TimeSpan(actual.toEpochMilli(), until.toEpochMilli()), zone, !explicit)
+    }
+
+    private fun canonicalDay(text: String): String {
+        val alias = alternative.matchEntire(text) ?: return text
+        val tomorrow = alias.groupValues[1].equals("tomorrow", true) || alias.groupValues[2].equals("kal", true)
+        return if (tomorrow) "plan my day tomorrow" else "plan my day"
     }
 
     private fun bounds(match: MatchResult, dayStart: LocalTime?): Pair<LocalTime?, LocalTime?> {

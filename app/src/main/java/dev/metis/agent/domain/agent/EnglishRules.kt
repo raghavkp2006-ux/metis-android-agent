@@ -46,7 +46,7 @@ class EnglishRules(private val readCandidate: ReadCandidate = ReadCandidate.V12,
             val proj = groups.groups[1]!!.value.replace(Regex("(?i)\\s+project$"), "").trim()
             ReadScopeV15.ProjectStatus(proj)
         } else null
-        return LanguageParse(rule.intent, parsedEntities(request, rule.intent, groups, rule.pattern.pattern), readScope = scope)
+        return LanguageParse(rule.intent, parsedEntities(request, rule, groups), readScope = scope)
     }
 
     internal fun findBareAlarm(request: AgentRequest): AlarmResolution.BareAlarm? {
@@ -77,15 +77,14 @@ class EnglishRules(private val readCandidate: ReadCandidate = ReadCandidate.V12,
 
     private fun parsedEntities(
         request: AgentRequest,
-        intent: AgentIntent,
+        rule: LanguageRule,
         groups: MatchResult,
-        patternStr: String = "",
-    ) = when (intent) {
-        AgentIntent.CREATE_REMINDER -> extractReminderEntities(request, groups, patternStr)
+    ) = when (rule.intent) {
+        AgentIntent.CREATE_REMINDER -> extractReminderEntities(request, groups, rule.pattern.pattern)
         AgentIntent.CREATE_PROMISE -> PromiseResolution.extract(request, zone())
         AgentIntent.CREATE_TASK, AgentIntent.COMPLETE_TASK,
         AgentIntent.DELETE_TASK -> extractTaskEntities(groups)
-        AgentIntent.UPDATE_TASK -> extractUpdateEntities(groups)
+        AgentIntent.UPDATE_TASK -> extractUpdateEntities(groups, rule.priority)
         AgentIntent.POSTPONE_TASK -> extractPostponeEntities(request, groups)
         AgentIntent.WHAT_SHOULD_I_DO -> decisionEntities(groups)
         AgentIntent.CHECK_MEMORY -> listOf(entity(EntityKind.MEMORY, groups.groups[1]!!))
@@ -93,7 +92,7 @@ class EnglishRules(private val readCandidate: ReadCandidate = ReadCandidate.V12,
         AgentIntent.FREE_AT -> if (groups.groups.size > 1 && groups.groups[1] != null) listOf(entity(EntityKind.TIME, groups.groups[1]!!)) else emptyList()
         AgentIntent.DAY_SCHEDULE -> if (groups.groups.size > 1 && groups.groups[1] != null) listOf(entity(EntityKind.TIME, groups.groups[1]!!)) else emptyList()
         AgentIntent.NEXT_CLASS, AgentIntent.TODAY_REMAINING -> emptyList()
-        else -> externalEntities(request, intent, groups)
+        else -> externalEntities(request, rule.intent, groups)
     }
 
     private fun extractReminderEntities(
@@ -186,14 +185,15 @@ class EnglishRules(private val readCandidate: ReadCandidate = ReadCandidate.V12,
         return listOf(ExtractedEntity(EntityKind.TITLE, nonNullGroup.value, start, end, 1.0))
     }
 
-    private fun extractUpdateEntities(groups: MatchResult): List<ExtractedEntity> {
+    private fun extractUpdateEntities(groups: MatchResult, priority: Boolean): List<ExtractedEntity> {
         val nonNullGroups = (1 until groups.groups.size).mapNotNull { groups.groups[it] }
         if (nonNullGroups.size >= 2) {
             val taskGroup = nonNullGroups[0]
             val titleGroup = nonNullGroups[1]
             return listOf(
                 entity(EntityKind.TASK, taskGroup),
-                entity(EntityKind.TITLE, titleGroup)
+                entity(EntityKind.TITLE, titleGroup, if (priority)
+                    NormalizedValue.Text(titleGroup.value) else null)
             )
         }
         return emptyList()
@@ -545,8 +545,15 @@ class EnglishRules(private val readCandidate: ReadCandidate = ReadCandidate.V12,
             """(?i)\b(?:(kal|aaj)\s+)?(\d{1,2}(?::\d{2})?)\s*(?:baje)?(?:\s+(am|pm))?\b"""
         )
 
+        // Bounded slots for conversational commands. The store still requires a unique exact match.
+        private const val NAME = """(?!all\b|it\b|that\b|this\b|something\b|them\b)([\p{L}\p{N}][\p{L}\p{N} '-]{0,199}?)"""
+        private const val TARGET = "(?:the |my )?$NAME(?: task)?"
+        private const val LEAD = "(?:(?:okay|ok|um|uh|yeah) )?"
+        private const val LEVEL = "(high|medium|low|top|[0-3])"
+
         private val RULES = listOf(
             rule(AgentIntent.PLAN_DAY, dev.metis.agent.domain.planner.PlannerWindow.EXPRESSION),
+            rule(AgentIntent.PLAN_DAY, dev.metis.agent.domain.planner.PlannerWindow.ALTERNATIVES),
             rule(AgentIntent.WHAT_SHOULD_I_DO,
                 "what should i do(?:(?: now| next)| with (\\d{1,10}) minutes?)?[?!.]?"),
             rule(AgentIntent.CHECK_TASKS, "(?:what tasks do i have|show (?:my )?tasks|list (?:my )?tasks)[?!.]?"),
@@ -613,6 +620,16 @@ class EnglishRules(private val readCandidate: ReadCandidate = ReadCandidate.V12,
             rule(AgentIntent.CREATE_TASK,
                 "(.+?)\\s+(?:(?:ek )?task\\s+bana\\s*(?:do|de|karo)|list\\s+mein\\s+daal\\s*(?:do|de|karo)|add\\s*kar\\s*(?:do|de|karo))[!.]?"),
 
+            rule(AgentIntent.COMPLETE_TASK, LEAD + "mark $TARGET (?:as )?(?:done|complete|finished)[!.]?"),
+            rule(AgentIntent.COMPLETE_TASK, LEAD + "(?:complete|finish) (?:the |my )?$NAME task[!.]?"),
+            rule(AgentIntent.COMPLETE_TASK, "$NAME (?:wala |wali )?task complete (?:karo|kar do)[!.]?"),
+            rule(AgentIntent.DELETE_TASK, LEAD + "(?:delete|remove) (?:the |my )?$NAME task[!.]?"),
+            rule(AgentIntent.DELETE_TASK, LEAD + "remove $TARGET from (?:my |the )?tasks[!.]?"),
+            rule(AgentIntent.DELETE_TASK, "$NAME (?:wala|wali) task (?:delete karo|hata do)[!.]?"),
+            rule(AgentIntent.UPDATE_TASK, LEAD + "(?:rename|change the (?:name|title) of|edit task name from) $TARGET to $NAME[!.]?"),
+            rule(AgentIntent.UPDATE_TASK, LEAD + "(?:set|make) $TARGET (?:to )?$LEVEL priority[!.]?", priority = true),
+            rule(AgentIntent.UPDATE_TASK, "$TARGET ko $LEVEL priority (?:do|de do)[!.]?", priority = true),
+
             // Task Complete (Original Strict Rules First)
             rule(AgentIntent.COMPLETE_TASK, "complete (?:the )?task: (.+?)"),
             rule(AgentIntent.COMPLETE_TASK, "complete (that|it)"),
@@ -620,7 +637,8 @@ class EnglishRules(private val readCandidate: ReadCandidate = ReadCandidate.V12,
                 "(.+?)\\s*(?:task\\s*)?(?:ho\\s*gaya|kar\\s*liya|done\\s*kar\\s*(?:do|de|karo))[!.]?"),
 
             // Task Update & Rename & Prioritize (Original Strict Rule First)
-            rule(AgentIntent.UPDATE_TASK, "(?:rename|prioritize) task: (.+?) to: (.+?)"),
+            rule(AgentIntent.UPDATE_TASK, "rename task: (.+?) to: (.+?)"),
+            rule(AgentIntent.UPDATE_TASK, "prioritize task: (.+?) to: (.+?)", priority = true),
 
             // Task Delete (Original Strict Rules First)
             rule(AgentIntent.DELETE_TASK, "delete task: (.+?)"),
@@ -635,6 +653,10 @@ class EnglishRules(private val readCandidate: ReadCandidate = ReadCandidate.V12,
             rule(AgentIntent.POSTPONE_TASK,
                 "postpone (that|it) until (today|tomorrow|\\d{4}-\\d{2}-\\d{2}) at " +
                     "(\\d{1,2}(?::\\d{2})?(?: ?(?:am|pm))?)"),
+
+            rule(AgentIntent.CREATE_TIMER, LEAD + "(?:start|set|give me) (?:a )?(.+?) timer[!.]?"),
+            rule(AgentIntent.CREATE_TIMER, LEAD + "timer for (.+?)[!.]?"),
+            rule(AgentIntent.CREATE_TIMER, "(.+?) ka timer (?:chalu karo|lagao|set karo)[!.]?"),
 
             // Timers (Original Strict Rule First)
             rule(AgentIntent.CREATE_TIMER, "(?:set|start) (?:a )?timer for (\\d{1,10}) (seconds?|minutes?)[!.]?"),
@@ -662,6 +684,9 @@ class EnglishRules(private val readCandidate: ReadCandidate = ReadCandidate.V12,
             rule(AgentIntent.CALL_PERSON, "(?:call|dial|phone)(?: (.+?))?[!.]?"),
             rule(AgentIntent.CALL_PERSON, "(.+?)\\s*(?:ko\\s*)?(?:call\\s*karo|phone\\s*laga\\s*do|call\\s*laga\\s*do)[!.]?"),
 
+            rule(AgentIntent.SEND_MESSAGE, LEAD + "send (.+?) (?:a )?(?:text|message) (?:saying|that) (.+)"),
+            rule(AgentIntent.SEND_MESSAGE, LEAD + "(?:message|text) (?:the )?(.+?) (?:that|saying) (.+)"),
+
             // Messages (Original Strict Rules First)
             rule(AgentIntent.SEND_MESSAGE,
                 "(?:send (?:a )?message to|message|text) (.+?)(?::\\s*|\\s+that\\s+|\\s+saying\\s+)([\\s\\S]+?)[!.]?"),
@@ -674,12 +699,12 @@ class EnglishRules(private val readCandidate: ReadCandidate = ReadCandidate.V12,
             rule(AgentIntent.UNSUPPORTED, "(?:play|stream) (?:some )?(?:music|songs?|audio|despacito|.+? songs?)[!.]?"),
             rule(AgentIntent.UNSUPPORTED, "open (?:spotify|youtube|whatsapp|instagram|facebook|twitter|uber|chrome|browser)[!.]?"),
         )
-        private fun rule(intent: AgentIntent, expression: String) = LanguageRule(intent,
-            Regex("\\s*(?:please )?$expression\\s*", RegexOption.IGNORE_CASE))
+        private fun rule(intent: AgentIntent, expression: String, priority: Boolean = false) = LanguageRule(intent,
+            Regex("\\s*(?:please )?$expression\\s*", RegexOption.IGNORE_CASE), priority)
     }
 }
 
-private data class LanguageRule(val intent: AgentIntent, val pattern: Regex)
+private data class LanguageRule(val intent: AgentIntent, val pattern: Regex, val priority: Boolean)
 data class LanguageParse(
     val intent: AgentIntent,
     val entities: List<ExtractedEntity> = emptyList(),
