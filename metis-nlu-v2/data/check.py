@@ -69,7 +69,7 @@ def validate(rows):
         if row["intent"] not in LABELS:
             raise ValueError("Unknown intent")
         if row["slots"] is None:
-            if row["source"] not in ("data.csv", "train_pool_clean.csv"):
+            if row["source"] not in ("data.csv", "train_pool_clean.csv", "MASSIVE", "PRESTO", "CLINC150", "Hinglish-TOP", "FLAN-T5"):
                 raise ValueError("Synthetic rows require annotations")
             continue
         end = 0
@@ -82,13 +82,15 @@ def validate(rows):
 
 def review_table(rows, name):
     lines = ["# " + name, "", "Offsets count Unicode characters, starting at zero and excluding the end.",
-             "", "| # | Text | Intent | Slot, range and value |", "|---|---|---|---|"]
+             "", "| # | Text | Intent | Source | Slot, range and value |", "|---|---|---|---|---|"]
     for i, r in enumerate(rows, 1):
         values = " / ".join(f"{s['slot']} [{s['start']}, {s['end']}) {s['value']}"
                             for s in r["slots"] or [])
         desc = values or ("unlabelled" if r["slots"] is None else "none")
         text = r["text"].replace("|", "&#124;").replace("\n", " ")
-        lines.append(f"| {i} | {text} | {r['intent']} | {desc} |")
+        lines.append(f"| {i} | {text} | {r['intent']} | {r['source']} | {desc} |")
+    if name == "sample100":
+        lines += ["", "See data/SOURCES.md for attribution and transformations."]
     return "\n".join(lines) + "\n"
 
 

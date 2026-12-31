@@ -1,38 +1,47 @@
-# METIS NLU v2 · local run
+# METIS NLU v2 · 2,000-row pilot
 
-**Overall status — blocked before training.** No release decision. The personal CSV was supplied as a placeholder path and is unavailable. No model has been fitted or calibrated, and no held-out performance has been measured. The draft PR is for review of the pipeline.
+**Review pending. Training disabled.** The configured personal file did not exist at build time. Four repository held-out files and the regenerated slot draft were screened by the checker. No normalized or near match survived in either split under the documented rule. This is not a completed five-set leakage check.
 
-## Gates
+## Pilot composition
 
-| Phase | Status | Evidence |
-|---|---|---|
-| Environment | PASS | RTX 5050 Laptop GPU, 8,123.75 MiB reported by CUDA and 8,151 MiB by nvidia-smi |
-| Data | Partial | Four repository sets and the slot draft screened. Personal set missing |
-| Training | Blocked | Zero completed seeds |
-| Calibration | Unrun | No temperature or thresholds fitted |
-| Evaluation | Unrun | Zero attempts, zero retries. No accuracy, F1, confusion or safety results |
-| Export and hosting | Locked | No artifacts, quantization, latency, account eligibility check, upload or deployment |
+| Source | Rows |
+|---|---:|
+| Legacy data.csv | 215 |
+| Legacy train_pool_clean.csv | 767 |
+| Authored compositional patterns | 890 |
+| MASSIVE | 35 |
+| CLINC150 | 29 |
+| Hinglish-TOP | 28 |
+| PRESTO | 20 |
+| Locally generated FLAN-T5 paraphrases | 16 |
+| **Total** | **2,000** |
 
-## Verified locally
+All 2,000 normalized texts are unique. Each non-UNKNOWN intent has 94 rows. UNKNOWN has 120. There are 944 English, 352 Hinglish and 704 language-unmarked rows. Tags are heuristic. Each intent has ten dev rows, for 210 synthetic dev examples and 1,790 candidate training examples. Dev uses isolated pattern families. The synthetic-only dev distribution is a limitation.
 
-Python 3.12.10, PyTorch 2.11.0+cu128, CUDA 12.8 and Transformers 4.57.6. CUDA was available. The GPU matrix product returned [[1, 3], [3, 13]] as expected. The MuRIL checkpoint matched its published SHA-256. All 9,850 preview sequences aligned at 64 tokens and fast BERT token IDs matched the reference BERT tokenizer on every row. A BF16 inference-only GPU pass with untrained heads at batch 32 returned finite tensors shaped (32, 21) and (32, 64, 17). This does not establish optimizer memory fit. All 10 unit tests passed and pip found no broken dependencies.
+The inventory contains 100 distinct clause combinations per intent before value substitution and style noise, plus legacy templates. These are compositional combinations of ten heads with ten complements, not 100 independently written paraphrases. The pilot cannot exhibit all 2,100 inventory entries. It contains 1,977 distinct pattern keys across all sources, with 78–120 per intent and peak reuse of 10. Imported keys normalize aliases, common numbers and politeness markers but can miss related forms. The title bank has 546 entries. There are 562 distinct task or new_name values observed, including renamed variants.
 
-## Preview data
+Of the 2,000 rows, 910 have slot supervision with 1,298 spans. The 1,090 intent-only examples are masked for slot loss. MuRIL tokenization preserved all annotated boundaries and no pilot input exceeded 64 tokens. The regenerated 100-row slot draft has five examples per non-UNKNOWN intent, 60 Hinglish and 40 English. It awaits human review.
 
-| Partition | Total | English | Hinglish | Unmarked | Synthetic | data.csv | train_pool_clean.csv |
-|---|---:|---:|---:|---:|---:|---:|---:|
-| Train | 8,800 | 5,252 | 3,464 | 84 | 8,699 | 40 | 61 |
-| Dev | 1,050 | 565 | 485 | 0 | 1,050 | 0 | 0 |
-| Draft slot review | 100 | 57 | 43 | 0 | 100 | 0 | 0 |
+## Eligibility and rejection audit
 
-Each of the 20 non-UNKNOWN intents has 400 train, 50 dev and five independent slot review rows. UNKNOWN has 800 train and 50 dev rows. The data report and a deterministic 50-row sample are written under ignored `local/`. The draft awaits manual review.
+| Legacy outcome | Rows |
+|---|---:|
+| Original rows | 2,770 |
+| Held-out match before substitution | 130 |
+| Held-out match after substitution | 0 |
+| Duplicate after normalization | 2 |
+| Empty | 0 |
+| Unsupported intent | 0 |
+| PII metadata flag | 0 |
+| Identifier pattern | 0 |
+| **Eligible** | **2,638** |
 
-The overlap filter rejected 130 source rows. Privacy, label and duplicate checks excluded 2,539 more. The final preview scan found zero remaining matches under the documented similarity rule and no shared synthetic family between train and dev. The result is provisional because personal examples were unavailable. The preview digest was `c078926820f7b68f5c92f49358d5d4c5e2829e7cb7030226c29afc53a22445c4`.
+491 eligible rows had personal-name tokens replaced. This count excludes two technical uses of “dev set” caught in a follow-up review. Eligible contact-bearing categories include 92 calls, 71 messages, 126 promises and 124 commitment queries. A total of 982 eligible legacy rows were sampled. The remaining 1,656 were retained locally outside the pilot. Name masking is specific to the pinned files and cannot guarantee that every indirect identifier was recognized.
 
-About 98.9% of training rows are synthetic. Imported rows supply intent targets only. Templated dev results may overestimate generalization, especially on speech errors, code switching, unseen names and ambiguous actions.
+The public adapters considered 80 candidates per source and selected 35, 29, 28 and 20 respectively after domain and quality review. All 112 selected examples survived the checker. Of 417 local model candidates, 16 were selected. Six synthetic generation attempts were skipped for overlap. See [provenance](data/SOURCES.md) and the ignored local data report for per-source counts.
 
-## Baseline provenance
+## Verification and gates
 
-The shipped Android model has a different hash and format from `ml/nlu_v1/model.json`. The shipped file SHA-256 is `46259fa5c95933f0afcceceb9d43f9d1fab200de0a1815f572ec9720a0158866`. The corpus specified by `ml/nlu_v1/heldout/run_baseline_v2.py` comprises 2,030 cleaned pool rows plus 484 selected-author rows. Recomputing document frequencies on those 2,514 inputs matched all 6,726 word features and 18,340 character features with zero vocabulary differences and zero IDF discrepancies above 0.000006. This is strong evidence for the vectorizer inputs. It does not independently prove the classifier labels or all tuning history.
+Python 3.12.10, PyTorch 2.11.0+cu128, CUDA 12.8 and Transformers 4.57.6. The RTX 5050 Laptop GPU reports 8,123.75 MiB via CUDA and 8,151 MiB via nvidia-smi. The GPU matrix gate passed. The earlier MuRIL smoke test used inference only. Twelve tests pass. Pilot split digest is `7c267baa1b50be1f0a2c29ae2d6b7182b9193b347bb6e5f5ff819faf8736eff0`.
 
-The evaluation script checks each complete set against that corpus at scoring time. The 100-row AI-written file is a smoke test. No real-world personal estimate is available.
+The shipped TF-IDF asset's full 6,726 word and 18,340 character vocabularies and IDFs matched the candidate 2,514-row training corpus to rounding tolerance. This is evidence for vectorizer inputs only. No training, dev tuning, held-out scoring, export, hosting or expansion to 50,000 rows occurred. No gate decision on model quality is possible.

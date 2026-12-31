@@ -1,138 +1,192 @@
-"""Deterministic synthesis. No test text or test labels cross the checker boundary."""
-import argparse
-import csv
+"""Review pilot only. This entry point never authorizes training."""
 import json
 import random
-import re
-from collections import Counter
+from collections import Counter, defaultdict
 
-from .check import Index, norm, protected, review_rows, review_table, verify
-from .schema import LABELS, LOCAL, OLD, save
+from .check import Index, files, norm, protected, review_rows, review_table, validate, verify
+from .patterns import BANK, TITLES
+from .schema import LABELS, LOCAL, save
+from .sources import collect
 from .templates import FAMILIES, TASKS, VALUES, render
 
-# Reject free-form names, contact-bearing categories, long numbers and private identifiers.
-SAFE = set("""
-kar de um pm so uh tell wala around ho right finished karne baje still tsk tak wale ek
-shaam raha top mein gaya paper we super hostel highest wht update club ping name dlete
-remnd daal raat subah saare was tick placement really tmrw kaunsa pehle old system nahi
-fix dopahar which server fest new submission buying test seminar rakh gym hafte poora
-baaki khatam put sensor yeah off out organize completed thesis entire got viva pcb layout
-ad mrk mess priorty gate psh chck pln shuld tsks if s while ahead liye standup koi zara
-taaki november through evaluation get systems meri microeconomics tutorial nikalne main
-heading algebra group one item linear na board checklist cracks slips bhai yaar second
-dikkat jaane bhi queue office suno renewal title department networks karke dekho note
-could under closes class hackathon jaldi items run fatafat log sone zero down problem
-operating backlog docker gpu machine learning
-what whats when am i is are my do have any can you show me the for today tomorrow
-this week weekend next monday tuesday wednesday thursday friday saturday sunday
-morning evening night afternoon tonight now later please pls a an some more all list
-open due pending unfinished tasks task to todos todo plan day schedule calendar
-meetings events free busy left on at in of from by before after with and or about
-need should work start first suggest recommend pick time available minutes mins hours
-hour minute seconds timer alarm set wake up countdown remind reminder add create
-delete remove mark done complete postpone move push back change priority high low
-medium rename make as check status project progress how much going memory notes
-remember find search did already not dont no never cancel stop hello hi thanks okay
-ok hey there help good fine yes nothing just it that something for metis
-kal aaj ka ki ke kya hai hain mera mere mujhe ko se pe par din kaam karna karo
-batao dikhao bacha kitna kitne aur list lagao laga do dena yaad dila dilana abhi
-""".split())
-SAFE.update(str(i) for i in range(61))
-for phrase in TASKS + VALUES["action"]:
-    SAFE.update(norm(phrase).split())
+TITLE_LABELS = set("COMPLETE_TASK CREATE_PROMISE CREATE_REMINDER CREATE_TASK DELETE_TASK POSTPONE_TASK PRIORITIZE_TASK RENAME_TASK".split())
+REASONS = "empty heldout_before_masking pii_flag identifier unsupported_intent heldout_after_masking duplicate".split()
 
 
-def imported(index, seen, reject):
-    for path in (OLD / "data.csv", OLD / "generated/train_pool_clean.csv"):
-        with path.open(encoding="utf-8-sig", newline="") as f:
-            for row in csv.DictReader(f):
-                text = (row.get("text") or row["utterance"]).strip()
-                if index.matches(text):
-                    reject["source_overlap"] += 1
-                    continue
-                key = norm(text)
-                label = row.get("intent") or row["intended_intent"]
-                if (key in seen or label not in LABELS or
-                        label in {"CALL_PERSON", "SEND_MESSAGE", "CREATE_PROMISE", "PERSON_COMMITMENTS"}
-                        or row.get("contains_real_pii", "no") != "no" or
-                        not set(key.split()) <= SAFE or re.search(r"[@+/]|\d{3}", text)):
-                    reject["source_privacy_label_or_duplicate"] += 1
-                    continue
-                seen.add(key)
-                style = row.get("style") or row.get("style_tags") or "unmarked"
-                lang = "hinglish" if "hinglish" in style.lower() else "unmarked"
-                yield dict(text=text, intent=label, source=path.name, language=lang, style=style,
-                           family="legacy/" + label, slots=None)
-
-
-def generate(split, index, seen, initial=()):
-    rng = random.Random("metis-2026-" + split)
-    counts = Counter(r["intent"] for r in initial)
+def draft(index):
+    rng = random.Random(71843)
+    seen = set()
     for label in LABELS:
-        n = len(FAMILIES[label])
-        if split == "review":
-            if label == "UNKNOWN":
-                continue
-            families, goal = [n-1], 5
-        elif split == "dev":
-            families, goal = [n-3, n-2], 50
-        else:
-            families, goal = list(range(n-3)), 800 if label == "UNKNOWN" else 400
-        for _ in range(30000):
-            if counts[label] >= goal:
+        if label == "UNKNOWN":
+            continue
+        for family, style in [(-1,"plain"),(-1,"casual"),(-1,"voice"),(len(FAMILIES[label])-1,"plain"),
+                              (len(FAMILIES[label])-1,"typo")]:
+            for _ in range(100):
+                r = render(label, family, rng, style)
+                key = norm(r["text"])
+                if key not in seen and not index.matches(key):
+                    yield r
+                    seen.add(key)
+                    break
+            else:
+                raise ValueError("Cannot fill independent review draft")
+
+
+def expand(label, raw, rng, deck):
+    # Titles are quoted so a verb phrase
+    # remains distinguishable from the operation being requested.
+    choices = {}
+    if label == "SEND_MESSAGE" and "this question" in raw:
+        choices["message"] = rng.choice(["are you outside?", "did you get the file?", "can we talk later?"])
+    if label == "REFLECTION":
+        choices["task"] = rng.choice(["the team meeting", "my presentation", "the demo", "exam prep",
+                                      "revision", "the workshop", "the training session", "my workout"])
+    if label in TITLE_LABELS:
+        for key in ("task", "action", "new_name"):
+            if "{"+key+"}" in raw:
+                choices[key] = deck.pop() if deck else rng.choice(TITLES[len(TASKS):])
+                if key == "new_name":
+                    old = choices["task"]
+                    choices[key] = rng.choice(["urgent: ", "weekend: ", "office: ", "personal: "]) + old
+                if key != "action":
+                    raw = raw.replace("{"+key+"}", "'{"+key+"}'")
+    if label == "CREATE_ALARM" and "nap" in raw:
+        choices["time"] = rng.choice(["2 pm","3 pm","4:30 pm"])
+    if label == "CHECK_CALENDAR" and "week of" in raw:
+        choices["date"] = rng.choice(VALUES["date"][18:])
+    if label in {"CREATE_REMINDER", "CREATE_TASK", "POSTPONE_TASK"} and "on {date}" in raw:
+        choices["date"] = rng.choice(VALUES["date"][11:])
+    if label == "PROJECT_STATUS":
+        choices["task"] = rng.choice(["Campus Map", "Blue Kite", "Rain Gauge", "Solar Cart",
+                                      "Green Roof", "Study Buddy", "Pocket Lab", "Book Swap"])
+    if label == "CHECK_CALENDAR" and raw.endswith(" {date}") and "week of" not in raw:
+        choices["date"] = rng.choice(["today", "tomorrow", "this weekend", "next Monday", "this Friday"])
+    style = rng.choice(["plain"]*7 + ["voice", "typo", "casual"])
+    if label in ("UNKNOWN","SEND_MESSAGE","REFLECTION","CREATE_PROMISE") or raw.startswith(("what","how","am ","which ","when ","do ","did ","is ")):
+        style = "plain"
+    row = render(label, 0, rng, style, clause=raw, choices=choices)
+    row["family"] = label + "/" + norm(raw)
+    return row
+
+
+def pilot(pool, idx, stats):
+    rng = random.Random(7192026)
+    seen, usage, rows = set(), Counter(), []
+    by_label = defaultdict(list)
+    for r in pool:
+        by_label[r["intent"]].append(r)
+    deck = list(TITLES[len(TASKS):])
+    rng.shuffle(deck)
+    for label in LABELS:
+        quota = 120 if label == "UNKNOWN" else 94
+        count = 0
+        group = by_label[label]
+        rng.shuffle(group)
+        group.sort(key=lambda r: (r["source"].endswith(".csv"), "multi_intent" in r["style"]))
+        imported_target = 34 if label in TITLE_LABELS else 64
+        if label == "UNKNOWN":
+            imported_target = 70
+        for r in group:
+            if count >= imported_target:
                 break
-            style = "plain" if split == "review" else rng.choice(["plain", "plain", "casual", "typo", "voice", "short"])
-            family = rng.choice(families)
-            if split == "review":
-                family = -1 if counts[label] in (1, 3) else n-1
-                style = ["plain", "voice", "typo", "plain", "casual"][counts[label]]
-            row = render(label, family, rng, style)
-            key = norm(row["text"])
-            if key in seen or any(idx.matches(key) for idx in index):
+            if usage[r["family"]] >= 30:
+                stats["pattern_cap"] += 1
                 continue
-            seen.add(key)
-            counts[label] += 1
-            yield row
-        else:
-            raise RuntimeError(f"Exhausted {label} {split} at {counts[label]}")
+            seen.add(norm(r["text"]))
+            usage[r["family"]] += 1
+            rows.append(r)
+            count += 1
+        clauses = BANK[label].copy()
+        rng.shuffle(clauses)
+        # Include compact and code-switched commands from distinct earlier families.
+        base = FAMILIES[label][:-3]
+        clauses = base + clauses
+        for clause in clauses:
+            if count == quota:
+                break
+            for _ in range(4):
+                trial = deck.copy()
+                r = expand(label, clause, rng, trial)
+                key = norm(r["text"])
+                if key in seen:
+                    stats["duplicate"] += 1
+                    continue
+                if idx.matches(key):
+                    stats["heldout"] += 1
+                    continue
+                deck = trial
+                rows.append(r)
+                seen.add(key)
+                usage[r["family"]] += 1
+                count += 1
+                break
+        if count != quota:
+            raise ValueError(f"Insufficient unique examples for {label}")
+    rng.shuffle(rows)
+    return rows
 
 
-def build(preview=False):
+def split(rows):
+    # Reserve full families, using synthetic patterns for this pilot.
+    grouped = defaultdict(list)
+    for r in rows:
+        grouped[r["family"]].append(r)
+    dev, n = [], Counter()
+    for family, group in grouped.items():
+        r = group[0]
+        if r["source"] != "synthetic" or n[r["intent"]] >= 10:
+            continue
+        other = Index(x["text"] for x in rows if x["family"] != family)
+        if any(other.matches(item["text"]) for item in group):
+            continue
+        dev.extend(group)
+        n[r["intent"]] += len(group)
+    if any(n[label] < 10 for label in LABELS):
+        raise ValueError(f"Insufficient isolated families: {n}")
+    families = {r["family"] for r in dev}
+    return [r for r in rows if r["family"] not in families], dev
+
+
+def counts(rows):
+    return {k: Counter(r[k] for r in rows) for k in ("intent", "language", "source", "style")}
+
+
+def build():
     LOCAL.mkdir(exist_ok=True)
     (LOCAL / "ready").unlink(missing_ok=True)
-    draft = LOCAL / "slot_review.jsonl"
-    if not draft.exists():
-        save(draft, generate("review", [protected(preview, draft=False)], set()))
+    personal = len(files(True)) == 5
+    slot_path = LOCAL / "slot_review.jsonl"
+    if not slot_path.exists():
+        save(slot_path, draft(protected(True, draft=False)))
     review = review_rows()
-    idx = protected(preview)
-    seen = set()
-    dev = list(generate("dev", [idx], seen))
-    dev_idx = Index(r["text"] for r in dev)
-    reject = Counter()
-    train = []
-    for row in imported(idx, seen, reject):
-        if dev_idx.matches(row["text"]):
-            reject["source_dev_overlap"] += 1
-        else:
-            train.append(row)
-    train.extend(list(generate("train", [idx, dev_idx], seen, train)))
-    for split, rows in [("train", train), ("dev", dev)]:
-        save(LOCAL / f"{split}.jsonl", rows)
-    digest = verify(preview)
-    report = {"preview": preview, "rejected": reject, "sha256": digest}
-    for name, rows in [("train", train), ("dev", dev), ("review", review)]:
-        report[name] = {k: Counter(r[k] for r in rows) for k in ("intent", "language", "source", "style")}
-    (LOCAL / "data_report.json").write_text(json.dumps(report, indent=2))
-    sample = random.Random(2026).sample(train, 50)
-    save(LOCAL / "sample50.jsonl", sample)
-    for name, items in [("slot_review", review), ("sample50", sample)]:
+    idx = protected(True)
+    sources, stats = defaultdict(Counter), Counter()
+    pool = list(collect(idx, sources))
+    for key in REASONS:
+        sources["legacy"].setdefault(key, 0)
+    rows = pilot(pool, idx, stats)
+    train, dev = split(rows)
+    validate(rows)
+    titles = {s["value"] for r in rows for s in r["slots"] or [] if s["slot"] in ("task", "new_name")}
+    patterns = Counter(r["family"] for r in rows)
+    if len(rows) != 2000 or len(titles) < 500 or max(patterns.values()) > 30:
+        raise ValueError("Pilot diversity check failed")
+    for name, part in [("train", train), ("dev", dev), ("pilot", rows), ("eligible", pool)]:
+        save(LOCAL / f"{name}.jsonl", part)
+    digest = verify(preview=not personal)
+    sample = random.Random(2026).sample(rows, 100)
+    save(LOCAL / "sample100.jsonl", sample)
+    for name, items in [("slot_review", review), ("sample100", sample)]:
         (LOCAL / f"{name}.md").write_text(review_table(items, name), encoding="utf8")
-    if not preview:
-        (LOCAL / "ready").write_text(digest)
-    print("Preview" if preview else "Verified", len(train), len(dev), len(review), digest)
+    report = dict(personal_screened=personal, training_authorized=False, sha256=digest,
+                  sources=sources, generation_skips=stats, pilot=counts(rows), dev=counts(dev),
+                  train=counts(train), review=counts(review), eligible=counts(pool),
+                  pilot_patterns=len(patterns), max_reuse=max(patterns.values()), titles=len(titles),
+                  inventory={k: len(set(map(norm,v))) for k,v in BANK.items()},
+                  used={k: len({r["family"] for r in rows if r["intent"]==k}) for k in LABELS})
+    (LOCAL / "data_report.json").write_text(json.dumps(report, indent=2))
+    print("Pilot", len(rows), "dev", len(dev), "personal screened", personal, digest)
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser()
-    parser.add_argument("--preview", action="store_true")
-    build(parser.parse_args().preview)
+    build()

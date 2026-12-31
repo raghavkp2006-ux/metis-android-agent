@@ -7,24 +7,25 @@ This folder is an isolated Windows research project. Run all commands from this 
 | Phase | PowerShell |
 |---|---|
 | 0 · Create environment and test GPU | `py -3.12 -m venv .venv && .\.venv\Scripts\python.exe -m pip install -r requirements.txt && .\.venv\Scripts\python.exe setup_gpu.py` |
-| 1 · Preview without personal data | `.\.venv\Scripts\python.exe -m data.build --preview` |
-| 1 · Build and verify all splits | `.\.venv\Scripts\python.exe -m data.build` |
+| 1 · Build the review-only 2,000-row pilot | `.\.venv\Scripts\python.exe -m data.build` |
 | 2 · Train all seeds or resume | `.\.venv\Scripts\python.exe -m train.fit` |
 | 3 · Select seed and calibrate on dev | `.\.venv\Scripts\python.exe -m train.calibrate` |
 | 4 · Evaluate after reviewing the slot draft | `.\.venv\Scripts\python.exe -m eval.score --reviewed` |
 | Tests | `.\.venv\Scripts\python.exe -m unittest discover -s tests -v` |
 
-Use PowerShell 7 for the setup chain. Phase 5 is locked pending the evaluation gate. No export or deployment command is active.
+Use PowerShell 7 for the setup chain. This revision stops after phase 1. The pilot never creates the training readiness marker. Commands for phases 2 through 4 document the future workflow and are currently blocked. Phase 5 is locked pending the evaluation gate. No export or deployment command is active.
 
 ## Data boundaries
 
 Place a UTF-8 CSV at `local/my_phrases.csv` or set `$env:METIS_PHRASES` to its full path. Supply 30–50 de-identified examples, with columns `text,intent,style`. The checker needs only the text column. Evaluation needs a gold label from the shipped taxonomy. Replace contacts with invented aliases before providing the file. Never commit it.
 
-The preview also screens the personal file if present. A preview always invalidates the ready marker. The checker normalizes Unicode NFKC, case, punctuation and spaces, then checks exact and token-sorted text, plus RapidFuzz normalized Indel similarity of at least 87/100 in either ordering. This detects many near duplicates without guaranteeing semantic separation. It filters candidates before selection and aborts if any match survives. The four repository sets, the personal set and the independent slot draft are excluded from both train and dev. The slot draft is retained across builds for manual corrections. Rebuild after corrections.
+Only the overlap checker reads held-out data during pilot preparation. The pilot can be reviewed with a missing personal file. In that case the report flags the missing screen and training remains disabled. The checker normalizes Unicode NFKC, case, punctuation and spaces. It checks exact and token-sorted text plus RapidFuzz normalized Indel similarity of at least 87/100 in either order. It filters legacy inputs before name substitution and repeats the check afterwards. Any surviving match aborts the build. These checks do not guarantee semantic separation.
 
-Synthetic dev uses two distinct template families per intent. Imported rows are train-only, allowlisted by vocabulary and filtered by metadata. No names are drawn from contacts. Legacy span labels are absent and ignored during slot training. Synthetic spans use zero-based Unicode offsets with an exclusive end. The supervision for a rejected command is UNKNOWN with no slots. Language tags are heuristics. The imported examples without an explicit language tag remain unmarked.
+Legacy name substitutions use reviewed token positions, anchored to the two source file hashes. Changed inputs require fresh privacy review. No vocabulary allowlist or contact-intent exclusions apply. See [source licenses and transformations](data/SOURCES.md). The first build downloads checksum-pinned public sources. No personal examples go to model or dataset providers.
 
-Inspect `local/data_report.json`, `local/sample50.md` and `local/slot_review.md`. Correct any draft span errors in `local/slot_review.jsonl` before the final build. Only use `--reviewed` after manual verification. Omitting the flag skips slot evaluation. Never use review examples to refine the generator, hyperparameters or thresholds.
+The inventory combines ten sentence heads and ten complements per intent. The pilot samples a subset without scaling up. Full pattern families are held together. Dev contains synthetic examples only. Unlabelled imported spans are ignored during slot training. Synthetic offsets count Unicode characters from zero with exclusive ends.
+
+Inspect `local/sample100.md` and `local/slot_review.md`. The former is a random sample of the entire pilot using seed 2026. The latter contains independent synthetic slot examples. Edit `local/slot_review.jsonl` to correct labels before the next build. The draft persists across rebuilds. The local data report records counts, omissions and the personal screen status. The eligible pool is stored separately from sampled examples. Neither review examples nor evaluation predictions may inform model settings.
 
 ## Training and scoring
 

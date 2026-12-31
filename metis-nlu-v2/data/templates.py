@@ -68,10 +68,11 @@ REVIEW_HI = {
 }
 
 
-def render(label, i, rng, style):
+def render(label, i, rng, style, *, clause=None, choices=None):
     template = REVIEW_HI[label] if i == -1 else FAMILIES[label][i]
+    template = clause or template
     hi = i == -1 or bool(re.search(r"\b(ko|ka|ki|ke|pe|me kya|karo|kya|hai|se|likho|lagao|laga|chalao|hata|nahi|mat|tha|dikhao|bana|dena|milao|uthana)\b", template))
-    prefix = {"voice": ["hey metis um ", "okay so ", "uh ", "hey can you "],
+    prefix = {"voice": ["hey metis um ", "okay so ", "uh ", "um actually "],
               "casual": ["pls ", "please ", "quickly ", "bro ", "yo ", "just "],
               "short": [""], "plain": [""], "typo": ["", "pls "]}[style]
     if style == "typo":
@@ -86,7 +87,7 @@ def render(label, i, rng, style):
     for m in re.finditer(r"\{(\w+)\}", template):
         text += template[last:m.start()]
         key = m[1]
-        value = rng.choice(VALUES[key])
+        value = choices[key] if choices and key in choices else rng.choice(VALUES[key])
         if key == "new_name" and value == spans[0]["value"]:
             value = "updated " + value
         if label != "UNKNOWN":
@@ -97,7 +98,15 @@ def render(label, i, rng, style):
         last = m.end()
     text += template[last:]
     if style == "casual":
-        text += rng.choice(["", " pls", " now", " please"]) if label != "SEND_MESSAGE" else ""
+        text = text.strip()
+    if label != "UNKNOWN":
+        dates = r"tomorrow morning|every Monday|this coming weekend|this weekend|this week|last month|next month|this month|next week|the weekend|the end of the month|the rest of the week|the next few days|every day|weekdays|daily|today|tomorrow|yesterday|aaj|kal|parso"
+        times = r"after lunch|before lunch|before class|after class|after work|before dinner|before bed|first thing|during lunch|during the break|the afternoon"
+        for tag, words in (("date", dates), ("time", times)):
+            for m in re.finditer(r"\b(?:" + words + r")\b", text, re.I):
+                if not any(s["start"] < m.end() and m.start() < s["end"] for s in spans):
+                    spans.append(dict(slot=tag, start=m.start(), end=m.end(), value=m[0]))
+        spans.sort(key=lambda s: s["start"])
     hi |= bool(re.search(r"\b(kal|aaj|parso|ghar)\b", text))
     if style == "short" and len(text.split()) > 5:
         style = "plain"

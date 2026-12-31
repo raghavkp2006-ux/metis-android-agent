@@ -1,0 +1,98 @@
+[
+  {
+    "index": 4,
+    "intent": "CHECK_TASKS",
+    "original": "What do I have to finish today?",
+    "text": "omg. what I need to finish today?"
+  },
+  {
+    "index": 28,
+    "intent": "CHECK_CALENDAR",
+    "original": "When is my next appointment?",
+    "text": "When is the next appointment?"
+  },
+  {
+    "index": 61,
+    "intent": "PLAN_DAY",
+    "original": "Help me plan my day.",
+    "text": "how to plan my day"
+  },
+  {
+    "index": 89,
+    "intent": "UNKNOWN",
+    "original": "Please don't delete anything.",
+    "text": "i don't want to delete anything."
+  },
+  {
+    "index": 97,
+    "intent": "UNKNOWN",
+    "original": "I finished the work yesterday.",
+    "text": "I finished the task yesterday."
+  },
+  {
+    "index": 117,
+    "intent": "PROJECT_STATUS",
+    "original": "What's the latest update on the project?",
+    "text": "Latest update on the project"
+  },
+  {
+    "index": 146,
+    "intent": "CHECK_TASKS",
+    "original": "What is on my to do list?",
+    "text": "My to do list"
+  },
+  {
+    "index": 272,
+    "intent": "CHECK_TASKS",
+    "original": "What do I have to finish today?",
+    "text": "What do I need to do today?"
+  },
+  {
+    "index": 277,
+    "intent": "CHECK_TASKS",
+    "original": "Show me my unfinished tasks.",
+    "text": "Show me some of my unfinished tasks."
+  },
+  {
+    "index": 285,
+    "intent": "CHECK_TASKS",
+    "original": "What tasks are due tomorrow?",
+    "text": "What is tomorrow's task?"
+  },
+  {
+    "index": 313,
+    "intent": "WHAT_SHOULD_I_DO",
+    "original": "Which task should I do first?",
+    "text": "What should I do first?"
+  },
+  {
+    "index": 337,
+    "intent": "PLAN_DAY",
+    "original": "Help me plan my day.",
+    "text": "Can you help me organize my day?"
+  },
+  {
+    "index": 345,
+    "intent": "PLAN_DAY",
+    "original": "How can I organize my day?",
+    "text": "How do I organize my day?"
+  },
+  {
+    "index": 375,
+    "intent": "UNKNOWN",
+    "original": "I finished the work yesterday.",
+    "text": "I finished it yesterday."
+  },
+  {
+    "index": 397,
+    "intent": "PROJECT_STATUS",
+    "original": "How is the project going?",
+    "text": "How the project is going"
+  },
+  {
+    "index": 401,
+    "intent": "PROJECT_STATUS",
+    "original": "What's the latest update on the project?",
+    "text": "The latest update on the project"
+  }
+]
