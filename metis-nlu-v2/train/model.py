@@ -21,7 +21,9 @@ def source():
 
 
 def tokenizer():
-    tok = AutoTokenizer.from_pretrained(source(), revision=REV, use_fast=True, token=False)
+    # MuRIL uses BertPreTokenizer. A Mistral regex rewrite would alter its input.
+    tok = AutoTokenizer.from_pretrained(source(), revision=REV, use_fast=True,
+                                        token=False, fix_mistral_regex=False)
     if not tok.is_fast:
         raise RuntimeError("Need character offsets")
     return tok

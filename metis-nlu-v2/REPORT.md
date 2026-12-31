@@ -6,12 +6,16 @@
 
 | Phase | Status | Evidence |
 |---|---|---|
-| Environment | Pending | NVIDIA driver detects 8,151 MiB |
+| Environment | PASS | RTX 5050 Laptop GPU, 8,123.75 MiB reported by CUDA and 8,151 MiB by nvidia-smi |
 | Data | Partial | Four repository sets and the slot draft screened. Personal set missing |
 | Training | Blocked | Zero completed seeds |
 | Calibration | Unrun | No temperature or thresholds fitted |
 | Evaluation | Unrun | Zero attempts, zero retries. No accuracy, F1, confusion or safety results |
 | Export and hosting | Locked | No artifacts, quantization, latency, account eligibility check, upload or deployment |
+
+## Verified locally
+
+Python 3.12.10, PyTorch 2.11.0+cu128, CUDA 12.8 and Transformers 4.57.6. CUDA was available. The GPU matrix product returned [[1, 3], [3, 13]] as expected. The MuRIL checkpoint matched its published SHA-256. All 9,850 preview sequences aligned at 64 tokens and fast BERT token IDs matched the reference BERT tokenizer on every row. A BF16 inference-only GPU pass with untrained heads at batch 32 returned finite tensors shaped (32, 21) and (32, 64, 17). This does not establish optimizer memory fit. All 10 unit tests passed and pip found no broken dependencies.
 
 ## Preview data
 

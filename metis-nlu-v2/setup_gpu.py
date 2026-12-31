@@ -11,7 +11,7 @@ result = (x @ x.T).tolist()
 if result != [[1, 3], [3, 13]]:
     raise SystemExit("FAIL: GPU matrix product")
 gpu = torch.cuda.get_device_properties(0)
-report = dict(gpu=gpu.name, MiB=gpu.total_memory // 2**20, cuda=torch.version.cuda,
+report = dict(gpu=gpu.name, MiB=gpu.total_memory / 2**20, cuda=torch.version.cuda,
               torch=torch.__version__, transformers=transformers.__version__, product=result)
 Path("local").mkdir(exist_ok=True)
 Path("local/gpu.json").write_text(json.dumps(report, indent=2))
