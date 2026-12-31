@@ -1,0 +1,42 @@
+CALL_PERSON
+ring P|dial P for me|put me through to P|i need to speak to P, call them|call P back|phone P on speaker|i'm ready, call P now|give P a quick ring|start a call with P|can you ring P again
+CHECK_CALENDAR
+am i free on D|pull up my calendar for D|when's my first meeting on D|do i have anything booked for D|can i fit a meeting in on D|any appointments on D|check for schedule conflicts on D|what does D look like for me|how packed is my calendar on D|is my D {time:afternoon} open
+CHECK_MEMORY
+search my notes for the B|pull up what i wrote about the B|what do you remember about the B|find the note i made about the B
+CHECK_TASKS
+anything overdue from D|read me my D checklist|show what's due on D
+COMPLETE_TASK
+check A off my list|i finished A, mark it done|tick the box next to A|move A into completed|i'm done with A, close it out|set the status of A to complete|cross A off the checklist|mark A done for me|can you tick off A|put A in the done column|i took care of A, mark that complete|A is sorted, check it off|we finished A, move it to done|could you close the task called A|check off A, finally finished
+CREATE_ALARM
+get me up at T|can you put an alarm on for T|make sure my alarm goes off at T|i need another alarm at T|set a {date:weekday} alarm for T|don't let me sleep past T, set an alarm
+CREATE_PROMISE
+note my promise to P to V|i told P i'd V, save that commitment|record that i promised P i'd V|i gave P my word i'd V|log a commitment to P to V|save this promise, i told P i'd V|i agreed to V for P, log it|i made a promise to P to V|put down that i promised to V for P|P is counting on me to V, save the commitment
+CREATE_REMINDER
+at T give me a nudge to V|ping me at T so i remember to V|remind me to V in U|when it's T remind me to V|give me a heads up at T to V|can i get a reminder to V at T
+CREATE_TASK
+put V on my checklist|new task, V|create an item called A|i need to V, add it to my tasks|add a todo to V|put A under tasks|add V to my to-do list
+CREATE_TIMER
+count down U|give me U on the timer|time U for me|run a timer for U
+DELETE_TASK
+take A off the list entirely|i don't need A anymore, delete it|drop A from the backlog|delete the duplicate entry for A|remove the task called A
+PERSON_COMMITMENTS
+anything i still owe P|did i promise P anything|show me my commitments to P
+PLAN_DAY
+plan D around my classes|map out D for me|i want a lighter day on D, make me a plan|build a timetable for D|break D into work and rest blocks
+POSTPONE_TASK
+push A back to D|can we move A to D|give me until D for A|defer A until D|put A off until D|reschedule A for D|change the deadline on A to D|delay A by U|make A due on D instead|bump A to D|i need more time on A, move it to D|can you shift A by U|push the deadline for A out to D|A can wait, put it down for D
+PRIORITIZE_TASK
+give A R priority|flag A as R priority|for A, change the priority to R|the priority on A should be R, update it|move A to the R priority group|switch A to R priority|mark A as R priority|change A to a R priority item|set priority to R for A
+PROJECT_STATUS
+what's left on project O|how close is O to launch|give me a progress report for O
+REFLECTION
+journal this, i was proud of how i handled the presentation|log my day, i spent more time planning than doing|i felt more focused after switching off notifications|my day went well until i lost track of time|i got through my whole list {date:today} and still had energy|note for my journal, a quiet room made studying easier|i was disappointed with my progress {date:today}|save this reflection, the short breaks actually worked|i got a lot done {time:this morning} but lost focus {time:after lunch}|i kept putting off the hardest part and ran out of time|log how i felt {date:today}, tired but satisfied|i'm glad i asked for help instead of getting stuck|add a diary entry about how much better the second attempt felt|i did better in the lab than i expected {date:today}|my day was nonstop meetings and i barely started my own work|reflecting on {date:today}, i tried to do too much at once|note to my journal, presenting was easier than i thought|i felt calmer once i wrote everything down|{date:today} was rough but i stuck to my plan|my energy dipped {time:after lunch} and i never caught up|i learnt that i work better without music {date:today}|i made a lot of progress on revision {date:today}|i struggled to concentrate {time:this afternoon}, log that
+RENAME_TASK
+rename A to N|replace A with N as the title|the task called A should be called N now|give A a new title, N|i want A renamed to N|can you change A's title to N|call the A task N instead|use N as the new name for A|i typed A but meant N, rename it
+SEND_MESSAGE
+send P a text saying M|write to P, M|let P know by text that M|message P saying M|send this to P: M|reply to P with M|drop P a message, M|send an SMS to P, M|please tell P over text M|can you text P that M|type a message to P saying M|text this to P: M|send P my reply, M
+UNKNOWN
+i already called P|please don't delete A|did i call P|leave A alone|is there a way to undo a rename|don't postpone A|don't mark A complete|i was just asking about A|never mind about P|should i delete A|what happens if i change the priority of A|i wasn't asking you to call P|no alarm please|maybe some other time|just the last one|same as before|the other thing|what about that one|something later|no that's fine|nothing right now|i can't remember|wait a moment|i already sent P a message|how do i edit a task title|am i supposed to click complete|i don't need a timer|was that reminder sent|would deleting a task remove its notes|i called P yesterday|i don't want to rename A|my alarm already went off|don't add A to my list|are you there|do you speak Hindi|can i change the app theme|what does this icon mean|nice weather isn't it|thanks for helping|how's it going|what's the capital of France|what's your favorite song|stop, don't send that|i didn't mean to say delete|i already finished A|how would i cancel a timer|can you explain reminders|no changes please
+WHAT_SHOULD_I_DO
+pick something i can finish in U|i have U before class, what comes first|help me pick my next task|what's worth doing with U free
