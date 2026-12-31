@@ -3,13 +3,15 @@ import unittest
 from unittest.mock import patch
 
 from collections import Counter
-from data.build import draft
+from data.build import draft, scale_inventory
+from data.annotations import audit, skeleton, decode
+from data.grouping import components
 from data.patterns import BANK, TITLES
 from data.privacy import substitute
 from data.check import Index, norm, verify
 from data.schema import BIO, LABELS, LOCAL, SLOTS, load
 from data.templates import FAMILIES, render
-from eval.baseline import audit
+from eval.baseline import audit as baseline_audit
 
 
 class DataTests(unittest.TestCase):
@@ -44,7 +46,7 @@ class DataTests(unittest.TestCase):
                 verify()
 
     def test_baseline_fingerprint(self):
-        self.assertTrue(audit()["consistent"])
+        self.assertTrue(baseline_audit()["consistent"])
 
     def test_review_generator(self):
         rows = list(draft(Index([])))
@@ -67,10 +69,41 @@ class DataTests(unittest.TestCase):
             self.skipTest("No local pilot")
         rows = load(LOCAL / "pilot.jsonl")
         sample = load(LOCAL / "sample100.jsonl")
-        self.assertEqual(sample, random.Random(2026).sample(rows, 100))
+        previous = LOCAL / "previous_sample.jsonl"
+        exclude = {norm(r["text"]) for r in load(previous)} if previous.exists() else set()
+        self.assertEqual(sample, random.Random(314159).sample(
+            [r for r in rows if norm(r["text"]) not in exclude], 100))
+        self.assertFalse(exclude & {norm(r["text"]) for r in sample})
+        self.assertEqual(sum(r["language"]=="hinglish" for r in rows),700)
+        for label in LABELS:
+            group = [r for r in rows if r["intent"]==label]
+            self.assertEqual(sum(r["language"]=="hinglish" for r in group),40 if label=="UNKNOWN" else 33)
+        for r in rows:
+            audit(r)
+            self.assertNotIn('""',r["text"])
+        self.assertGreater(sum(r["source"]=="Qwen3" for r in rows),445)
+        self.assertTrue(any(r["source"]=="data.csv" for r in load(LOCAL / "dev.jsonl")))
+        self.assertTrue(all(r["language"]!="unmarked" for r in load(LOCAL / "eligible.jsonl")))
         self.assertEqual(len(rows), 2000)
         self.assertEqual(len({norm(r["text"]) for r in rows}), 2000)
         self.assertEqual(set(r["intent"] for r in rows), set(LABELS))
-        self.assertLessEqual(max(Counter(r["family"] for r in rows).values()), 30)
+        self.assertLessEqual(max(Counter(skeleton(r) for r in rows).values()), 30)
         self.assertFalse((LOCAL / "ready").exists())
         self.assertTrue(verify(preview=True))
+
+    def test_legacy_coverage(self):
+        r = {"source": "data.csv", "reference": 1}
+        scale_inventory([r],[r])
+        for wrong in ([], [r,r]):
+            with self.assertRaises(ValueError):
+                scale_inventory([r],wrong)
+
+    def test_cross_source_grouping(self):
+        rows = [dict(text=t, slots=decode(t,"p1"), source=src)
+                for t,src in [("call Zynix", "PRESTO"), ("call Plonix", "Qwen3")]]
+        self.assertEqual(len(components(rows)),1)
+        self.assertEqual(rows[0]["family"],rows[1]["family"])
+
+    def test_incomplete_slots(self):
+        with self.assertRaises(ValueError):
+            audit(dict(text="delete the entry", slots=[], intent="DELETE_TASK", language="english"))

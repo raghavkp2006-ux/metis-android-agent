@@ -23,9 +23,11 @@ Only the overlap checker reads held-out data during pilot preparation. The pilot
 
 Legacy name substitutions use reviewed token positions, anchored to the two source file hashes. Changed inputs require fresh privacy review. No vocabulary allowlist or contact-intent exclusions apply. See [source licenses and transformations](data/SOURCES.md). The first build downloads checksum-pinned public sources. No personal examples go to model or dataset providers.
 
-The inventory combines ten sentence heads and ten complements per intent. The pilot samples a subset without scaling up. Full pattern families are held together. Dev contains synthetic examples only. Unlabelled imported spans are ignored during slot training. Synthetic offsets count Unicode characters from zero with exclusive ends.
+The pilot uses reviewed whole sentences and imported examples. The old head and tail generator is inactive. See [REPORT.md](REPORT.md) for source counts. Imported examples have per-reference intent and language checks and explicit slot annotations. Synthetic examples use typed substitutions. All spans count Unicode characters from zero with exclusive ends. Empty arrays mean there are no executable slots.
 
-Inspect `local/sample100.md` and `local/slot_review.md`. The former is a random sample of the entire pilot using seed 2026. The latter contains independent synthetic slot examples. Edit `local/slot_review.jsonl` to correct labels before the next build. The draft persists across rebuilds. The local data report records counts, omissions and the personal screen status. The eligible pool is stored separately from sampled examples. Neither review examples nor evaluation predictions may inform model settings.
+Before splitting, the builder links near matches across sources, including sentences with similar wording after replacing values with slot types. Each connected component stays in a single split. Dev selection prioritizes legacy data. The local eligible pool retains all screened legacy references. A future scaled build must call `scale_inventory(eligible, train + dev)` to check their inclusion exactly once. No scaled build runs here. The report checks for `C:\antigravity_projects\my_train.csv` by path only. If it appears, review the schema and screen for PII and overlap before incorporating any rows into train.
+
+Inspect `local/sample100.md` and `local/slot_review.md`. The sample uses seed 314159 and excludes normalized texts from `local/previous_sample.jsonl` when present. Preserve that prior sample to reproduce this review draw. The separate slot draft persists across builds. Correct its labels in `local/slot_review.jsonl` before rebuilding. Never use review examples or evaluation predictions to tune settings.
 
 ## Training and scoring
 

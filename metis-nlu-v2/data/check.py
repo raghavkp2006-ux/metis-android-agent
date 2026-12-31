@@ -81,14 +81,15 @@ def validate(rows):
 
 
 def review_table(rows, name):
-    lines = ["# " + name, "", "Offsets count Unicode characters, starting at zero and excluding the end.",
-             "", "| # | Text | Intent | Source | Slot, range and value |", "|---|---|---|---|---|"]
+    heading = "100 random pilot rows" if name == "sample100" else "100 independent slot review rows"
+    lines = ["# " + heading, "", "Offsets count Unicode characters, starting at zero and excluding the end.",
+             "", "| # | Text | Intent | Language | Source | Slot, range and value |", "|---|---|---|---|---|---|"]
     for i, r in enumerate(rows, 1):
         values = " / ".join(f"{s['slot']} [{s['start']}, {s['end']}) {s['value']}"
                             for s in r["slots"] or [])
         desc = values or ("unlabelled" if r["slots"] is None else "none")
         text = r["text"].replace("|", "&#124;").replace("\n", " ")
-        lines.append(f"| {i} | {text} | {r['intent']} | {r['source']} | {desc} |")
+        lines.append(f"| {i} | {text} | {r['intent']} | {r['language']} | {r['source']} | {desc} |")
     if name == "sample100":
         lines += ["", "See data/SOURCES.md for attribution and transformations."]
     return "\n".join(lines) + "\n"
