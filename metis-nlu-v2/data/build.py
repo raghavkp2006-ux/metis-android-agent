@@ -8,6 +8,7 @@ from .check import files, norm, protected, review_rows, review_table, validate, 
 from .annotations import audit, language, reviewed, skeleton
 from .sentences import sentences, draw
 from .grouping import split
+from .localization import adapt, reserve, checks, RETIRED
 from .privacy import PII
 from .patterns import BANK, TITLES
 from .schema import LABELS, LOCAL, save
@@ -40,7 +41,18 @@ def pilot(pool, idx, stats):
     rng = random.Random(11122026)
     titles = TITLES[len(TASKS):].copy()
     rng.shuffle(titles)
-    rows = list(reviewed(pool))
+    rows = []
+    imported = set()
+    for r in reviewed(pool):
+        r = dict(r, slots=[dict(s) for s in r["slots"]])
+        adapt(r)
+        if idx.matches(r["text"]):
+            stats["adapted_overlap"] += 1
+        elif norm(r["text"]) in imported:
+            stats["adapted_duplicate"] += 1
+        else:
+            imported.add(norm(r["text"]))
+            rows.append(r)
     seen = {norm(r["text"]) for r in rows}
     patterns = Counter(map(skeleton, rows))
     inventory = sentences()
@@ -119,6 +131,10 @@ def build():
         r["language"] = language(r)
     rows = pilot(pool, idx, stats)
     train, dev = split(rows)
+    reserve(dev, idx, train)
+    quality = checks(train, dev)
+    if any(RETIRED.search(r["text"]) for r in pool):
+        raise ValueError("Retired alias in eligibility pool")
     validate(rows)
     titles = {s["value"] for r in rows for s in r["slots"] or [] if s["slot"] in ("task", "new_name")}
     patterns = Counter(map(skeleton, rows))
@@ -129,11 +145,11 @@ def build():
     digest = verify(preview=not personal)
     previous = LOCAL / "previous_sample.jsonl"
     old = {norm(json.loads(line)["text"]) for line in previous.read_text(encoding="utf8").splitlines()} if previous.exists() else set()
-    sample = random.Random(314159).sample([r for r in rows if norm(r["text"]) not in old], 100)
+    sample = random.Random(271828).sample([r for r in rows if norm(r["text"]) not in old], 100)
     save(LOCAL / "sample100.jsonl", sample)
     for name, items in [("slot_review", review), ("sample100", sample)]:
         (LOCAL / f"{name}.md").write_text(review_table(items, name), encoding="utf8")
-    report = dict(personal_screened=personal, my_train_present=Path(r"C:\antigravity_projects\my_train.csv").is_file(),
+    report = dict(localization=quality, personal_screened=personal, my_train_present=Path(r"C:\antigravity_projects\my_train.csv").is_file(),
                   families=len({r["family"] for r in rows}), total_spans=sum(len(r["slots"]) for r in rows),
                   language_by_intent={k: Counter(r["language"] for r in rows if r["intent"]==k) for k in LABELS}, training_authorized=False, sha256=digest,
                   sources=sources, generation_skips=stats, pilot=counts(rows), dev=counts(dev),

@@ -11,25 +11,25 @@ SHA256 = "b139949c5bd74937ad8ed8c8cf3d9ffb1e99c866c823204dc42c0d91fa181897"
 
 # Topic + examples are authored from scratch. No user or evaluation inputs.
 SCENARIOS = {
-    "CALL_PERSON": ("call a contact named Zynix by phone right now", "could you get Zynix on the phone?", "Zynix ko call laga do"),
+    "CALL_PERSON": ("call a contact named Rahul by phone right now", "could you get Rahul on the phone?", "Rahul ko call laga do"),
     "CHECK_CALENDAR": ("ask which meetings or free time I have on Friday", "anything on my calendar Friday?", "Friday ko meri kya meetings hain?"),
     "CHECK_MEMORY": ("find my old notes or memories about the book fair", "what did I save about the book fair?", "book fair ke baare mein kuch yaad hai?"),
     "CHECK_TASKS": ("ask to see pending tasks or to-do list for Friday", "what's still on my list for Friday?", "Friday ke kaunse kaam baaki hain?"),
     "COMPLETE_TASK": ("mark the existing task named 'rent' as done", "tick off rent, I've paid it", "rent wala task done kar do"),
     "CREATE_ALARM": ("set a wake up alarm for 7 am", "wake me at 7 am", "7 am ka alarm laga dena"),
-    "CREATE_PROMISE": ("record my promise to Zynix that I would bring the notes", "I promised Zynix I'd bring the notes", "Zynix se promise kiya tha notes laane ka"),
+    "CREATE_PROMISE": ("record my promise to Rahul that I would bring the notes", "I promised Rahul I'd bring the notes", "Rahul se promise kiya tha notes laane ka"),
     "CREATE_REMINDER": ("set a reminder to buy milk at 6 pm", "remind me at 6 pm to buy milk", "6 pm pe doodh lene ki yaad dilana"),
     "CREATE_TASK": ("add buying milk to my task list without a reminder", "put buy milk on my list", "doodh lena hai, list mein daal do"),
     "CREATE_TIMER": ("start a timer for 10 minutes", "count down 10 minutes", "10 minute ka timer chala do"),
     "DELETE_TASK": ("delete the task called 'rent' from my list", "get rent off my task list", "list se rent hata do"),
-    "PERSON_COMMITMENTS": ("ask what commitments or promises I made to Zynix", "what did I say I'd do for Zynix?", "maine Zynix ko kya promise kiya tha?"),
+    "PERSON_COMMITMENTS": ("ask what commitments or promises I made to Rahul", "what did I say I'd do for Rahul?", "maine Rahul ko kya promise kiya tha?"),
     "PLAN_DAY": ("ask for a plan to organize my day tomorrow", "help me plan tomorrow around class", "kal ka din plan kar do"),
     "POSTPONE_TASK": ("move the existing task 'rent' to Friday instead of today", "push rent back to Friday", "rent wala task Friday tak taal do"),
     "PRIORITIZE_TASK": ("set the priority of my existing task 'rent' to high", "make rent a high priority", "rent ko high priority pe rakho"),
     "PROJECT_STATUS": ("ask how far along my project Orion is", "how's project Orion coming along?", "Orion project ka kya haal hai?"),
     "REFLECTION": ("log a personal reflection about how my day went", "journal this, I felt exhausted after class", "diary mein likho aaj padhai achhi hui"),
     "RENAME_TASK": ("rename a task from 'rent' to 'April rent'", "change the task name from rent to April rent", "rent ka naam badal ke April rent kar do"),
-    "SEND_MESSAGE": ("send Zynix a short text saying I'm running late", "text Zynix that I'm running late", "Zynix ko message kar do main late hoon"),
+    "SEND_MESSAGE": ("send Rahul a short text saying I'm running late", "text Rahul that I'm running late", "Rahul ko message kar do main late hoon"),
     "UNKNOWN": ("talk about past actions or negate a command without asking for any action", "I already called, don't call again", "maine pehle hi kar liya, ab mat karna"),
     "WHAT_SHOULD_I_DO": ("ask which task I should work on next with 10 minutes free", "what can I get done in 10 minutes?", "10 minute hain, kaunsa kaam karun?"),
 }
@@ -51,7 +51,7 @@ def request(spec):
         "rent": ["rent","laundry","taxes","homework","groceries"],
         "April rent": ["April rent","wash clothes","file taxes","math homework","shopping list"],
         "Friday": ["Friday","Monday","Saturday","Sunday","Thursday"],
-        "Zynix": ["Zynix","Quvox","Drubot","Plonix","Nexzip"],
+        "Rahul": ["Rahul","Priya","Ravi","Neha","Bhaiya"],
         "7 am": ["7 am","6:30 am","8 am","5 am","7:15 am"],
         "10 minute": ["10 minute","15 minute","25 minute","5 minute","20 minute"],
         "book fair": ["book fair","college trip","lab test","workshop","budget"],
@@ -67,7 +67,7 @@ def request(spec):
         cue = {
             "UNKNOWN": ["an incomplete vague fragment like 'the other one' or 'maybe later'", "a question about how a feature works, not a command", "a negated command such as don't delete my work", "something you already did in the past", "small talk or jokes"][attempt],
             "REFLECTION": ["a productive day", "a distracted day", "a frustrating day at work","an enjoyable day at college","a lesson learned from a mistake"][attempt],
-            "SEND_MESSAGE": "a command to text Zynix, including the message body",
+            "SEND_MESSAGE": "a command to text Rahul, including the message body",
         }.get(intent, goal)
         prompt = (f"Give 12 brief examples of {cue}. Each should be a different real user input "
                   f"to a phone assistant, written in {language}. Use ordinary simple language. "

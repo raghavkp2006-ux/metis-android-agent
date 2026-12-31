@@ -7,6 +7,7 @@ from pathlib import Path
 
 from rapidfuzz import fuzz, process
 
+from .localization import checks
 from .schema import LABELS, LOCAL, OLD, SLOTS, load
 
 
@@ -113,6 +114,7 @@ def verify(preview=False):
     if not train or not dev or any(idx.matches(r["text"]) for r in train + dev):
         raise ValueError("Empty split or held-out overlap")
     validate(train + dev)
+    checks(train, dev)
     if {r["family"] for r in train} & {r["family"] for r in dev}:
         raise ValueError("Shared family")
     if len({norm(r["text"]) for r in train + dev}) != len(train + dev):

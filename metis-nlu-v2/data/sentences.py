@@ -4,6 +4,7 @@ import re
 from collections import defaultdict
 from pathlib import Path
 
+from .localization import spoken
 from .schema import LABELS
 from .templates import VALUES
 from .patterns import TITLES, TASKS, TITLE_GROUPS
@@ -79,6 +80,13 @@ def draw(label, lang, template, origin, rng, titles):
     text, spans, last = "", [], 0
     hi = lang == "hinglish"
     pair = rng.choice(RENAME) if label=="RENAME_TASK" else None
+    def connector(words):
+        if hi and text.endswith(" baje"):
+            return re.sub(r"^ pe\b", "", words)
+        if hi and text.endswith(("kal", "parso")):
+            return re.sub(r"^ ko\b", "", words)
+        return words
+
     for match in MARK.finditer(template):
         prefix = template[last:match.start()]
         last = match.end()
@@ -93,6 +101,8 @@ def draw(label, lang, template, origin, rng, titles):
                 value = rng.choice(VALUES["person"])
             elif code == "D":
                 value = rng.choice(DAY + (["kal","parso"] if hi else []))
+            elif code == "T" and hi:
+                value = spoken(rng, label == "CREATE_ALARM")
             elif code == "T":
                 hours = range(5,11) if label=="CREATE_ALARM" else range(7,12)
                 value = str(rng.choice(hours)) + rng.choice(["",":15",":30",":45"]) + rng.choice(
@@ -129,10 +139,10 @@ def draw(label, lang, template, origin, rng, titles):
                 if code=="V":
                     value = ARTICLE.get(value, value)
         quote = code in ("A","N") and not hi and label not in ("UNKNOWN",)
-        text += prefix + ('"' if quote else "")
+        text += connector(prefix) + ('"' if quote else "")
         if label != "UNKNOWN" and tag:
             spans.append(dict(slot=tag, start=len(text), end=len(text)+len(value), value=value))
         text += value + ('"' if quote else "")
-    text += template[last:]
+    text += connector(template[last:])
     return dict(text=text, intent=label, slots=spans, language=lang, source=origin[0],
                 reference=f"{label}.{lang}.{origin[1]}", style="casual")

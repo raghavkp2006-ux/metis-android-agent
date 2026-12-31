@@ -50,11 +50,11 @@ def legacy(idx, counts):
 
 
 def public_rows():
-    cache = LOCAL / "public_candidates.jsonl"
+    cache = LOCAL / "public_indian.jsonl"
     if not cache.exists():
         save(cache, candidates())
     digest = hashlib.sha256(cache.read_bytes().replace(b"\r\n", b"\n")).hexdigest()
-    if digest != "220f64b3c72c31b2281e22dad1f7a09f58a5821ba1af2b2ba34a00b4b3d44ba0":
+    if digest != "0e90ef64ea61b78b57eebe111013b36936d583e618fec5a046d5c71be473505d":
         raise ValueError("Unreviewed public candidates")
     rows = load(cache)
     for source, ids in PUBLIC_IDS.items():
@@ -63,7 +63,7 @@ def public_rows():
             if r["source"] != source:
                 raise ValueError("Wrong public source")
             if source == "PRESTO":
-                alias = next(a for a in VALUES["person"] if a in r["text"])
+                alias = VALUES["person"][r["reference"] % len(VALUES["person"])]
                 pos = r["text"].index(alias)
                 r["slots"] = [dict(slot="person", start=pos, end=pos+len(alias), value=alias)]
             yield r

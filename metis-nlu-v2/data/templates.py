@@ -1,6 +1,7 @@
 """Each line has train, dev and independent review families, in that order."""
 import re
 
+from .localization import NAMES, spoken
 from .schema import LABELS, SLOTS
 
 GRAMMAR = """
@@ -37,7 +38,7 @@ VALUES = {
     "date": "today,tomorrow,tonight,day after tomorrow,this weekend,next week,next Monday,this Friday,kal,aaj,parso,Monday,Tuesday,Wednesday,Thursday,Friday,Saturday,Sunday".split(",") + [f"{d} {m}" for m in ("March", "July", "October") for d in range(1, 29)],
     "time": [f"{h}{mm} {ap}" for h in range(1, 13) for mm in ("", ":15", ":30", ":45") for ap in ("am", "pm")],
     "duration": [f"{n} {unit}" for n in range(2, 61) for unit in ("minutes", "mins", "seconds")] + ["an hour", "half an hour", "two hours", "ten minutes"],
-    "person": [a+b for a in ("Zy","Vex","Qu","Xo","Bli","Plo","Twi","Kru","Nex","Fizz","Dru","Zor") for b in ("vox","puff","nix","bot","zip","quill","zo","dax")],
+    "person": NAMES,
     "message": "on my way,I'm outside,see you soon,please call back,running late,where are you,reach in ten,kal milte hain,ghar aa gaya,thanks for the notes,ok,send the link,are we still meeting,bring the file,can we talk tomorrow,don't wait for me,call me at five".split(","),
     "priority": ["high", "low", "medium", "urgent", "normal", "top"],
     "verb": "delete,remove,postpone,rename,prioritize,complete,add,delay,reschedule,cancel".split(","),
@@ -88,6 +89,8 @@ def render(label, i, rng, style, *, clause=None, choices=None):
         text += template[last:m.start()]
         key = m[1]
         value = choices[key] if choices and key in choices else rng.choice(VALUES[key])
+        if hi and key == "time" and not choices:
+            value = spoken(rng, label == "CREATE_ALARM")
         if key == "new_name" and value == spans[0]["value"]:
             value = "updated " + value
         if label != "UNKNOWN":

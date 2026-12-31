@@ -5,6 +5,7 @@ from unittest.mock import patch
 from collections import Counter
 from data.build import draft, scale_inventory
 from data.annotations import audit, skeleton, decode
+from data.localization import checks, check_clock, spoken, RESERVED, KIN, FIRST
 from data.grouping import components
 from data.patterns import BANK, TITLES
 from data.privacy import substitute
@@ -15,10 +16,41 @@ from eval.baseline import audit as baseline_audit
 
 
 class DataTests(unittest.TestCase):
+    def test_spoken_clock(self):
+        for text in ["subah 7 baje", "shaam saade 5 baje", "8 baje", "raat 10 baje",
+                     "dopahar 1 baje", "subah 9:00 am", "raat 12 baje"]:
+            check_clock(text)
+        for text in ["subah 2 baje", "shaam 10 baje", "raat saade 5 baje",
+                     "subah 8 pm", "shaam 6:30 am", "raat 13 baje",
+                     "subah 7 am baje", "raat 8 baje baje", "dopahar 9 baje"]:
+            with self.subTest(text=text), self.assertRaises(ValueError):
+                check_clock(text)
+        rng = random.Random(99)
+        for i in range(500):
+            value = spoken(rng, i % 2)
+            self.assertTrue(value.endswith(" baje"))
+            check_clock(value)
+
+    def test_person_checks(self):
+        self.assertFalse(set(RESERVED) & set(FIRST + KIN))
+        def make(text, code="-"):
+            return dict(text=text, language="hinglish", slots=decode(text, code))
+        train = [make("Mom ko call karo", "p0"), make("subah 7 baje uthana", "t0-2")]
+        dev = [make(name + " ko phone lagao", "p0") for name in RESERVED]
+        checks(train, dev)
+        for row in [make("call " + "Xo" + "vox"), make("text " + RESERVED[0].lower()),
+                    make("call Placeholder", "p1"), make("raat 4 baje", "t0-2")]:
+            with self.assertRaises(ValueError):
+                checks(train+[row], dev)
+        with self.assertRaises(ValueError):
+            checks(train, dev[1:])
+        with self.assertRaises(ValueError):
+            checks(train+[make("7 pm", "t0-1")], dev)
+
     def test_matching(self):
-        index = Index(["please delete my lab notes", "Ｄial Zynix!"])
+        index = Index(["please delete my lab notes", "Ｄial Rahul!"])
         for text in ("please DELETE my lab-notes", "please delte my lab notes",
-                     "my lab notes please delete", "dial zynix"):
+                     "my lab notes please delete", "dial rahul"):
             self.assertTrue(index.matches(text))
         self.assertFalse(index.matches("plan my day"))
         self.assertEqual(norm("Hello,  THERE!"), "hello there")
@@ -71,7 +103,7 @@ class DataTests(unittest.TestCase):
         sample = load(LOCAL / "sample100.jsonl")
         previous = LOCAL / "previous_sample.jsonl"
         exclude = {norm(r["text"]) for r in load(previous)} if previous.exists() else set()
-        self.assertEqual(sample, random.Random(314159).sample(
+        self.assertEqual(sample, random.Random(271828).sample(
             [r for r in rows if norm(r["text"]) not in exclude], 100))
         self.assertFalse(exclude & {norm(r["text"]) for r in sample})
         self.assertEqual(sum(r["language"]=="hinglish" for r in rows),700)
@@ -100,7 +132,7 @@ class DataTests(unittest.TestCase):
 
     def test_cross_source_grouping(self):
         rows = [dict(text=t, slots=decode(t,"p1"), source=src)
-                for t,src in [("call Zynix", "PRESTO"), ("call Plonix", "Qwen3")]]
+                for t,src in [("call Rahul", "PRESTO"), ("call Priya", "Qwen3")]]
         self.assertEqual(len(components(rows)),1)
         self.assertEqual(rows[0]["family"],rows[1]["family"])
 
