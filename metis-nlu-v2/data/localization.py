@@ -126,7 +126,7 @@ def checks(train, dev):
             hi = r["language"] == "hinglish"
             if hi:
                 check_clock(text)
-            for s in r["slots"]:
+            for s in r["slots"] or []:
                 v = s["value"]
                 if s["slot"] == "person":
                     name = re.sub(r"^(?:dr|prof)\.?\s+", "", v, flags=re.I)

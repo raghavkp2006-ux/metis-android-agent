@@ -96,10 +96,19 @@ def review_table(rows, name):
     return "\n".join(lines) + "\n"
 
 
-def protected(preview=False, draft=True):
+def protected(preview=False, draft=True, summary=None):
     texts = []
     for i, path in enumerate(files(preview)):
-        part = [s for s, _ in records(path)]
+        part = []
+        ai_count = 0
+        for text, meta in records(path):
+            part.append(text)
+            if i == 4 and (meta.get("author") or "").strip().casefold() == "ai_claude":
+                ai_count += 1
+        if summary is not None:
+            summary[path.name] = {"rows": len(part)}
+            if i == 4:
+                summary[path.name]["ai_claude"] = ai_count
         if i == 4 and not 30 <= len(part) <= 50:
             raise ValueError("Expected 30–50 personal phrases")
         texts.extend(part)
@@ -108,9 +117,9 @@ def protected(preview=False, draft=True):
     return Index(texts)
 
 
-def verify(preview=False):
-    idx = protected(preview)
-    train, dev = [load(LOCAL / (name + ".jsonl")) for name in ("train", "dev")]
+def verify(preview=False, *, directory=LOCAL, summary=None):
+    idx = protected(preview, summary=summary)
+    train, dev = [load(directory / (name + ".jsonl")) for name in ("train", "dev")]
     if not train or not dev or any(idx.matches(r["text"]) for r in train + dev):
         raise ValueError("Empty split or held-out overlap")
     validate(train + dev)
@@ -122,7 +131,7 @@ def verify(preview=False):
     dev_index = Index(r["text"] for r in dev)
     if any(dev_index.matches(r["text"]) for r in train):
         raise ValueError("Near duplicate across splits")
-    return hashlib.sha256(b"".join((LOCAL / f"{name}.jsonl").read_bytes()
+    return hashlib.sha256(b"".join(((LOCAL if name == "slot_review" else directory) / f"{name}.jsonl").read_bytes()
                                    for name in ("train", "dev", "slot_review"))).hexdigest()
 
 

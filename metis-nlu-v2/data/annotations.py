@@ -58,7 +58,7 @@ def reviewed(pool):
 
 def skeleton(row):
     text = row["text"]
-    for s in reversed(row["slots"]):
+    for s in reversed(row["slots"] or []):
         text = text[:s["start"]] + " SLOT" + s["slot"] + " " + text[s["end"]:]
     key = norm(text)
     return re.sub(r"^(?:(?:please|pls|um|yo|hey|bhai|yaar|zara|suno|abhi|fatafat|can you|could you) )+"

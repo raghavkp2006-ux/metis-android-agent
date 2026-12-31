@@ -8,7 +8,7 @@ from .annotations import skeleton
 from .check import norm
 
 
-def components(rows):
+def components(rows, shape=skeleton):
     parent = list(range(len(rows)))
 
     def root(i):
@@ -23,7 +23,11 @@ def components(rows):
             parent[max(a, b)] = min(a, b)
 
     keys = [norm(r["text"]) for r in rows]
-    patterns = [skeleton(r) for r in rows]
+    patterns = [shape(r) for r in rows]
+    templates = {}
+    for i, r in enumerate(rows):
+        if r.get("template"):
+            join(i, templates.setdefault(r["template"], i))
     for seq, cutoff in [(keys, 87), ([" ".join(sorted(k.split())) for k in keys], 87),
                         (patterns, 93)]:
         for i, key in enumerate(seq):
