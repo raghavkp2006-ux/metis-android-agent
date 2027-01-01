@@ -5,7 +5,7 @@ from pathlib import Path
 import re
 import tempfile
 
-from harness import Device, POLICY, verify
+from harness import Device, POLICY, run, verify
 
 TESTS = (
     "ActionContactPermissionScreenTest#rationaleIsVisibleBeforePermissionCallbackAndSkipDoesNotPrompt",
@@ -34,6 +34,11 @@ def main():
     device.install(test, POLICY["test_package"], verified["test_sha256"])
     with tempfile.TemporaryDirectory() as temp:
         device.installed_target(verified["app_sha256"], verified["test_sha256"], Path(temp))
+    # These tests exercise proposal review, acceptance and undo. The Android permission
+    # dialog belongs to the separate fresh-install release checks. Only grant this on
+    # the verified emulator to the isolated app whose installed hash we just checked.
+    run([device.adb, "-s", serial, "shell", "pm", "grant", POLICY["target_package"],
+         "android.permission.POST_NOTIFICATIONS"])
     logs = Path("app/build/reports/release-ui")
     logs.mkdir(parents=True, exist_ok=True)
     failures = []
