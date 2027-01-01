@@ -56,7 +56,7 @@ jobs:
           if-no-files-found: warn
 
   release-ui:
-    name: Release UI regressions (API 34)
+    name: Release UI regressions (API 36)
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -82,15 +82,21 @@ jobs:
       - name: Run five required UI tests
         uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: 34
+          api-level: 36
           target: google_apis
           arch: x86_64
           profile: pixel_6
           emulator-port: 5554
+          emulator-boot-timeout: 600
+          ram-size: 4096M
+          heap-size: 512M
           # Avoid the runner's deprecated swiftshader_indirect default on headless hosts.
-          emulator-options: -no-window -gpu swiftshader -feature -Vulkan -no-snapshot -noaudio -no-boot-anim -memory 3072
+          emulator-options: -no-window -gpu swiftshader -feature -Vulkan -no-snapshot -noaudio -no-boot-anim -camera-back none
           disable-animations: true
-          script: python tools/capability_testing/release_ui.py --serial emulator-5554
+          script: |
+            mkdir -p app/build/reports/release-ui
+            adb -s emulator-5554 logcat -b events -b crash -v threadtime > app/build/reports/release-ui/emulator.log 2>&1 &
+            python tools/capability_testing/release_ui.py --serial emulator-5554
       - uses: actions/upload-artifact@v4
         if: always()
         with:
