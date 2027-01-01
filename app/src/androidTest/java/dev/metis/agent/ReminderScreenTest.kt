@@ -61,7 +61,8 @@ class ReminderScreenTest {
             assertTrue(runBlocking { repository.foundation.reminder.observe().first()
                 .single { it.title == title }.schedulingState == "SCHEDULED" })
             composeRule.onNodeWithTag("undo_created_task").performScrollTo().performClick()
-            composeRule.awaitRequestText("Reminder registration cancelled and verified.")
+            composeRule.awaitRequestText("Reminder registration cancelled and verified.",
+                chatSuffix = "\nWhat would you like to check next?")
             assertTrue(runBlocking { repository.foundation.reminder.observe().first()
                 .single { it.title == title }.schedulingState == "CANCELLED" })
             composeRule.enterFrontend()

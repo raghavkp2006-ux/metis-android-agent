@@ -69,7 +69,8 @@ class PlannerScreenTest {
         composeRule.scrollToDisplayed(composeRule.activity.getString(R.string.action_accept)).performClick()
         composeRule.awaitRequestText("Approximate reminder registered and verified.", substring = true)
         composeRule.onNodeWithTag("undo_created_task").scrollToDisplayed(composeRule).performClick()
-        composeRule.awaitRequestText("Reminder registration cancelled and verified.")
+        composeRule.awaitRequestText("Reminder registration cancelled and verified.",
+            chatSuffix = "\nWhat would you like to check next?")
         close()
         composeRule.navigateWorkspace("ACTIVITY", "Timeline")
         composeRule.scrollToDisplayed("PLAN ACCEPTED")

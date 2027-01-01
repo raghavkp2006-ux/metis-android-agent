@@ -172,6 +172,8 @@ class PhoneProbeTest {
     }
 
     @Test fun conversations() {
+        // The scripts expect reminder proposals even when this probe runs before notification tests.
+        requireTestNotifications(ui.activity)
         seed()
         val context = ui.activity.applicationContext
         val source = InstrumentationRegistry.getInstrumentation().context.assets
