@@ -24,6 +24,31 @@ import org.junit.Test
 
 class EnglishRulesTest {
     @Test
+    fun cancellationIsTheReminderSubject() {
+        val text = "remind me to cancel my subscription"
+        assertEquals(false, EnglishRules.isNegated(text))
+        val parsed = rules.parse(request(text))
+        assertEquals(AgentIntent.CREATE_REMINDER, parsed.intent)
+        assertTrue(parsed.entities.any { it.rawValue == "cancel my subscription" })
+    }
+
+    @Test
+    fun reminderNegationStillBlocksActions() {
+        listOf(
+            "don't remind me",
+            "do not remind me to cancel my subscription",
+            "cancel my reminder",
+            "remind me to cancel my subscription, never mind",
+            "remind me to cancel my subscription and stop",
+        ).forEach { text ->
+            assertTrue(text, EnglishRules.isNegated(text))
+            val parsed = rules.parse(request(text))
+            assertTrue(text, parsed.negated)
+            assertEquals(text, AgentIntent.UNKNOWN, parsed.intent)
+        }
+    }
+
+    @Test
     fun conversationalCommandsKeepExactSlotsAndBlockNegation() {
         val commands = mapOf(
             "rename Study to physics" to listOf("Study", "physics"),
