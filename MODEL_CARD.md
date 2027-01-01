@@ -23,4 +23,16 @@ On METIS v1 the classifier predicted an action on **8 of 11 negations** and **2 
 
 The vocabulary and IDF values matched a reconstruction from 2,514 candidate training inputs from the cleaned pool and selected v1 data rows. That check cannot establish the complete training history. The comparison excluded the legacy test split from headline results because screening found a near match to a candidate training input at the 87% similarity cutoff.
 
-The MuRIL experiment **failed the safety gate**. On METIS v1 it made three destructive errors against a requirement of zero. It is not shipped. The [retired Phase 15 experiments](archive/legacy_ml/README.md) are separate from the current classifier.
+## Why TF-IDF remains bundled
+
+TF-IDF was already in the app when the MuRIL replacement was evaluated. The replacement had to improve macro-F1 on every comparable set, make zero destructive errors and avoid increasing actions on negated or vague inputs. On METIS v1, MuRIL improved macro-F1 from 0.7181 to 0.8613 but made three destructive errors. It failed and is not shipped. **TF-IDF's one destructive error would also fail the zero-error criterion.** Retaining the baseline does not certify it as safe.
+
+### What the app checks
+
+A model prediction cannot execute a new action. [Proposal controls](app/src/main/java/dev/metis/agent/presentation/navigation/TaskRequestActions.kt) require an explicit Accept. [RequestViewModel](app/src/main/java/dev/metis/agent/presentation/navigation/RequestViewModel.kt) checks the pending proposal in single requests and [conversations](app/src/main/java/dev/metis/agent/domain/agent/EnglishConversationState.kt). Each part of a compound request needs its own acceptance. This applies to task changes, reminders, promises, plans, alarms, timers, calls and messages. Retrying or undoing an already accepted operation is separate from interpreting a new command.
+
+For the five destructive labels, [ConfirmedTaskAgent](app/src/main/java/dev/metis/agent/domain/agent/ConfirmedTaskAgent.kt) adds an earlier check. When the classifier supplies the intent, the agent asks for clarification instead of producing an immediately actionable proposal. Rename and prioritize both map to UPDATE_TASK. A command recognized directly by rules can reach review without this extra question. A user can still accept an incorrect proposal.
+
+The [fallback integration tests](app/src/test/java/dev/metis/agent/ml/NluFallbackIntegrationTest.kt) force each destructive label through text and voice with a matching task. They check for a follow-up, no proposal, no completed action and no store acceptance. [Task acceptance](app/src/test/java/dev/metis/agent/ConfirmedTaskAgentTest.kt) and [compound request tests](app/src/test/java/dev/metis/agent/EnglishConversationStateTest.kt) cover proposal identity and independent acceptance. These checks do not measure how often a person catches errors.
+
+The [retired Phase 15 experiments](archive/legacy_ml/README.md) are separate from the current classifier.

@@ -40,7 +40,7 @@ class TaskActionScreenTest {
         try {
             composeRule.enterFrontend()
             composeRule.onNodeWithTag("composer_input").performTextInput("complete task: $title")
-            composeRule.onNodeWithTag("send_request").performClick()
+            composeRule.sendComposerRequest()
             composeRule.awaitRequestProposal("task_completion_proposal") {
                 (it.action as? TaskAction)?.mutation is TaskMutation.Complete
             }
@@ -80,7 +80,7 @@ class TaskActionScreenTest {
         try {
             composeRule.enterFrontend()
             composeRule.onNodeWithTag("composer_input").performTextInput("add a task to $title")
-            composeRule.onNodeWithTag("send_request").performClick()
+            composeRule.sendComposerRequest()
             composeRule.awaitRequestProposal("task_proposal") {
                 (it.action as? TaskAction)?.mutation is TaskMutation.Create
             }
@@ -90,7 +90,7 @@ class TaskActionScreenTest {
             assertTrue(runBlocking { repository.observeTasks().first().none { it.title == title } })
             composeRule.enterFrontend()
             composeRule.onNodeWithTag("composer_input").performTextInput("add a task to $title")
-            composeRule.onNodeWithTag("send_request").performClick()
+            composeRule.sendComposerRequest()
             composeRule.awaitRequestProposal("task_proposal") {
                 (it.action as? TaskAction)?.mutation is TaskMutation.Create
             }

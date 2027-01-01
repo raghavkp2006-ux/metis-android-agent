@@ -49,7 +49,7 @@ class ReminderScreenTest {
             composeRule.enterFrontend()
             composeRule.onNodeWithTag("composer_input")
                 .performTextInput("remind me tomorrow at 08:00 to $title")
-            composeRule.onNodeWithTag("send_request").performClick()
+            composeRule.sendComposerRequest()
             composeRule.awaitCondition("reminder proposal") {
                 composeRule.onAllNodesWithTag("reminder_proposal").fetchSemanticsNodes().isNotEmpty()
             }

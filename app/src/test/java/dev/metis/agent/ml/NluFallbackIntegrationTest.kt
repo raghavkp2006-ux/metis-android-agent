@@ -193,6 +193,32 @@ class NluFallbackIntegrationTest {
     }
 
     @Test
+    fun everyDestructiveFallbackRequiresClarificationBeforeAnyProposal(): Unit = runBlocking {
+        val labels = setOf("COMPLETE_TASK", "DELETE_TASK", "POSTPONE_TASK", "RENAME_TASK", "PRIORITIZE_TASK")
+        assertEquals(labels, NluIntentClassifier.DESTRUCTIVE_INTENTS)
+        val target = RevisionTarget(EntityReference(MemoryEntityType.TASK, UUID.randomUUID()), 1)
+        for (label in labels) {
+            forcePrediction(label)
+            for (source in listOf(InputSource.TEXT, InputSource.VOICE)) {
+                val store = FakeTaskStore()
+                store.completion = CompletionSelection.Selected("buy milk", target)
+                val agent = ConfirmedTaskAgent(FakeReads(), store, zone = { zone })
+                val input = AgentRequest(UUID.randomUUID(), "buy milk", source, now)
+                val prediction = EnglishRules { zone }.classify(input)
+                val case = "$label via $source"
+                assertTrue(case, prediction.isUnderstoodByLm)
+                assertEquals(case, NluIntentClassifier.mapModelLabel(label), prediction.intent)
+                val result = agent.process(input)
+                assertEquals(case, AgentResultStatus.FOLLOW_UP, result.status)
+                assertEquals(case, setOf("task_confirmation"), result.followUp?.missingFields)
+                assertTrue(case, result.proposals.isEmpty())
+                assertTrue(case, result.completedActions.isEmpty())
+                assertEquals(case, 0, store.acceptances)
+            }
+        }
+    }
+
+    @Test
     fun destructiveTierSuggestionsAlwaysGetConfirmationStep(): Unit = runBlocking {
         val store = FakeTaskStore()
         val target = RevisionTarget(EntityReference(MemoryEntityType.TASK, UUID.randomUUID()), 1)
@@ -577,6 +603,7 @@ class NluFallbackIntegrationTest {
     }
 
     private inner class FakeTaskStore : AcceptedTaskStore {
+        var acceptances = 0
         var decryptions = 0
         var completion: CompletionSelection = CompletionSelection.Unavailable
         override suspend fun resolveCompletion(title: String): CompletionSelection {
@@ -589,6 +616,7 @@ class NluFallbackIntegrationTest {
             screenContext = request.screenContext, conversationId = request.conversationId
         )
         override suspend fun accept(proposal: ActionProposal, confirmationId: UUID): ActionReceipt {
+            acceptances++
             return ActionReceipt(
                 UUID.randomUUID(), proposal.action.identity, ActionType.TASK,
                 ReceiptOutcome(ActionStatus.SUCCEEDED, now, now, OutcomeVerification.VERIFIED_LOCAL),

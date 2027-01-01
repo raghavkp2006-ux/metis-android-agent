@@ -9,6 +9,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performClick
@@ -92,6 +93,12 @@ internal fun <A : ComponentActivity> AndroidComposeTestRule<ActivityScenarioRule
     onNodeWithTag("workspace_$workspace").performScrollTo().performClick()
     reloadWorkspaceRecords()
     if (section != null) onNodeWithText(section).performScrollTo().performClick()
+}
+
+/** Invoke the visible Send button directly while IME transitions can move its touch coordinates. */
+internal fun ComposeTestRule.sendComposerRequest() {
+    onNodeWithTag("send_request").assertIsDisplayed().assertIsEnabled()
+        .performSemanticsAction(SemanticsActions.OnClick)
 }
 
 /** Wait for the real action, then expose its result in the lazy conversation before asserting text. */

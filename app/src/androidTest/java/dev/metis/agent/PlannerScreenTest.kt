@@ -62,7 +62,7 @@ class PlannerScreenTest {
         composeRule.onNodeWithTag("plan_reminder_${block.metadata.id}")
             .scrollToDisplayed(composeRule).performClick()
         composeRule.onNodeWithTag("composer_input").assertTextContains("Remind me", substring = true)
-        composeRule.onNodeWithTag("send_request").performClick()
+        composeRule.sendComposerRequest()
         awaitReminderProposal()
         composeRule.scrollToDisplayed("Approximate · may be late.")
         assertTrue(runBlocking { repository.foundation.reminder.observe().first().isEmpty() })
@@ -96,7 +96,7 @@ class PlannerScreenTest {
     private fun submit(text: String) {
         composeRule.enterFrontend()
         composeRule.onNodeWithTag("composer_input").performTextInput(text)
-        composeRule.onNodeWithTag("send_request").performClick()
+        composeRule.sendComposerRequest()
     }
 
     private fun awaitPlanProposal() {
