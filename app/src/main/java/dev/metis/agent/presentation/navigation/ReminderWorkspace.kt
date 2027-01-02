@@ -21,7 +21,7 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
-import dev.metis.agent.domain.agent.AcceptedReminderStore
+import dev.metis.agent.data.storage.LocalAcceptedReminderStore
 import dev.metis.agent.domain.agent.ReminderHistoryEntry
 import dev.metis.agent.domain.agent.UndoResult
 import dev.metis.agent.platform.AndroidReminderPlatform
@@ -40,7 +40,7 @@ internal data class ReminderWorkspaceState(
     val failed: Boolean = false, val message: String? = null, val loading: Boolean = true,
 )
 
-internal class ReminderWorkspaceModel(private val store: AcceptedReminderStore) : ViewModel() {
+internal class ReminderWorkspaceModel(private val store: LocalAcceptedReminderStore) : ViewModel() {
     private val state = MutableStateFlow(ReminderWorkspaceState())
     val uiState = state.asStateFlow()
     private var observation: Job? = null
@@ -65,6 +65,17 @@ internal class ReminderWorkspaceModel(private val store: AcceptedReminderStore) 
         val result = entry.receipt?.let { store.undo(it) } ?: store.cancel(entry.actionId)
         if (result == UndoResult.UNDONE) "Reminder registration cancelled and verified."
         else "Cancellation unavailable: the reminder changed or delivery already occurred."
+    }
+
+    fun delete(entry: ReminderHistoryEntry) = perform {
+        if (entry.receipt?.let { store.moveToTrash(it) } == UndoResult.UNDONE)
+            "Cancelled and moved to Trash for 30 days."
+        else "Unable to delete. Reload to check the reminder."
+    }
+
+    fun restore(entry: ReminderHistoryEntry) = perform {
+        if (store.restoreCancelled(entry.actionId)) "History restored. Send a new request to schedule again."
+        else "Restore unavailable. The reminder changed or expired."
     }
 
     private fun perform(operation: suspend () -> String) {
@@ -113,18 +124,22 @@ internal fun ReminderWorkspace() {
         }
         else -> {
             if (state.entries.isEmpty()) Text("No accepted reminders yet.")
-            state.entries.take(MAX_ROWS).forEach { ReminderRow(it, state.busy, model) }
+            state.entries.forEach { ReminderRow(it, state.busy, model) }
         }
     }
     state.message?.let { Text(it) }
 }
-private const val MAX_ROWS = 20
 
 @Composable
 private fun ReminderRow(entry: ReminderHistoryEntry, busy: Boolean, model: ReminderWorkspaceModel) {
     Text(entry.title)
     Text(entry.trigger)
     Text(if (entry.status == "FIRED") "Notification posting verified; reading is unknown." else entry.status)
+    if (entry.receipt != null) SecondaryButton("Delete to Trash", { model.delete(entry) }, enabled = !busy)
+    if (entry.status == "TRASHED") {
+        Text("Restore within 30 days. Notifications will stay cancelled.")
+        SecondaryButton("Restore as cancelled", { model.restore(entry) }, enabled = !busy)
+    }
     if (entry.pending) SecondaryButton("Retry accepted reminder", { model.retry(entry) }, enabled = !busy)
     if (entry.pending || entry.receipt != null) SecondaryButton("Cancel accepted reminder",
         { model.cancel(entry) }, enabled = !busy)

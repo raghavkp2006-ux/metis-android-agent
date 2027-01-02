@@ -6,6 +6,12 @@ This repository is a development-stage Android scaffold. It is not ready for pro
 
 Use the repository's GitHub **Security -> Report a vulnerability** feature when private vulnerability reporting is enabled. If it is unavailable, open an issue requesting a private reporting channel without posting exploit details, personal content, credentials, or keys. No response-time guarantee is currently established.
 
+## Reminder recovery
+
+Boot recovery and notification workers require a scheduled reminder matching the original verified receipt and revision. Undo and Delete persist a cancellation record. A late worker checks it again before posting. Privacy deletion removes the reminder and redacts personal history.
+
+Delete to Trash stores the 30-day deadline in the encrypted cancellation record. Restore as cancelled appends a separate local receipt and audit entry. The original cancellation stays intact. A new request is required to schedule again. Expired entries are ineligible for restore and are purged during reminder reconciliation or boot recovery. This uses the existing Room v12 schema.
+
 ## Current controls
 
 No internet permission, remote endpoint, account credentials or release signing key is included. Runtime permissions cover notifications, microphone input and optional contact lookup. Denial leaves unrelated features usable. WorkManager contributes normal wake-lock, boot, network-state and foreground-service declarations. Backup/transfer and cleartext traffic remain disabled. Schema v12 stores local records in app-private Room with Keystore-encrypted personal fields and authenticated row/column bindings. Linked-content deletion redacts history and preserves deduplication tombstones. Key loss and encryption failures fail closed; no destructive schema fallback or personal-content logging is installed. Debug seeding/inspection and Compose tooling remain excluded from release.

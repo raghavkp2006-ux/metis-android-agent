@@ -19,8 +19,8 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.FixMethodOrder
 import org.junit.Test
-import org.junit.After
-import org.junit.Ignore
+import org.junit.Assume.assumeTrue
+import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.runner.RunWith
 import org.junit.runners.MethodSorters
 
@@ -28,13 +28,10 @@ import org.junit.runners.MethodSorters
 @FixMethodOrder(MethodSorters.NAME_ASCENDING)
 @RunWith(AndroidJUnit4::class)
 class ReminderRestartTest {
-    @After fun cleanup() = runBlocking {
-        val context = ApplicationProvider.getApplicationContext<android.content.Context>()
-        WorkManager.getInstance(context).cancelAllWork().result.get()
-        PersonalStorage.repository(context).database.clearAllTables()
-    }
-    @Ignore("Run the two restart stages with a host process/reboot harness; ordinary instrumentation cannot preserve state across per-test cleanup.")
+    private val stage get() = InstrumentationRegistry.getArguments().getString("rebootStage")
+
     @Test fun stage1RegisterForHostRestart(): Unit = runBlocking {
+        assumeTrue(stage == "1")
         val context = ApplicationProvider.getApplicationContext<android.content.Context>()
         requireTestNotifications()
         val repository = PersonalStorage.repository(context)
@@ -44,13 +41,23 @@ class ReminderRestartTest {
             InputSource.TEXT, Instant.now()))
         val receipt = agent.accept(result.proposals.single()).completedActions.single()
         val id = receipt.affectedEntities.single().id.toString()
+        val platform = AndroidReminderPlatform(context)
+        val store = ReminderRuntime.store(context)
+        val other = agent.process(AgentRequest(UUID.randomUUID(), "remind me tomorrow at 22:00 to Synthetic undo",
+            InputSource.TEXT, Instant.now()))
+        val undone = agent.accept(other.proposals.single()).completedActions.single()
+        assertEquals(dev.metis.agent.domain.agent.UndoResult.UNDONE, store.undo(undone))
+        // Simulate a lost registration. Only the boot receiver should put it back.
+        platform.cancel(UUID.fromString(id))
+        WorkManager.getInstance(context).pruneWork().result.get()
+        assertTrue(platform.registration(UUID.fromString(id)) == null)
         val prefs = context.getSharedPreferences("restart-probe", android.content.Context.MODE_PRIVATE)
-        assertTrue(prefs.edit().putString("reminder", id).putString("action", receipt.identity.id.toString()).commit())
-        assertEquals(ReminderWorkState.QUEUED, AndroidReminderPlatform(context).registration(UUID.fromString(id))?.state)
+        assertTrue(prefs.edit().putString("undone", undone.identity.id.toString())
+            .putString("reminder", id).putString("action", receipt.identity.id.toString()).commit())
     }
 
-    @Ignore("Run the two restart stages with a host process/reboot harness; ordinary instrumentation cannot preserve state across per-test cleanup.")
     @Test fun stage2VerifyAndCleanAfterHostRestart(): Unit = runBlocking {
+        assumeTrue(stage == "2")
         val context = ApplicationProvider.getApplicationContext<android.content.Context>()
         val prefs = context.getSharedPreferences("restart-probe", android.content.Context.MODE_PRIVATE)
         val id = UUID.fromString(requireNotNull(prefs.getString("reminder", null)))
@@ -59,6 +66,12 @@ class ReminderRestartTest {
         val store = ReminderRuntime.store(context)
         try {
             assertEquals(ReminderWorkState.QUEUED, AndroidReminderPlatform(context).registration(id)?.state)
+            val undone = UUID.fromString(prefs.getString("undone", null))
+            val cancelled = store.history().first().single { it.actionId == undone }
+            assertEquals("CANCELLED", cancelled.status)
+            val platform = AndroidReminderPlatform(context)
+            assertTrue(platform.registration(cancelled.reminderId) == null)
+            assertTrue(!platform.posted(cancelled.reminderId))
             store.reconcile()
             val entry = store.history().first().single { it.actionId == action }
             assertEquals("SCHEDULED", entry.status)
@@ -66,6 +79,9 @@ class ReminderRestartTest {
             assertTrue(!AndroidReminderPlatform(context).posted(id))
         } finally {
             store.cancel(action)
+            repository.foundation.reminder.observe().first().filter { it.title == "Synthetic undo" }.forEach {
+                repository.foundation.reminder.delete(it.metadata.id, it.metadata.revision)
+            }
             repository.foundation.reminder.observe().first().single { it.metadata.id == id.toString() }.let {
                 repository.foundation.reminder.delete(it.metadata.id, it.metadata.revision)
             }

@@ -239,6 +239,177 @@ class ReminderStoreTest {
         }
     }
 
+    @Test fun bootRestoresOnlyMissingWorkAndPreservesUndo(): Unit = runBlocking {
+        StorageTestFixture().use { f ->
+            val rig = ReminderRig(f)
+            val receipt = rig.store.accept(rig.proposal(), UUID.randomUUID())
+            rig.store.restoreAfterBoot()
+            assertEquals(1, rig.platform.schedules)
+            rig.platform.registrations.clear()
+            val first = async { rig.newStore().restoreAfterBoot() }
+            val second = async { rig.newStore().restoreAfterBoot() }
+            first.await()
+            second.await()
+            assertEquals(2, rig.platform.schedules)
+            assertEquals(1, rig.platform.registrations.size)
+            assertEquals(UndoResult.UNDONE, rig.store.undo(receipt))
+            assertTrue(rig.platform.registrations.isEmpty())
+        }
+    }
+
+    @Test fun bootNeverRevivesCancelledWorkEvenWhenOverdue(): Unit = runBlocking {
+        StorageTestFixture().use { f ->
+            val rig = ReminderRig(f)
+            val receipt = rig.store.accept(rig.proposal(), UUID.randomUUID())
+            assertEquals(UndoResult.UNDONE, rig.store.undo(receipt))
+            rig.newStore().restoreAfterBoot()
+            rig.clock.now = rig.clock.now.plusSeconds(86_400)
+            rig.newStore().restoreAfterBoot()
+            assertEquals(1, rig.platform.schedules)
+            assertEquals(0, rig.platform.posts)
+            assertEquals("CANCELLED", rig.store.history().first().single().status)
+        }
+    }
+
+    @Test fun bootSkipsTerminalAndRunningRegistrations(): Unit = runBlocking {
+        StorageTestFixture().use { f ->
+            val rig = ReminderRig(f)
+            rig.store.accept(rig.proposal(), UUID.randomUUID())
+            val id = rig.platform.registrations.keys.single()
+            for (state in listOf(ReminderWorkState.RUNNING, ReminderWorkState.FINISHED,
+                ReminderWorkState.CANCELLED, ReminderWorkState.FAILED)) {
+                rig.platform.registrations[id] = ReminderRegistration("existing", state)
+                rig.store.restoreAfterBoot()
+                assertEquals(state, rig.platform.registration(id)?.state)
+            }
+            assertEquals(1, rig.platform.schedules)
+            assertEquals(0, rig.platform.posts)
+        }
+    }
+
+    @Test fun bootPostsMissingOverdueOnceAndSkipsCompletedReminder(): Unit = runBlocking {
+        StorageTestFixture().use { f ->
+            val rig = ReminderRig(f)
+            rig.store.accept(rig.proposal(), UUID.randomUUID())
+            val id = rig.platform.registrations.keys.single()
+            rig.platform.registrations.clear()
+            rig.clock.now = rig.clock.now.plusSeconds(86_400)
+            val first = async { rig.newStore().restoreAfterBoot() }
+            val second = async { rig.newStore().restoreAfterBoot() }
+            first.await()
+            second.await()
+            rig.platform.cancel(id) // Simulate a dismissed notification after durable delivery.
+            rig.newStore().restoreAfterBoot()
+            assertEquals(1, rig.platform.posts)
+            assertEquals(1, rig.platform.schedules)
+            assertEquals("FIRED", rig.store.history().first().single().status)
+            assertEquals(1, f.repository.foundation.event.observe().first().count { it.type == "REMINDER_TRIGGERED" })
+        }
+    }
+
+    @Test fun bootRecheckAndLateWorkerShareOneDeliveryClaim(): Unit = runBlocking {
+        StorageTestFixture().use { f ->
+            val rig = ReminderRig(f)
+            rig.store.accept(rig.proposal(), UUID.randomUUID())
+            val id = rig.platform.registrations.keys.single()
+            val trigger = f.repository.foundation.reminder.observe().first().single().triggerAt
+            assertEquals(trigger, rig.newStore().restoreAfterBoot())
+            rig.clock.now = Instant.ofEpochMilli(trigger + 1)
+            val recheck = async { rig.newStore().restoreAfterBoot() }
+            val worker = async { ReminderDelivery(rig.store.records, rig.platform).deliver(id) }
+            assertNull(recheck.await())
+            assertTrue(worker.await())
+            assertEquals(1, rig.platform.posts)
+            assertEquals(1, rig.platform.schedules)
+            assertEquals("FIRED", rig.store.history().first().single().status)
+        }
+    }
+
+    @Test fun bootDeliversPastDueQueuedWorkWithoutSchedulingAgain(): Unit = runBlocking {
+        StorageTestFixture().use { f ->
+            val rig = ReminderRig(f)
+            rig.store.accept(rig.proposal(), UUID.randomUUID())
+            rig.clock.now = rig.clock.now.plusSeconds(86_400)
+            assertNull(rig.store.restoreAfterBoot())
+            assertNull(rig.newStore().restoreAfterBoot())
+            assertEquals(1, rig.platform.posts)
+            assertEquals(1, rig.platform.schedules)
+        }
+    }
+
+    @Test fun bootSkipsAlreadyPostedAndDeniedReminders(): Unit = runBlocking {
+        StorageTestFixture().use { f ->
+            val rig = ReminderRig(f)
+            rig.store.accept(rig.proposal(), UUID.randomUUID())
+            val id = rig.platform.registrations.keys.single()
+            rig.platform.registrations.clear()
+            rig.platform.available = false
+            rig.store.restoreAfterBoot()
+            rig.platform.available = true
+            rig.platform.post(id, "Synthetic posted reminder")
+            rig.store.restoreAfterBoot()
+            rig.clock.now = rig.clock.now.plusSeconds(86_400)
+            rig.store.restoreAfterBoot()
+            assertEquals(1, rig.platform.posts)
+            assertEquals(1, rig.platform.schedules)
+            assertTrue(rig.platform.posted(id))
+        }
+    }
+
+    @Test fun bootAndLateWorkerIgnorePrivacyDeletedReminder(): Unit = runBlocking {
+        StorageTestFixture().use { f ->
+            val rig = ReminderRig(f)
+            rig.store.accept(rig.proposal(), UUID.randomUUID())
+            val saved = f.repository.foundation.reminder.observe().first().single()
+            f.repository.foundation.reminder.delete(saved.metadata.id, saved.metadata.revision)
+            rig.checkNoRecovery(UUID.fromString(saved.metadata.id))
+        }
+    }
+
+    @Test fun bootAndLateWorkerRejectReplayedScheduledRowAfterUndo(): Unit = runBlocking {
+        StorageTestFixture().use { f ->
+            val rig = ReminderRig(f)
+            val receipt = rig.store.accept(rig.proposal(), UUID.randomUUID())
+            assertEquals(UndoResult.UNDONE, rig.store.undo(receipt))
+            val cancelled = f.repository.foundation.reminder.observe().first().single()
+            f.repository.foundation.reminder.save(cancelled.copy(schedulingState = "SCHEDULED"))
+            rig.checkNoRecovery(UUID.fromString(cancelled.metadata.id))
+        }
+    }
+
+    @Test fun bootAndLateWorkerIgnoreTrashAndRestoreKeepsCancellation(): Unit = runBlocking {
+        StorageTestFixture().use { f ->
+            val rig = ReminderRig(f)
+            val receipt = rig.store.accept(rig.proposal(), UUID.randomUUID())
+            assertEquals(UndoResult.UNDONE, rig.store.moveToTrash(receipt))
+            val id = receipt.affectedEntities.single().id
+            assertEquals("TRASHED", rig.newStore().history().first().single().status)
+            assertNull(rig.newStore().restoreAfterBoot())
+            assertTrue(rig.newStore().restoreCancelled(receipt.identity.id))
+            assertFalse(rig.store.restoreCancelled(receipt.identity.id))
+            val restored = rig.newStore().history().first().single()
+            assertEquals("CANCELLED", restored.status)
+            assertNull(restored.receipt)
+            rig.checkNoRecovery(id)
+            rig.clock.now = rig.clock.now.plusSeconds(30L * 86_400)
+            assertNull(rig.newStore().restoreAfterBoot())
+            assertEquals("CANCELLED", rig.newStore().history().first().single().status)
+        }
+    }
+
+    @Test fun bootPurgesExpiredTrashAndRejectsRestoreAtThirtyDays(): Unit = runBlocking {
+        StorageTestFixture().use { f ->
+            val rig = ReminderRig(f)
+            val receipt = rig.store.accept(rig.proposal(), UUID.randomUUID())
+            assertEquals(UndoResult.UNDONE, rig.store.moveToTrash(receipt))
+            rig.clock.now = rig.clock.now.plusSeconds(30L * 86_400)
+            assertFalse(rig.newStore().restoreCancelled(receipt.identity.id))
+            rig.checkNoRecovery(receipt.affectedEntities.single().id)
+            assertTrue(f.repository.foundation.reminder.observe().first().isEmpty())
+            assertTrue(rig.store.history().first().isEmpty())
+        }
+    }
+
     @Test fun privacyDeletionPreventsWorkerAndScrubsPersonalPayload(): Unit = runBlocking {
         StorageTestFixture().use { f ->
             val rig = ReminderRig(f)
@@ -260,6 +431,15 @@ private class ReminderRig(private val f: StorageTestFixture) {
     val clock = ReminderTestClock()
     val platform = TestReminderPlatform()
     val store = newStore()
+    suspend fun checkNoRecovery(id: UUID) {
+        platform.registrations.clear()
+        assertNull(newStore().restoreAfterBoot())
+        clock.now = clock.now.plusSeconds(86_400)
+        assertNull(newStore().restoreAfterBoot())
+        assertTrue(ReminderDelivery(newStore().records, platform).deliver(id))
+        assertEquals(1, platform.schedules)
+        assertEquals(0, platform.posts)
+    }
     fun newStore() = LocalAcceptedReminderStore(f.repository, f.database, RecordCodec(f.cipher), platform, clock)
     fun agent() = ConfirmedReminderAgent(ConfirmedTaskAgent(LocalAgentReads(f.repository), f.repository.taskActions),
         store, { ZoneId.of("UTC") })

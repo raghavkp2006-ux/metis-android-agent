@@ -88,7 +88,7 @@ class PlannerScreenTest {
     private fun submit(text: String) {
         composeRule.enterFrontend()
         composeRule.onNodeWithTag("composer_input").performTextInput(text)
-        composeRule.onNodeWithTag("send_request").performClick()
+        composeRule.sendComposerRequest()
     }
 
     private fun close() = composeRule.enterFrontend()

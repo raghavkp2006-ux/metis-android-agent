@@ -24,9 +24,9 @@ class ReminderWorker(context: Context, parameters: WorkerParameters) : Coroutine
 }
 
 object ReminderRuntime {
-    fun store(context: Context): LocalAcceptedReminderStore {
+    fun store(context: Context, clock: java.time.Clock = java.time.Clock.systemUTC()): LocalAcceptedReminderStore {
         val repository = PersonalStorage.repository(context)
         return LocalAcceptedReminderStore(repository, repository.database, RecordCodec(KeystoreFieldCipher()),
-            AndroidReminderPlatform(context))
+            AndroidReminderPlatform(context), clock)
     }
 }

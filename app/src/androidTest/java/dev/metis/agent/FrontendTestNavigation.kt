@@ -9,6 +9,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performClick
@@ -94,9 +95,15 @@ internal fun <A : ComponentActivity> AndroidComposeTestRule<ActivityScenarioRule
     if (section != null) onNodeWithText(section).performScrollTo().performClick()
 }
 
+/** Invoke the visible Send button directly while IME transitions can move its touch coordinates. */
+internal fun ComposeTestRule.sendComposerRequest() {
+    onNodeWithTag("send_request").assertIsDisplayed().assertIsEnabled()
+        .performSemanticsAction(SemanticsActions.OnClick)
+}
+
 /** Wait for the real action, then expose its result in the lazy conversation before asserting text. */
 internal fun <A : ComponentActivity> AndroidComposeTestRule<ActivityScenarioRule<A>, A>.awaitRequestText(
-    text: String, substring: Boolean = false,
+    text: String, substring: Boolean = false, chatSuffix: String = "",
 ) {
     val model = runOnIdle { ViewModelProvider(activity)[RequestViewModel::class.java] }
     awaitState("request result") { model.uiState.value.let { !it.busy && it.result != null } }
@@ -105,8 +112,10 @@ internal fun <A : ComponentActivity> AndroidComposeTestRule<ActivityScenarioRule
         "Expected request text '$text'; request ended with ${result?.status}: ${result?.message}"
     }
     waitForIdle()
-    onNodeWithTag("chat_messages").performScrollToNode(androidx.compose.ui.test.hasText(text, substring = substring))
-    onNodeWithText(text, substring = substring).assertIsDisplayed()
+    // Chat adds guidance to some results. Verify both the raw result above and the visible reply.
+    val reply = text + chatSuffix
+    onNodeWithTag("chat_messages").performScrollToNode(androidx.compose.ui.test.hasText(reply, substring = substring))
+    onNodeWithText(reply, substring = substring).assertIsDisplayed()
 }
 
 /** Wait for the completed request before scrolling its proposal into the lazy chat viewport. */

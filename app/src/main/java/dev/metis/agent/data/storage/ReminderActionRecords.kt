@@ -140,6 +140,23 @@ internal class ReminderActionRecords(
         }
     }
 
+    /** Boot and delayed workers must both see the exact registration the user can still undo. */
+    @Suppress("ReturnCount") // Reject missing, stale and cancelled records before decoding a receipt.
+    suspend fun activeRegistration(reminder: SavedReminder): SavedActionRun? {
+        if (reminder.schedulingState != "SCHEDULED" || reminder.deliveredAt != null) return null
+        val actions = database.actionRun()
+        val row = actions.findByKey(reminder.idempotencyKey) ?: return null
+        val id = UUID.fromString(row.metadata.id)
+        if (actions.find(ReminderActionEncoding.undoId(id).toString()) != null) return null
+        val run = load(id)
+        return run.takeIf {
+            it.actionType == "CREATE_REMINDER" && it.status == "SUCCEEDED" &&
+                it.verification == "VERIFIED_PLATFORM" && it.safeErrorCode != "PERSONAL_DATA_REMOVED" &&
+                it.receipt?.let { json -> JSONObject(json).optLong("revision", -1) } == reminder.metadata.revision &&
+                sameReminder(it, reminder)
+        }
+    }
+
     fun sameReminder(run: SavedActionRun, reminder: SavedReminder): Boolean {
         val data = ReminderActionEncoding.data(run)
         return reminder.metadata.id == run.entityId && reminder.idempotencyKey == run.idempotencyKey &&

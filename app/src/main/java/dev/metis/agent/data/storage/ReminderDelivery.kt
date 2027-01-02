@@ -11,21 +11,23 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import org.json.JSONObject
 
 /** Delivery is a separate durable outcome; a schedule receipt never means a notification was posted. */
 internal class ReminderDelivery(private val records: ReminderActionRecords, private val platform: ReminderPlatform) {
     suspend fun deliver(reminderId: UUID): Boolean = withContext(Dispatchers.IO + NonCancellable) {
+        // A worker and a boot recheck can race between the durable claim and notification readback.
+        dispatch.withLock { claimAndPost(reminderId) }
+    }
+
+    @Suppress("ReturnCount") // Missing work is complete, premature work needs retry, claimed work may post.
+    private suspend fun claimAndPost(reminderId: UUID): Boolean {
         val claim = records.database.withTransaction {
             val reminder = records.reminder(reminderId.toString()) ?: return@withTransaction null
-            if (reminder.schedulingState != "SCHEDULED") return@withTransaction null
-            val originalRow = records.database.actionRun().findByKey(reminder.idempotencyKey)
-                ?: return@withTransaction null
-            val original = records.load(UUID.fromString(originalRow.metadata.id))
-            if (original.status != "SUCCEEDED" || records.clock.millis() < reminder.triggerAt) {
-                return@withTransaction original to false
-            }
-            check(records.sameReminder(original, reminder))
+            val original = records.activeRegistration(reminder) ?: return@withTransaction null
+            if (records.clock.millis() < reminder.triggerAt) return@withTransaction original to false
             val id = ReminderActionEncoding.deliveryId(UUID.fromString(original.metadata.id))
             if (records.database.actionRun().find(id.toString()) == null) {
                 val at = records.clock.millis()
@@ -36,17 +38,17 @@ internal class ReminderDelivery(private val records: ReminderActionRecords, priv
                     metadata = RecordMetadata(id = id.toString(), createdAt = at)))
                 original to true
             } else original to false
-        } ?: return@withContext true
+        } ?: return true
         if (claim.first.status != "SUCCEEDED" || records.clock.millis() <
-            ReminderActionEncoding.data(claim.first).getLong("triggerAt")) return@withContext false
+            ReminderActionEncoding.data(claim.first).getLong("triggerAt")) return false
         finish(reminderId, claim.first, claim.second)
-        true
+        return true
     }
 
     private suspend fun finish(id: UUID, original: SavedActionRun, newClaim: Boolean) {
         records.database.withTransaction {
             val reminder = records.reminder(id.toString()) ?: return@withTransaction
-            if (reminder.schedulingState != "SCHEDULED") return@withTransaction
+            if (records.activeRegistration(reminder)?.metadata?.id != original.metadata.id) return@withTransaction
             val delivery = records.load(ReminderActionEncoding.deliveryId(UUID.fromString(original.metadata.id)))
             if (delivery.status !in setOf("RUNNING", "UNKNOWN")) return@withTransaction
             val allowed = records.autonomy() == AutonomyLevel.SUGGEST && platform.notificationsAvailable()
@@ -81,6 +83,7 @@ internal class ReminderDelivery(private val records: ReminderActionRecords, priv
             else "Delivery denied or uncertain; an uncertain interrupted post is not automatically repeated.")
     }
     private companion object {
+        val dispatch = Mutex()
         const val POST_CHECKS = 10
         const val POST_CHECK_DELAY = 50L
     }

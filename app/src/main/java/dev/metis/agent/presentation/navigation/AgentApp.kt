@@ -225,17 +225,19 @@ internal fun requestModelFor(
     context: Context,
     contactsPermission: ContactsPermissionPolicy,
     contacts: dev.metis.agent.domain.contacts.ContactsResolver,
+    clock: java.time.Clock = java.time.Clock.systemUTC(),
 ): RequestViewModel {
     val repository = PersonalStorage.repository(context)
     val reminders = ConfirmedReminderAgent(
-        ConfirmedTaskAgent(LocalAgentReads(repository), repository.taskActions, localCalendar = true,
-            readCandidate = ReadCandidate.V16, registry = dev.metis.agent.domain.agent.ClarificationRegistry()),
-            ReminderRuntime.store(context), contacts = contacts,
+        ConfirmedTaskAgent(LocalAgentReads(repository), repository.taskActionsFor(clock), localCalendar = true,
+            readCandidate = ReadCandidate.V16, registry = dev.metis.agent.domain.agent.ClarificationRegistry(clock),
+            clock = clock),
+            ReminderRuntime.store(context, clock), clock = clock, contacts = contacts,
             mayRequestContacts = contactsPermission::mayAutoRequest)
-    val promises = ConfirmedPromiseAgent(reminders, repository.promiseActions, contacts = contacts,
+    val promises = ConfirmedPromiseAgent(reminders, repository.promiseActions, clock = clock, contacts = contacts,
         mayRequestContacts = contactsPermission::mayAutoRequest)
     val externalStore = repository.externalActions(AndroidExternalActionLauncher(context))
-    val external = ConfirmedExternalActionAgent(promises, externalStore, contacts = contacts)
+    val external = ConfirmedExternalActionAgent(promises, externalStore, contacts = contacts, clock = clock)
     val agentChain = dev.metis.agent.domain.agent.TimetableAgent(
         dev.metis.agent.data.storage.registerGraphReadsV18(
             dev.metis.agent.domain.planner.PlannerAgent(
@@ -248,6 +250,7 @@ internal fun requestModelFor(
     )
     return RequestViewModel(
         agentChain,
+        clock = clock,
         chatFacts = { repository.chatFacts() },
         reminderClarification = reminders,
         promiseClarification = promises,

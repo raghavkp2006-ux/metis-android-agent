@@ -49,7 +49,7 @@ class DecisionScreenTest {
         }
         composeRule.enterFrontend()
         composeRule.onNodeWithTag("composer_input").performTextInput("What should I do with 30 minutes?")
-        composeRule.onNodeWithTag("send_request").performClick()
+        composeRule.sendComposerRequest()
         composeRule.awaitRequestText("Suggested task: $title", substring = true)
         composeRule.onNodeWithText("Accept proposal").assertDoesNotExist()
         val recommendation = runBlocking { repository.foundation.recommendation.observe().first().single() }
@@ -72,7 +72,7 @@ class DecisionScreenTest {
     @Test fun emptyDecisionRequestReportsNoEligibleTaskWithoutSavingAFabricatedSuggestion() {
         composeRule.enterFrontend()
         composeRule.onNodeWithTag("composer_input").performTextInput("What should I do?")
-        composeRule.onNodeWithTag("send_request").performClick()
+        composeRule.sendComposerRequest()
         composeRule.awaitRequestText("No eligible saved task was found.", substring = true)
         assertTrue(runBlocking { PersonalStorage.repository(composeRule.activity)
             .foundation.recommendation.observe().first().isEmpty() })

@@ -15,7 +15,7 @@ import org.json.JSONObject
 
 internal class ReminderActionCancellation(private val records: ReminderActionRecords,
     private val platform: ReminderPlatform) {
-    suspend fun undo(receipt: ActionReceipt): UndoResult = withContext(Dispatchers.IO) {
+    suspend fun undo(receipt: ActionReceipt, trash: Boolean = false): UndoResult = withContext(Dispatchers.IO) {
         records.database.withTransaction {
             if (receipt.actionType != ActionType.CREATE_REMINDER || receipt.outcome.status != ActionStatus.SUCCEEDED) {
                 return@withTransaction UndoResult.NOT_SUPPORTED
@@ -23,13 +23,13 @@ internal class ReminderActionCancellation(private val records: ReminderActionRec
             val run = records.load(receipt.identity.id)
             val undoId = ReminderActionEncoding.undoId(receipt.identity.id)
             if (records.database.actionRun().find(undoId.toString()) != null) {
-                return@withTransaction UndoResult.UNDONE
+                return@withTransaction if (trash) UndoResult.CONFLICT else UndoResult.UNDONE
             }
             if (run.safeErrorCode == "PERSONAL_DATA_REMOVED") return@withTransaction UndoResult.NOT_SUPPORTED
             if (!TaskReceiptBinding.matches(ReminderActionEncoding.receipt(run), receipt)) {
                 return@withTransaction UndoResult.CONFLICT
             }
-            cancelLocked(run)
+            cancelLocked(run, trash)
         }
     }
 
@@ -38,7 +38,7 @@ internal class ReminderActionCancellation(private val records: ReminderActionRec
     }
 
     @Suppress("ReturnCount") // Replay and missing-record guards precede the cancellable state check.
-    private suspend fun cancelLocked(run: SavedActionRun): UndoResult {
+    private suspend fun cancelLocked(run: SavedActionRun, trash: Boolean = false): UndoResult {
         ReminderActionEncoding.data(run)
         val id = UUID.fromString(run.metadata.id)
         val undoId = ReminderActionEncoding.undoId(id)
@@ -59,12 +59,15 @@ internal class ReminderActionCancellation(private val records: ReminderActionRec
                 val undo = SavedActionRun(run.requestId, UUID.randomUUID().toString(), undoId.toString(),
                     "CANCEL_REMINDER",
                     JSONObject().put("operation", "CANCEL_ACCEPTED_REMINDER_V1").put("actionId",
-                        run.metadata.id).toString(),
+                        run.metadata.id).apply {
+                        if (trash) put("trashUntil", at + TRASH_DURATION_MS)
+                    }.toString(),
                     "MEDIUM", "SUCCEEDED", at, "VERIFIED_PLATFORM", finishedAt = at,
                     receipt = JSONObject().put("id", undoId).toString(), entityType = "REMINDER",
                     entityId = reminder.metadata.id, metadata = RecordMetadata(id = undoId.toString(), createdAt = at))
                 records.repository.foundation.actionRun.save(undo)
                 records.audit(undo, "ALLOW",
+                    if (trash) "Reminder cancelled and moved to Trash for 30 days." else
                     "Reminder registration was cancelled and verified; past delivery cannot be undone.")
             }
             UndoResult.UNDONE

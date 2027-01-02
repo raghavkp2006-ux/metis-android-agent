@@ -506,13 +506,17 @@ class EnglishRules(private val readCandidate: ReadCandidate = ReadCandidate.V12,
         private val POSITIVE_REMINDER = Regex(
             """^\s*(?:please )?don['’]?t let me forget (?:to )?""", RegexOption.IGNORE_CASE)
 
+        // Only the leading cancellation verb belongs to the reminder. Still check the rest for negation.
+        private val REMINDER_TO_CANCEL = Regex(
+            """^\s*(?:please\s+)?remind\s+me\s+to\s+cancel\s+(?=\S)""", RegexOption.IGNORE_CASE)
+
         fun isNegated(text: String): Boolean {
             if (POSITIVE_REMINDER.containsMatchIn(text)) return NEGATION.containsMatchIn(
                 text.replaceFirst(POSITIVE_REMINDER, ""))
             NEGATION_EXCEPTIONS.firstOrNull { it.containsMatchIn(text) }?.let {
                 return NEGATION.containsMatchIn(text.replaceFirst(it, ""))
             }
-            return NEGATION.containsMatchIn(text)
+            return NEGATION.containsMatchIn(text.replaceFirst(REMINDER_TO_CANCEL, ""))
         }
 
         private fun isBareHinglishReminder(text: String): Boolean =

@@ -17,6 +17,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
 
+@Suppress("TooManyFunctions") // The store owns the platform and exposes separate boot and foreground recovery.
 class LocalAcceptedReminderStore internal constructor(
     repository: LocalPersonalRepository,
     database: PersonalDatabase,
@@ -79,11 +80,21 @@ class LocalAcceptedReminderStore internal constructor(
         }
     }
 
+    internal suspend fun restoreAfterBoot(): Long? {
+        trash.purgeExpired()
+        return ReminderBootRecovery(records, platform).restore()
+    }
+
+    private val trash = ReminderTrash(records)
+    internal suspend fun moveToTrash(receipt: ActionReceipt) = cancellation.undo(receipt, trash = true)
+    internal suspend fun restoreCancelled(actionId: UUID) = trash.restore(actionId)
+
     override suspend fun undo(receipt: ActionReceipt) = cancellation.undo(receipt)
     override suspend fun cancel(actionId: UUID) = cancellation.cancel(actionId)
-    override fun history() = ReminderHistoryMapping.observe(records.repository)
+    override fun history() = ReminderHistoryMapping.observe(records.repository, records.clock)
 
     override suspend fun reconcile(): Unit = withContext(Dispatchers.IO) {
+        trash.purgeExpired()
         val runs = records.repository.foundation.actionRun.observe().first().filter {
             it.actionType == "CREATE_REMINDER" && it.safeErrorCode != "PERSONAL_DATA_REMOVED" &&
                 JSONObject(it.payload).optString("operation") == ReminderActionEncoding.OPERATION

@@ -54,3 +54,52 @@ jobs:
             app/build/test-results/
             app/build/outputs/apk/debug/
           if-no-files-found: warn
+
+  release-ui:
+    name: Release UI regressions (API 36)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools'
+          log-accepted-android-sdk-licenses: false
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Build isolated app and instrumentation APKs
+        run: |
+          sdkmanager 'platforms;android-36' 'build-tools;35.0.0'
+          ./gradlew --no-daemon :app:verifyCapabilityTestApks
+      - name: Enable KVM for the hosted runner
+        run: sudo chown "$(id -u)" /dev/kvm
+      - name: Run five required UI tests
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 36
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          emulator-port: 5554
+          emulator-boot-timeout: 600
+          ram-size: 4096M
+          heap-size: 512M
+          # Avoid the runner's deprecated swiftshader_indirect default on headless hosts.
+          emulator-options: -no-window -gpu swiftshader -feature -Vulkan -no-snapshot -noaudio -no-boot-anim -camera-back none
+          disable-animations: true
+          script: |
+            mkdir -p app/build/reports/release-ui
+            adb -s emulator-5554 logcat -b events -b crash -v threadtime > app/build/reports/release-ui/emulator.log 2>&1 &
+            python tools/capability_testing/release_ui.py --serial emulator-5554
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: release-ui-results
+          path: app/build/reports/release-ui/*.log
+          if-no-files-found: warn
