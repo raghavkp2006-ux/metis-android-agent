@@ -82,7 +82,21 @@ class NluFallbackIntegrationTest {
     }
 
     @Test
-    fun modelNeverExecutesWithoutAccept(): Unit = runBlocking {
+    fun plainMlTaskIsEligibleButNegationPreventsDispatch(): Unit = runBlocking {
+        forcePrediction("CREATE_TASK")
+        val agent = ConfirmedTaskAgent(FakeReads(), FakeTaskStore(), zone = { zone })
+        val request = AgentRequest(UUID.randomUUID(), "buy milk wala task banao", InputSource.TEXT, now)
+        assertTrue(EnglishRules().classify(request).isUnderstoodByLm)
+        val result = agent.process(request)
+        val task = result.proposals.single().action as dev.metis.agent.domain.agent.TaskAction
+        assertTrue(task.mutation is dev.metis.agent.domain.agent.TaskMutation.Create)
+        val denied = agent.process(request.copy(id = UUID.randomUUID(), text = "never buy milk wala task banao"))
+        assertEquals(AgentResultStatus.DENIED, denied.status)
+        assertTrue(denied.proposals.isEmpty())
+    }
+
+    @Test
+    fun modelCannotLaunchTimer(): Unit = runBlocking {
         val launcher = TrackingExternalActionLauncher()
         val store = TrackingExternalStore(launcher)
         val agent = ConfirmedExternalActionAgent(
@@ -96,24 +110,11 @@ class NluFallbackIntegrationTest {
         val req = AgentRequest(UUID.randomUUID(), "15 min ka timer chala do", InputSource.TEXT, now)
         val result = agent.process(req)
 
-        // Must produce proposal, never execute directly
-        assertEquals(AgentResultStatus.PROPOSAL, result.status)
-        assertEquals(1, result.proposals.size)
-        assertTrue(result.completedActions.isEmpty())
-        assertEquals(0, launcher.launchedTimers.size)
+        assertEquals(AgentResultStatus.FOLLOW_UP, result.status)
+        assertTrue(result.message.contains("rephrase"))
+        assertTrue(result.proposals.isEmpty())
+        assertTrue(launcher.launchedTimers.isEmpty())
         assertEquals(0, store.writes)
-
-        val proposal = result.proposals.single()
-        assertTrue(proposal.action is CreateTimerAction)
-        val timerAction = proposal.action as CreateTimerAction
-        assertEquals(900L, timerAction.durationSeconds)
-        assertTrue(proposal.reason.contains("Understood by language model"))
-
-        // Execution happens ONLY upon explicit accept
-        val acceptedResult = agent.accept(proposal)
-        assertEquals(AgentResultStatus.ANSWER, acceptedResult.status)
-        assertEquals(1, launcher.launchedTimers.size)
-        assertEquals(1, store.writes)
     }
 
     private fun forcePrediction(label: String) {
@@ -145,7 +146,7 @@ class NluFallbackIntegrationTest {
     }
 
     @Test
-    fun mlAlarmTimeRequiresClarificationAndPreservesTwoDigitMinutes(): Unit = runBlocking {
+    fun mlAlarmRequiresRephrasingEvenWithExplicitTime(): Unit = runBlocking {
         forcePrediction("CREATE_ALARM")
         val rules = EnglishRules(zone = { zone })
         val launcher = TrackingExternalActionLauncher()
@@ -158,7 +159,7 @@ class NluFallbackIntegrationTest {
         assertEquals(AgentIntent.CREATE_ALARM, ambiguousPrediction.intent)
         val ambiguous = newAgent().process(ambiguousRequest)
         assertEquals(AgentResultStatus.FOLLOW_UP, ambiguous.status)
-        assertEquals("AM or PM?", ambiguous.message)
+        assertTrue(ambiguous.message.contains("rephrase"))
 
         listOf(
             "7:05 am" to java.time.LocalTime.of(7, 5),
@@ -170,9 +171,8 @@ class NluFallbackIntegrationTest {
             assertEquals(AgentIntent.CREATE_ALARM, prediction.intent)
 
             val result = newAgent().process(request)
-            assertEquals(text, AgentResultStatus.PROPOSAL, result.status)
-            val alarm = result.proposals.single().action as CreateAlarmAction
-            assertEquals(text, expectedTime, alarm.trigger.local.toLocalTime())
+            assertEquals(text, AgentResultStatus.FOLLOW_UP, result.status)
+            assertTrue(result.proposals.isEmpty())
         }
     }
 
@@ -193,30 +193,16 @@ class NluFallbackIntegrationTest {
     }
 
     @Test
-    fun destructiveTierSuggestionsAlwaysGetConfirmationStep(): Unit = runBlocking {
-        val store = FakeTaskStore()
-        val target = RevisionTarget(EntityReference(MemoryEntityType.TASK, UUID.randomUUID()), 1)
-        store.completion = CompletionSelection.Selected("buy milk", target)
-
-        val agent = ConfirmedTaskAgent(FakeReads(), store, zone = { zone })
-
-        // Utterance that ML fallback classifies as COMPLETE_TASK
-        val reqComplete = AgentRequest(UUID.randomUUID(), "done with buy milk task", InputSource.TEXT, now)
-        val resultComplete = agent.process(reqComplete)
-
-        // When understood by LM, complete must ask confirmation follow-up, NOT emit proposal directly
-        assertEquals(AgentResultStatus.FOLLOW_UP, resultComplete.status)
-        assertTrue(resultComplete.proposals.isEmpty())
-        assertNotNull(resultComplete.followUp)
-        assertTrue(resultComplete.message.contains("Did you mean to complete 'buy milk'?"))
-
-        // Unmatched task should ask for clarification
-        store.completion = CompletionSelection.Unavailable
-        val reqUnmatched = AgentRequest(UUID.randomUUID(), "delete that task", InputSource.TEXT, now)
-        val resultUnmatched = agent.process(reqUnmatched)
-        assertEquals(AgentResultStatus.FOLLOW_UP, resultUnmatched.status)
-        assertTrue(resultUnmatched.proposals.isEmpty())
-        assertTrue(resultUnmatched.message.contains("No matching open task found"))
+    fun allFiveMutationsRequireRephrasingEvenAtFullConfidence(): Unit = runBlocking {
+        for (label in listOf("COMPLETE_TASK", "DELETE_TASK", "POSTPONE_TASK", "RENAME_TASK", "PRIORITIZE_TASK")) {
+            forcePrediction(label)
+            val store = FakeTaskStore()
+            val agent = ConfirmedTaskAgent(FakeReads(), store, zone = { zone })
+            val result = agent.process(AgentRequest(UUID.randomUUID(), "some synthetic wording", InputSource.TEXT, now))
+            assertEquals(label, AgentResultStatus.FOLLOW_UP, result.status)
+            assertTrue(label, result.message.contains("rephrase"))
+            assertTrue(result.proposals.isEmpty())
+        }
     }
 
     @Test

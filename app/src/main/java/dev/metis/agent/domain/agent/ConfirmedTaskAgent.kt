@@ -100,14 +100,15 @@ class ConfirmedTaskAgent(
                         taskRegistry.clear()
                         val context = store.context(request)
                         val candidates = store.savedProjects()
-                        val match = candidates.firstOrNull { it.title.equals(choice, ignoreCase = true) }
+                        val match = candidates.singleOrNull { it.title.equals(choice, ignoreCase = true) }
+                            ?: return rephrase(request)
                         val identity = ActionIdentity(UUID.randomUUID(), request.id, UUID.randomUUID())
                         val action = TaskAction(identity, TaskMutation.Create(
                             title = payload.title,
-                            projectId = match?.metadata?.id?.let(UUID::fromString),
-                            projectName = match?.title ?: choice
+                            projectId = UUID.fromString(match.metadata.id),
+                            projectName = match.title
                         ))
-                        val reason = "You requested this task in project '${match?.title ?: choice}'. " +
+                        val reason = "You requested this task in project '${match.title}'. " +
                             "Accept to save it locally."
                         val proposal = ActionProposal(UUID.randomUUID(), action, ActionRequirements.risk(action),
                             reason, emptyList(), true, context.now, context.now.plusSeconds(PROPOSAL_LIFETIME_SECONDS))
@@ -127,6 +128,7 @@ class ConfirmedTaskAgent(
         val capturedZone = zone()
         val rules = EnglishRules(readCandidate) { capturedZone }
         val prediction = rules.classify(request)
+        prediction.rephraseIfUnsafe(request)?.let { return it }
         val entities = rules.extract(request)
         var completion: CompletionSelection = CompletionSelection.Unavailable
         val context = object : ContextBuilder {
@@ -156,41 +158,10 @@ class ConfirmedTaskAgent(
                 val currentCompletion = completion
                 return when (request.prediction.intent) {
                     AgentIntent.CREATE_TASK -> taskSuggestion(request)
-                    AgentIntent.COMPLETE_TASK -> {
-                        if (request.prediction.isUnderstoodByLm) {
-                            if (currentCompletion is CompletionSelection.Selected) {
-                                SpecialistResult.Clarification(
-                                    "Did you mean to complete '${currentCompletion.title}'?",
-                                    setOf("task_confirmation"))
-                            } else {
-                                SpecialistResult.Clarification(
-                                    "No matching open task found. Which task did you mean?", setOf("task"))
-                            }
-                        } else completionSuggestion(request, currentCompletion)
-                    }
-                    AgentIntent.DELETE_TASK -> {
-                        if (request.prediction.isUnderstoodByLm) {
-                            if (currentCompletion is CompletionSelection.Selected) {
-                                SpecialistResult.Clarification(
-                                    "Did you mean to delete '${currentCompletion.title}'?",
-                                    setOf("task_confirmation"))
-                            } else {
-                                SpecialistResult.Clarification(
-                                    "No matching open task found. Which task did you mean?", setOf("task"))
-                            }
-                        } else TaskEditSuggestions.respond(request, currentCompletion)
-                    }
+                    AgentIntent.COMPLETE_TASK -> completionSuggestion(request, currentCompletion)
+                    AgentIntent.DELETE_TASK -> TaskEditSuggestions.respond(request, currentCompletion)
                     AgentIntent.UPDATE_TASK, AgentIntent.POSTPONE_TASK -> {
-                        if (request.prediction.isUnderstoodByLm) {
-                            if (currentCompletion is CompletionSelection.Selected) {
-                                SpecialistResult.Clarification(
-                                    "Did you mean to modify '${currentCompletion.title}'?",
-                                    setOf("task_confirmation"))
-                            } else {
-                                SpecialistResult.Clarification(
-                                    "No matching open task found. Which task did you mean?", setOf("task"))
-                            }
-                        } else if (request.prediction.intent == AgentIntent.POSTPONE_TASK &&
+                        if (request.prediction.intent == AgentIntent.POSTPONE_TASK &&
                             currentCompletion == CompletionSelection.Unavailable && expected == null) {
                             val title = request.entities.first().rawValue
                             val candidate = store.resolveCompletion(title, true) as? CompletionSelection.Selected
@@ -255,8 +226,11 @@ class ConfirmedTaskAgent(
 
     @Suppress("ReturnCount")
     private suspend fun taskSuggestion(request: ParsedRequest): SpecialistResult {
-        val rawTitle = request.entities.single { it.type == EntityKind.TITLE }.rawValue
+        val rawTitle = request.entities.singleOrNull { it.type == EntityKind.TITLE }?.rawValue
+            ?: return SpecialistResult.Clarification("Which task should I add?", setOf("title"))
         val extraction = ProjectExtractor.extract(rawTitle)
+        if (request.prediction.isUnderstoodByLm && extraction.projectName != null)
+            return SpecialistResult.Clarification("Please rephrase with the exact task and project.", setOf("rephrase"))
         val title = extraction.cleanText
         if (title.length > MAX_ACTION_TITLE || title.any { it.isISOControl() }) {
             return SpecialistResult.Clarification(

@@ -35,7 +35,7 @@ class LargeFontNavigationTest {
             CompositionLocalProvider(LocalDensity provides Density(density.density, fontScale = 2f)) {
                 AgentTheme(darkTheme = true) {
                     MetisAppShell(state.value, RequestUiState(),
-                        { state.value = state.value.copy(workspace = it) }, {}, {}, {}, {}, {}, {}, {}, {},
+                        { state.value = state.value.copy(workspace = it) }, {}, {}, {}, {}, {}, {}, {},
                         RecordsUiState(loading = false), {}, {}, {}, {}, {})
                 }
             }

@@ -495,7 +495,7 @@ class EnglishRules(private val readCandidate: ReadCandidate = ReadCandidate.V12,
             """\b(?:not|never|no|don['’]?t|dont|dnt|do\s+not|cancel|stop|avoid|without)\b|""" +
                 """\b(?:never\s*mind|nvm|forget\s+it|forget\s+ab(?:ou)?t\s+it)\b|""" +
                 """\b(?:mat\s+karo|mat\s+lagana|mat\s+delete|mat\s+delete\s+karna|mat\s+lgana|delete\s+mat|mat|mt\s+kr|mt\s+krna|delete\s+mt|mt)\b|""" +
-                """\b(?:rehne\s+do|rehne\s+de|nahi\s+chahiye|nahi\s+nahi|chhod\s+yaar|kuch\s+m[at]?\s*kr|vendam|vidu)\b""",
+                """\b(?:rehne\s+do|rehne\s+de|nahi\s+chahiye|nahi|nahin|chhod\s+yaar|kuch\s+m[at]?\s*kr|vendam|vidu)\b""",
             RegexOption.IGNORE_CASE
         )
         private val NEGATION_EXCEPTIONS = listOf(
@@ -509,7 +509,9 @@ class EnglishRules(private val readCandidate: ReadCandidate = ReadCandidate.V12,
         fun isNegated(text: String): Boolean {
             if (POSITIVE_REMINDER.containsMatchIn(text)) return NEGATION.containsMatchIn(
                 text.replaceFirst(POSITIVE_REMINDER, ""))
-            if (NEGATION_EXCEPTIONS.any { it.containsMatchIn(text) }) return false
+            NEGATION_EXCEPTIONS.firstOrNull { it.containsMatchIn(text) }?.let {
+                return NEGATION.containsMatchIn(text.replaceFirst(it, ""))
+            }
             return NEGATION.containsMatchIn(text)
         }
 

@@ -26,7 +26,6 @@ import java.time.ZoneId
 import java.util.UUID
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
 
@@ -101,7 +100,7 @@ class LocalAcceptedTaskStore internal constructor(
                                 "proposal.")
                     }
                     repository.foundation.actionRun.save(run)
-                    audit(run, "CONFIRM", confirmationId, "The displayed task proposal was explicitly accepted.")
+                    audit(run, "CONFIRM", confirmationId, "Task requested and policy checked.")
                 }
             }
             retry(action.identity.id)
@@ -164,6 +163,20 @@ class LocalAcceptedTaskStore internal constructor(
             val undoId = TaskActionEncoding.undoId(receipt.identity.id)
             if (database.actionRun().find(undoId.toString()) != null) return@withTransaction UndoResult.UNDONE
             if (currentContext().autonomy != AutonomyLevel.SUGGEST) return@withTransaction UndoResult.FAILED
+            deletion.completed(run)?.let { stored ->
+                if (!TaskReceiptBinding.matches(stored, receipt)) return@withTransaction UndoResult.CONFLICT
+                val now = clock.millis()
+                if (now < requireNotNull(stored.outcome.finishedAt).toEpochMilli()) return@withTransaction UndoResult.CONFLICT
+                val restored = deletion.restore(run.metadata.id, now) ?: return@withTransaction UndoResult.CONFLICT
+                val undo = SavedActionRun(run.requestId, UUID.randomUUID().toString(), undoId.toString(), "TASK",
+                    """{"operation":"RESTORE_TASK"}""", "CRITICAL", "SUCCEEDED", now, "VERIFIED_LOCAL",
+                    finishedAt = now, entityType = "TASK", entityId = restored,
+                    receipt = JSONObject().put("id", undoId).toString(),
+                    metadata = RecordMetadata(id = undoId.toString(), createdAt = now))
+                repository.foundation.actionRun.save(undo)
+                audit(undo, "ALLOW", UUID.randomUUID(), "Restored task from trash.")
+                return@withTransaction UndoResult.UNDONE
+            }
             if (run.safeErrorCode == "PERSONAL_DATA_REMOVED" || run.status != "SUCCEEDED") {
                 return@withTransaction UndoResult.NOT_SUPPORTED
             }
@@ -194,7 +207,18 @@ class LocalAcceptedTaskStore internal constructor(
         }
     }
 
-    override fun observeHistory() = repository.foundation.actionRun.observe().map(TaskActionHistoryMapping::entries)
+    override fun observeHistory() = kotlinx.coroutines.flow.combine(
+        repository.foundation.actionRun.observe(), database.records().observeTrash()
+    ) { records, trash ->
+        val byId = records.associateBy { it.metadata.id }
+        trash.filter { it.expiresAt > clock.millis() }.mapNotNull { row ->
+            val original = byId[row.actionId] ?: return@mapNotNull null
+            val outcome = byId[TaskDeletion.outcomeId(row.actionId).toString()] ?: return@mapNotNull null
+            dev.metis.agent.domain.agent.TaskActionHistoryEntry(UUID.fromString(row.actionId),
+                codec.decode(row.task).title, dev.metis.agent.domain.agent.ActionStatus.SUCCEEDED,
+                deletion.receipt(original, outcome), operation = "Trash")
+        } + TaskActionHistoryMapping.entries(records)
+    }
 
     private suspend fun load(id: UUID) = runs.decode(requireNotNull(database.actionRun().find(id.toString())))
 
@@ -203,7 +227,7 @@ class LocalAcceptedTaskStore internal constructor(
         repository.foundation.actionAudit.save(SavedActionAudit(run.metadata.id, at, "TASK_ACTIONS_V1",
             currentContext().autonomy.ordinal,
             "{\"capabilities\":[\"LOCAL_READ\",\"LOCAL_WRITE\"]}", decision, reason,
-            "{\"source\":\"EXPLICIT_USER_ACCEPTANCE\"}", confirmation.toString()))
+            "{\"source\":\"USER_REQUEST\"}", confirmation.toString()))
     }
 
 }

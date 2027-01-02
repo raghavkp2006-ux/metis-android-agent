@@ -39,8 +39,8 @@ internal fun DesignSystemPreview() {
                 ActionProposal(
                     ProposalDisplay(
                         "Sample reminder", listOf("Tomorrow, 08:00 AM · Asia/Kolkata", "Approximate timing"),
-                        "Local action", "Requested in the preview", listOf("Synthetic evidence"), canAccept = true,
-                    ), {}, {},
+                        "Local action", "Requested in the preview", listOf("Synthetic evidence"),
+                    ), {},
                 )
                 ActionReceipt(ReceiptDisplay("Sample outcome", ReceiptOutcome.PENDING, "Not verified", "08:00"))
                 TaskRow("Sample task", "Tomorrow · High priority", false, {})
@@ -63,8 +63,8 @@ internal fun ConfirmationPreview() {
         ConfirmationSheet(
             ProposalDisplay(
                 "Sample confirmation", listOf("Target and timing details"), "Local action",
-                "Requested in the preview", canAccept = false,
-            ), {}, {},
+                "Requested in the preview",
+            ), {},
         )
     }
 }

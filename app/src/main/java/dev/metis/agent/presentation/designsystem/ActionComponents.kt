@@ -20,14 +20,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import dev.metis.agent.R
 
-/** Display data only. Acceptance authority belongs to the future domain/policy layer. */
+/** Read-only details. No execution callbacks. */
 data class ProposalDisplay(
     val title: String,
     val details: List<String>,
     val risk: String,
     val reason: String,
     val evidence: List<String> = emptyList(),
-    val canAccept: Boolean = false,
     val busy: Boolean = false,
     val inactive: Boolean = false,
 )
@@ -51,7 +50,7 @@ fun AgentMessage(message: String, modifier: Modifier = Modifier, timestamp: Stri
 
 @Composable
 fun ActionProposal(
-    proposal: ProposalDisplay, onAccept: () -> Unit, onCancel: () -> Unit,
+    proposal: ProposalDisplay, onCancel: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Card(modifier = modifier.fillMaxWidth()) {
@@ -60,7 +59,7 @@ fun ActionProposal(
             verticalArrangement = Arrangement.spacedBy(AgentSpacing.medium),
         ) {
             ProposalDetails(proposal)
-            ProposalButtons(proposal, onAccept, onCancel)
+            ProposalButtons(proposal, onCancel)
         }
     }
 }
@@ -76,17 +75,10 @@ private fun ProposalDetails(proposal: ProposalDisplay) {
         Text(stringResource(R.string.proposal_evidence), style = MaterialTheme.typography.labelLarge)
         proposal.evidence.forEach { Text(it, style = MaterialTheme.typography.bodyMedium) }
     }
-    if (!proposal.canAccept && !proposal.inactive) {
-        Text(stringResource(R.string.proposal_unavailable), color = MaterialTheme.colorScheme.error)
-    }
 }
 
 @Composable
-private fun ProposalButtons(proposal: ProposalDisplay, onAccept: () -> Unit, onCancel: () -> Unit) {
-    PrimaryButton(
-        if (proposal.inactive) "Accept unavailable" else stringResource(R.string.action_accept),
-        onAccept, Modifier.fillMaxWidth(), enabled = proposal.canAccept && !proposal.inactive, loading = proposal.busy,
-    )
+private fun ProposalButtons(proposal: ProposalDisplay, onCancel: () -> Unit) {
     SecondaryButton(
         if (proposal.inactive) "Dismiss unavailable" else stringResource(R.string.action_cancel),
         onCancel, Modifier.fillMaxWidth(), enabled = !proposal.busy && !proposal.inactive,
@@ -96,7 +88,7 @@ private fun ProposalButtons(proposal: ProposalDisplay, onAccept: () -> Unit, onC
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ConfirmationSheet(
-    proposal: ProposalDisplay, onAccept: () -> Unit, onCancel: () -> Unit,
+    proposal: ProposalDisplay, onCancel: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val currentBusy = rememberUpdatedState(proposal.busy)
@@ -114,7 +106,7 @@ fun ConfirmationSheet(
             verticalArrangement = Arrangement.spacedBy(AgentSpacing.medium),
         ) {
             ProposalDetails(proposal)
-            ProposalButtons(proposal, onAccept, onCancel)
+            ProposalButtons(proposal, onCancel)
         }
     }
 }

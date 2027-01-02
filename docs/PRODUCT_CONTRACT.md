@@ -69,12 +69,13 @@ The supplied taxonomy contains 32 names despite the suggested 25–30 initial ta
 | Action | Risk | Confirmation / execution boundary |
 | --- | --- | --- |
 | Search/read tasks, memories, calendar, progress | R0 | Read only; require any underlying access grant |
-| Create/update/complete task, note/memory, goal, preference | R1 | Explicit accepted proposal at Level 1; Level 2+ may execute an unambiguous authorized local action |
+| Create/update/complete task, note/memory, goal, preference | R1 | Execute clear supported requests after authorization checks |
 | Create/cancel reminder, start/stop focus, create timer | R1 | Same as above; timing and delivery capabilities must be validated |
 | Create alarm | R1 | Explicit timing and available scheduling capability; permission/access denial means no success receipt |
 | Open dialer, message composer, maps handler | R2 | Confirm recipient/destination and content before handoff; the external app controls final action |
 | Insert/update calendar event | R2 | Confirm complete event details; provider writes require current grant |
-| Delete important task/memory/history, share/export personal data | R3 | Fresh explicit confirmation for a specific target; never autonomous |
+| Move a task to Trash | R3 | Require a clear rule, an exact target and current policy. Restore within 30 days. |
+| Delete memory/history, share/export personal data | R3 | Fresh explicit confirmation for a specific target; never autonomous |
 | Public communication, financial action, unrestricted app control | R3 | Out of initial scope; reject without side effects |
 
 An autonomy setting never lowers an action's risk. Negated commands, missing parameters, low confidence, conflicting evidence, stale confirmation, or ambiguous entities prevent execution at every level. A reminder to call a person authorizes a reminder only.
@@ -84,7 +85,7 @@ An autonomy setting never lowers an action's risk. Negated commands, missing par
 | Level | Behavior |
 | --- | --- |
 | 0 | Answer only; no mutation or external handoff |
-| 1 | Suggest action proposals; execute only explicit acceptance |
+| 1 | Execute clear user requests under the [chat safety policy](../SECURITY.md) |
 | 2 | Execute authorized safe local actions; R2/R3 still confirm |
 | 3 | Proactive permitted routine management with suppression and rate limits |
 | 4 | Advanced daily management within the same policy boundaries |

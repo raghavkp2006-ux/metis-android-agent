@@ -16,8 +16,8 @@ Phase 0 follow-up. These 20 historical test methods remain archived because they
 
 | Deliverable | Status | Reason |
 | --- | --- | --- |
-| Chat proposal requires explicit canonical acceptance | Done | `ChatAcceptanceSafetyTest#chatTaskProposalWritesOnlyAfterCanonicalAcceptAndRecordsOutcome` checks no task, run, audit, or event before accept; copied and replayed proposals are denied; canonical accept produces one verified outcome. |
-| Recheck overlap at accept | Done | `ChatAcceptanceSafetyTest#chatPlanAcceptRejectsOverlapAddedAfterProposalWithoutReceiptOrAudit` saves an overlapping commitment between chat proposal and accept, then checks denial and absence of plan writes, receipts, audit, and events. |
+| Chat writes require canonical dispatch after policy checks | Done | `ChatAcceptanceSafetyTest#chatTaskProposalWritesOnlyAfterCanonicalAcceptAndRecordsOutcome` checks no task, run, audit, or event before accept; copied and replayed proposals are denied; canonical accept produces one verified outcome. |
+| Recheck overlap at execution | Done | `ChatAcceptanceSafetyTest#chatPlanAcceptRejectsOverlapAddedAfterProposalWithoutReceiptOrAudit` saves an overlapping commitment between chat proposal and accept, then checks denial and absence of plan writes, receipts, audit, and events. |
 | Chat-created event path | Deferred | The TODO names this path but defines no chat-create action. `AgentEventType` and `FoundationCatalog.EVENT_TYPES` have no `CHAT_CREATED` entry. A standalone chat event would bypass the proposal/accept/receipt path; adding a new action or event identifier would expand the frozen protocol. Existing accepted task and plan events remain tied to their receipts. |
 
 ## Archived methods and replacement plan

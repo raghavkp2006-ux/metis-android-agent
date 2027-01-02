@@ -4,6 +4,8 @@ import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -45,11 +47,6 @@ class PlannerScreenTest {
                 "Busy", status = ScheduleStatus.ACCEPTED))
         }
         submit("plan my day tomorrow from 09:00 to 12:00")
-        awaitPlanProposal()
-        composeRule.scrollToDisplayed("Accept local plan")
-        assertEquals(1, runBlocking { repository.observeSchedules().first().size })
-        assertTrue(runBlocking { repository.foundation.actionRun.observe().first().isEmpty() })
-        composeRule.scrollToDisplayed(composeRule.activity.getString(R.string.action_accept)).performClick()
         composeRule.awaitRequestText("Plan saved and verified on this device.", substring = true)
         val block = runBlocking { repository.observeSchedules().first().single {
             it.scoreComponentsJson?.contains(plannedTask.metadata.id) == true
@@ -63,28 +60,24 @@ class PlannerScreenTest {
             .scrollToDisplayed(composeRule).performClick()
         composeRule.onNodeWithTag("composer_input").assertTextContains("Remind me", substring = true)
         composeRule.onNodeWithTag("send_request").performClick()
-        awaitReminderProposal()
-        composeRule.scrollToDisplayed("Approximate · may be late.")
-        assertTrue(runBlocking { repository.foundation.reminder.observe().first().isEmpty() })
-        composeRule.scrollToDisplayed(composeRule.activity.getString(R.string.action_accept)).performClick()
         composeRule.awaitRequestText("Approximate reminder registered and verified.", substring = true)
-        composeRule.onNodeWithTag("undo_created_task").scrollToDisplayed(composeRule).performClick()
-        composeRule.awaitRequestText("Reminder registration cancelled and verified.")
+        composeRule.onAllNodesWithTag("undo_created_task").onLast().scrollToDisplayed(composeRule).performClick()
+        composeRule.awaitRequestText("Action undone and verified locally.", substring = true)
         close()
         composeRule.navigateWorkspace("ACTIVITY", "Timeline")
         composeRule.scrollToDisplayed("PLAN ACCEPTED")
         assertEquals(2, runBlocking { repository.observeSchedules().first().size })
     }
 
-    @Test fun closingPreviewSavesNothingAndPlanEntryButtonsOpenEditableComposer() {
+    @Test fun undoRemovesSavedBlocksAndPlanEntryButtonsOpenEditableComposer() {
         val repository = PersonalStorage.repository(composeRule.activity)
         runBlocking { repository.saveTask(SavedTask("Synthetic cancelled plan", estimatedSeconds = 600)) }
         submit("plan my evening tomorrow")
-        awaitPlanProposal()
-        composeRule.scrollToDisplayed("Accept local plan")
+        composeRule.awaitRequestText("Plan saved and verified", substring = true)
+        composeRule.onNodeWithTag("undo_created_task").scrollToDisplayed(composeRule).performClick()
+        composeRule.awaitRequestText("Action undone and verified locally.", substring = true)
         close()
         assertTrue(runBlocking { repository.observeSchedules().first().isEmpty() })
-        assertTrue(runBlocking { repository.foundation.event.observe().first().isEmpty() })
         composeRule.navigateWorkspace("PLAN")
         composeRule.scrollToDisplayed("Plan my evening").performClick()
         composeRule.onNodeWithTag("composer_input").assertIsDisplayed()
@@ -96,14 +89,6 @@ class PlannerScreenTest {
         composeRule.enterFrontend()
         composeRule.onNodeWithTag("composer_input").performTextInput(text)
         composeRule.onNodeWithTag("send_request").performClick()
-    }
-
-    private fun awaitPlanProposal() {
-        composeRule.awaitRequestProposal("plan_proposal") { it.action is AcceptPlanAction }
-    }
-
-    private fun awaitReminderProposal() {
-        composeRule.awaitRequestProposal("reminder_proposal") { it.action is CreateReminderAction }
     }
 
     private fun close() = composeRule.enterFrontend()

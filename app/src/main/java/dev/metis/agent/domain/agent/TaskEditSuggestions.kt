@@ -21,7 +21,7 @@ internal object TaskEditSuggestions {
         else SpecialistResult.Suggestion(TaskAction(
             ActionIdentity(UUID.randomUUID(), request.request.id, UUID.randomUUID()), mutation, selection.title),
             "Task: ${selection.title}. " + if (mutation is TaskMutation.Delete)
-                "Permanently delete this unlinked task and remove its personal action history. There is no undo."
+                "Move this task to Trash for 30 days."
             else "Change only the displayed task fields. Reminders and schedule blocks stay as they are.")
     }
 

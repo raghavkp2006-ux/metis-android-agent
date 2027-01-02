@@ -15,7 +15,7 @@ internal object TaskActionHistoryMapping {
                     TaskEditEncoding.OPERATION, TaskDeletion.OPERATION)) }.map { run ->
             val id = UUID.fromString(run.metadata.id)
             if (JSONObject(run.payload).optString("operation") == TaskDeletion.OPERATION) {
-                TaskActionHistoryEntry(id, "Task deletion verified · no undo", ActionStatus.SUCCEEDED,
+                TaskActionHistoryEntry(id, "Task removed from active tasks", ActionStatus.SUCCEEDED,
                     operation = "Task deletion")
             } else if (run.safeErrorCode == "PERSONAL_DATA_REMOVED") {
                 TaskActionHistoryEntry(id, "Personal task data removed", ActionStatus.UNKNOWN)

@@ -74,8 +74,8 @@ internal object PlanEncoding {
             "before their deadline are excluded. " +
             "No task is split or marked complete. External calendar, quiet hours, energy and routines " +
             "are not inferred. " +
-            "Accept saves these local blocks only. Reminders require separate review in Plan. " +
-            "Nothing is saved until acceptance; no plan undo is available."
+            "Only these local blocks will be saved. Reminders require separate review in Plan. " +
+            "Undo removes unchanged blocks together."
     }
 
     fun matches(draft: PlanDraft, output: PlannerOutput): Boolean {
@@ -105,9 +105,10 @@ internal object PlanEncoding {
         ActionIdentity(UUID.fromString(run.metadata.id), UUID.fromString(run.requestId),
             UUID.fromString(run.idempotencyKey)), ActionType.ACCEPT_PLAN,
         ReceiptOutcome(ActionStatus.SUCCEEDED, Instant.ofEpochMilli(run.startedAt),
-            Instant.ofEpochMilli(requireNotNull(run.finishedAt)), OutcomeVerification.VERIFIED_LOCAL),
+            Instant.ofEpochMilli(requireNotNull(run.finishedAt)), OutcomeVerification.VERIFIED_LOCAL,
+            dev.metis.agent.domain.agent.UndoCapability.LOCAL_REVISION_CHECKED),
         "Plan saved and verified on this device. Tasks are unchanged. No reminders were scheduled. " +
-            "In Plan, review an independent reminder for each future block if wanted. Plan undo is unavailable.")
+            "In Plan, review an independent reminder for each future block if wanted.")
 
     private const val LIFETIME_SECONDS = 300L
     private const val MINUTE_MILLIS = 60_000L

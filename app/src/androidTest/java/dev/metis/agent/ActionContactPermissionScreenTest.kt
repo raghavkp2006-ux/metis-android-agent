@@ -32,10 +32,10 @@ class ActionContactPermissionScreenTest {
         var requested = 0
         var skipped = 0
         compose.setContent { AgentTheme {
-            ChatWorkspace(state, {}, {}, {}, {}, onActionContactPermission = { requested++ },
+            ChatWorkspace(state, {}, {}, {}, onActionContactPermission = { requested++ },
                 onActionContactSkip = { skipped++ })
         } }
-        compose.onNodeWithText(rationale).assertExists()
+        compose.onNodeWithText("May I check your contacts for a match? You can continue without them.").assertExists()
         compose.onNodeWithText("Allow contacts").assertExists()
         compose.runOnIdle { assertEquals(0, requested) }
         compose.onNodeWithText("Continue without contacts").performClick()

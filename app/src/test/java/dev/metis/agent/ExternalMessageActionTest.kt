@@ -130,6 +130,23 @@ class ExternalMessageActionTest {
     }
 
     @Test
+    fun chosenMessageRecipientKeepsOriginalBodyAndNeverBecomesACall(): Unit = runBlocking {
+        val store = FakeExternalStore(FakeExternalActionLauncher())
+        val first = ContactCandidate("id-1", "Rahul Verma", phoneNumber = "+91 98111 11111")
+        val second = ContactCandidate("id-2", "Rahul Sharma", phoneNumber = "+91 98222 22222")
+        val contacts = object : ContactsResolver {
+            override suspend fun resolve(query: String): ContactResolution =
+                if (query == second.displayName) ContactResolution.Resolved(second)
+                else ContactResolution.Ambiguous(listOf(first, second))
+        }
+        val agent = agent(store, contacts)
+        assertEquals(AgentResultStatus.FOLLOW_UP, agent.process(request("message Rahul: running late")).status)
+        val action = agent.process(request("2")).proposals.single().action as MessageAction
+        assertEquals(second.displayName, action.recipient)
+        assertEquals("running late", action.body)
+    }
+
+    @Test
     fun ambiguousRecipientRequestsClarification(): Unit = runBlocking {
         val fakeLauncher = FakeExternalActionLauncher()
         val store = FakeExternalStore(fakeLauncher)

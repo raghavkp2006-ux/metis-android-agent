@@ -30,42 +30,36 @@ class ConversationViewModelTest {
     @Before fun setUp() = Dispatchers.setMain(dispatcher)
     @After fun tearDown() = Dispatchers.resetMain()
 
-    @Test fun bothCardsRemainEligibleAndEachAcceptWritesOnlyItsOwnAction() {
+    @Test fun bothPartsExecuteAndHaveIndependentReceipts() {
         model.submitAndWait("add a task to read and add a task to write", origin)
         val state = model.uiState.value
-        val first = requireNotNull(state.result).proposals.single()
-        val second = state.parts.single().proposals.single()
-        assertEquals(0, store.writes)
-        assertTrue(state.turns.last().parts.single() === state.parts.single())
-        model.accept(second)
-        assertEquals(1, store.writes)
-        assertTrue(model.uiState.value.result?.proposals?.single() === first)
-        assertTrue(model.uiState.value.parts.single().completedActions.isNotEmpty())
-        model.accept(first)
+        val first = requireNotNull(state.result).completedActions.single()
+        val second = state.parts.single().completedActions.single()
+        assertTrue(first.id != second.id)
         assertEquals(2, store.writes)
-        model.accept(first)
-        assertEquals(2, store.writes)
+        model.submitAndWait("show my tasks", origin)
+        model.undo(second)
+        model.awaitRequests()
+        assertTrue(model.uiState.value.turns.first().parts.single().completedActions.isEmpty())
+        assertEquals(first, model.uiState.value.turns.first().result?.completedActions?.single())
+        model.undo(first)
+        model.awaitRequests()
+        assertTrue(model.uiState.value.turns.first().result!!.completedActions.isEmpty())
     }
 
     @Test fun referencesUsePriorSingleTurnsAndNewChatClearsThem() {
         model.submitAndWait("add a task to study", origin)
         model.submitAndWait("complete it", origin)
-        assertEquals(AgentResultStatus.PROPOSAL, model.uiState.value.result?.status)
-        val stale = requireNotNull(model.uiState.value.result).proposals.single()
+        assertEquals(AgentResultStatus.ANSWER, model.uiState.value.result?.status)
         model.dismiss()
-        model.accept(stale)
-        assertEquals(0, store.writes)
+        assertEquals(2, store.writes)
         model.submitAndWait("complete it", origin)
         assertEquals("Which item do you mean?", model.uiState.value.result?.message)
     }
 
-    @Test fun navigatingAwayInvalidatesBothPendingCards() {
-        model.submitAndWait("add a task to read and add a task to write", origin)
-        val first = requireNotNull(model.uiState.value.result).proposals.single()
-        val second = model.uiState.value.parts.single().proposals.single()
-        model.cancelReminderClarification()
-        model.accept(first)
-        model.accept(second)
+    @Test fun negationStopsBothParts() {
+        model.submitAndWait("add a task to read and don't add a task to write", origin)
+        assertEquals(AgentResultStatus.DENIED, model.uiState.value.result?.status)
         assertEquals(0, store.writes)
     }
 
@@ -80,9 +74,9 @@ class ConversationViewModelTest {
         requestModel.submitAndWait("I promised the slides by Friday", origin)
         assertEquals(setOf("person"), requestModel.uiState.value.result?.followUp?.missingFields)
         requestModel.submitAndWait("him", origin)
-        val action = requireNotNull(requestModel.uiState.value.result).proposals.single().action as CreatePromiseAction
+        val action = actions.writes.last() as CreatePromiseAction
         assertEquals("Rahul", action.personName)
-        assertEquals(0, actions.writes.size)
+        assertTrue(actions.writes.isNotEmpty())
     }
 
     @Test fun ambiguousBareReferenceKeepsThePendingActionUntilAChoice() {
@@ -99,9 +93,9 @@ class ConversationViewModelTest {
         assertEquals("Who do you mean?", requestModel.uiState.value.result?.message)
         requestModel.chooseActionPerson(1)
         requestModel.awaitRequests()
-        val action = requireNotNull(requestModel.uiState.value.result).proposals.single().action as CreatePromiseAction
+        val action = actions.writes.last() as CreatePromiseAction
         assertEquals("Maya", action.personName)
         assertEquals("the paper", action.description)
-        assertEquals(0, actions.writes.size)
+        assertTrue(actions.writes.isNotEmpty())
     }
 }

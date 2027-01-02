@@ -39,7 +39,7 @@ class ReminderScreenTest {
         runBlocking { repository.database.clearAllTables() }
     }
 
-    @Test fun proposalDisclosesPrecisionAndOnlyAcceptedReminderCanBeCancelled() {
+    @Test fun registeredReminderDisclosesPrecisionAndCanBeUndone() {
         requireTestNotifications(composeRule.activity)
         val repository = PersonalStorage.repository(composeRule.activity)
         val store = ReminderRuntime.store(composeRule.activity)
@@ -50,18 +50,11 @@ class ReminderScreenTest {
             composeRule.onNodeWithTag("composer_input")
                 .performTextInput("remind me tomorrow at 08:00 to $title")
             composeRule.onNodeWithTag("send_request").performClick()
-            composeRule.awaitCondition("reminder proposal") {
-                composeRule.onAllNodesWithTag("reminder_proposal").fetchSemanticsNodes().isNotEmpty()
-            }
-            composeRule.onNodeWithText("Approximate · may be late.").scrollToDisplayed(composeRule)
-            assertTrue(runBlocking { repository.foundation.reminder.observe().first().none { it.title == title } })
-            composeRule.onNodeWithText(composeRule.activity.getString(R.string.action_accept))
-                .performScrollTo().performClick()
             composeRule.awaitRequestText("Approximate reminder registered and verified.", substring = true)
             assertTrue(runBlocking { repository.foundation.reminder.observe().first()
                 .single { it.title == title }.schedulingState == "SCHEDULED" })
             composeRule.onNodeWithTag("undo_created_task").performScrollTo().performClick()
-            composeRule.awaitRequestText("Reminder registration cancelled and verified.")
+            composeRule.awaitRequestText("Action undone and verified locally.", substring = true)
             assertTrue(runBlocking { repository.foundation.reminder.observe().first()
                 .single { it.title == title }.schedulingState == "CANCELLED" })
             composeRule.enterFrontend()

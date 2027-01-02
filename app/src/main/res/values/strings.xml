@@ -30,12 +30,10 @@
     <string name="action_enable">Enable access</string>
     <string name="action_not_now">Not now</string>
     <string name="permission_denied">Access is unavailable. You can continue without enabling it.</string>
-    <string name="proposal_status">Proposed action — awaiting acceptance</string>
+    <string name="proposal_status">Action details</string>
     <string name="proposal_risk">Risk: %1$s</string>
     <string name="proposal_reason">Reason: %1$s</string>
     <string name="proposal_evidence">Supporting evidence</string>
-    <string name="proposal_unavailable">This proposal cannot be accepted. Request an updated proposal.</string>
-    <string name="action_accept">Accept proposal</string>
     <string name="action_cancel">Cancel</string>
     <string name="action_undo">Undo</string>
     <string name="action_edit">Edit</string>
@@ -52,7 +50,7 @@
     <string name="destination_you">You</string>
     <string name="today_description">Saved tasks on this device. Use Write a request to propose task creation or exact-title completion.</string>
     <string name="plan_description">Local calendar and saved schedule blocks on this device. Other calendars are not included. Events do not schedule reminders.</string>
-    <string name="agent_description">Read saved tasks, explicit memories, and promises. Review and accept task creation, completion, rename, priority, postponement or permanent deletion. Approximate local reminders require enabled notifications.</string>
+    <string name="agent_description">Read saved tasks, explicit memories, and promises. Clear requests run immediately. Undo local actions or restore deleted tasks from Trash within 30 days. Approximate local reminders require enabled notifications.</string>
     <string name="timeline_description">Local action outcomes and policy history. Reminder registration and notification posting are recorded separately.</string>
     <string name="you_description">Saved memory and explicit preferences on this device. Explicit facts and derived items are labelled separately. Local word search is available. Ranking, preference editing, insights, and autonomy settings are coming later.</string>
     <string name="preferences_title">Saved preferences</string>
@@ -93,7 +91,7 @@
     <string name="memory_search_more">Search up to 200 recent records (may take longer)</string>
     <string name="memory_search_results_limited">Showing the first 50 matching records.</string>
     <string name="privacy_title">Privacy and access</string>
-    <string name="privacy_detail">English requests use local saved data. Accepted actions save encrypted records locally. Approximate reminders use Android background work with only a record ID; notification permission is requested separately. If a reminder or promise names someone not already saved, METIS can ask once for Contacts access after explaining why. Denial keeps the typed name. Only an accepted action saves a selected contact display name and reference; phone numbers and email addresses are not copied. Speech uses Android on-device recognition when available. Online speech fallback is off unless you enable it in Settings. METIS does not retain raw audio; the transcript stays in the editable draft until you press Send.</string>
+    <string name="privacy_detail">English requests use local saved data. Accepted actions save encrypted records locally. Approximate reminders use Android background work with only a record ID; notification permission is requested separately. If a reminder or promise names someone not already saved, METIS can ask once for Contacts access after explaining why. Denial keeps the typed name. Only an executed action saves a selected contact display name and reference; phone numbers and email addresses are not copied. Speech uses Android on-device recognition when available. Online speech fallback is off unless you enable it in Settings. METIS does not retain raw audio; the transcript stays in the editable draft until you press Send.</string>
     <string name="draft_privacy">Drafts are temporary. Android may retain an unsent draft to restore this screen. Submitting processes it locally and clears the draft. Requests and responses are not saved as conversation or personal memory.</string>
     <string name="action_back">Back</string>
     <string name="task_project">Project: %1$s</string>

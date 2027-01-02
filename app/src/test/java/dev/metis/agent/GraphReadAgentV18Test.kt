@@ -165,13 +165,14 @@ class GraphReadAgentV18Test {
                     "promise Rahul the slides and promise Maya the notes" else "I promised Rahul the slides", origin)
                 if (case == "minutes") f.clock.current = f.clock.current.plusSeconds(600)
                 if (case == "turns") repeat(3) { model.submitAndWait("add a task to read", origin) }
+                val writesBefore = f.store.writes
                 val before = f.data.reads
                 model.submitAndWait("what is pending with her", origin)
                 assertEquals(case, "Who do you mean?", model.uiState.value.result?.message)
                 if (case == "ambiguous") assertEquals(listOf("Rahul", "Maya"),
                     model.uiState.value.result?.followUp?.suggestedChoices)
                 assertEquals(case, before, f.data.reads)
-                assertEquals(0, f.store.writes)
+                assertEquals(writesBefore, f.store.writes)
             }
         } finally { Dispatchers.resetMain() }
     }

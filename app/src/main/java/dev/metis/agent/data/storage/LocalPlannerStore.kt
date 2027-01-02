@@ -68,6 +68,24 @@ class LocalPlannerStore internal constructor(private val repository: LocalPerson
         database.withTransaction { commit(draft, confirmationId) }
     }
 
+    override suspend fun undo(receipt: ActionReceipt) = withContext(Dispatchers.IO) {
+        repository.undoCreation(receipt, dev.metis.agent.domain.agent.ActionType.ACCEPT_PLAN,
+            codec, clock.millis(), PlanEncoding::receipt) { run ->
+            val blocks = org.json.JSONObject(run.payload).getJSONArray("blocks")
+            val ids = List(blocks.length()) { blocks.getString(it) }
+            val dao = database.records()
+            if (ids.isEmpty() || ids.any { id ->
+                    val row = dao.schedule(id)
+                    row == null || row.metadata.revision != 0L ||
+                        row.planId != PlanEncoding.planId(receipt.requestId).toString() ||
+                        dao.linkedRecords("SCHEDULE", id) != 0
+                }) return@undoCreation false
+            ids.forEach { repository.deleteSchedule(it, 0) }
+            check(ids.all { dao.schedule(it) == null })
+            true
+        }
+    }
+
     private suspend fun commit(draft: PlanDraft, confirmation: UUID): ActionReceipt {
         requireReadableKey(database.records(), codec)
         val proposal = draft.proposal
@@ -97,8 +115,8 @@ class LocalPlannerStore internal constructor(private val repository: LocalPerson
         repository.foundation.actionRun.save(run)
         repository.foundation.actionAudit.save(SavedActionAudit(run.metadata.id, now, PlanEncoding.OPERATION, 1,
             "{\"capabilities\":[\"LOCAL_READ\",\"LOCAL_WRITE\",\"PLAN_ACCEPTANCE\"]}", "ALLOW",
-            "Displayed blocks explicitly accepted; inputs and local persistence rechecked. No reminder authorized.",
-            "{\"source\":\"EXPLICIT_USER_ACCEPTANCE\"}", confirmation.toString()))
+            "Plan requested, inputs and local persistence rechecked. No reminder authorized.",
+            "{\"source\":\"USER_REQUEST\"}", confirmation.toString()))
         return PlanEncoding.receipt(run)
     }
 

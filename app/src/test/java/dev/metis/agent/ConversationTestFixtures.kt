@@ -49,7 +49,7 @@ internal class ConversationTaskStore(private val clock: Clock) : AcceptedTaskSto
     }
     override suspend fun retry(actionId: UUID): ActionReceipt = error("Unexpected retry")
     override suspend fun cancelPending(actionId: UUID) = Unit
-    override suspend fun undo(receipt: ActionReceipt) = UndoResult.NOT_SUPPORTED
+    override suspend fun undo(receipt: ActionReceipt) = UndoResult.UNDONE
     override fun observeHistory() = flowOf(emptyList<TaskActionHistoryEntry>())
 }
 

@@ -1,5 +1,7 @@
 # ML Fallback Known Gaps & Future Human-Test Candidates
 
+Predicted labels below are historical examples. The [current execution gate](../MODEL_CARD.md) requires rephrasing for ML mutations of existing tasks regardless of confidence. External handoffs and partially reversible actions are also blocked on the ML path.
+
 ## Overview
 This document records Category (b) utterances identified during the regression enumeration of candidate device-test corpora (specifically from `docs/evaluation/phase15/read_coverage_v10/`).
 

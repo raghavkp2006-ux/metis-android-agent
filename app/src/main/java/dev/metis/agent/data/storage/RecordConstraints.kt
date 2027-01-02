@@ -8,6 +8,10 @@ import dev.metis.agent.domain.storage.MemoryEntityType
  * Future migrations must recreate these triggers and test both schema and data preservation.
  */
 internal object RecordConstraints : RoomDatabase.Callback() {
+    override fun onOpen(db: SupportSQLiteDatabase) {
+        db.execSQL("DELETE FROM task_trash WHERE expiresAt <= ?", arrayOf(System.currentTimeMillis()))
+    }
+
     override fun onCreate(db: SupportSQLiteDatabase) {
         rebuild(db)
         installDependencies(db)

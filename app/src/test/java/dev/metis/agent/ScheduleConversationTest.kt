@@ -39,7 +39,7 @@ class ScheduleConversationTest {
         assertEquals("AM or PM?", agent.process(request("at 7:25")).message)
         val answer = request("pm")
         val result = agent.process(answer)
-        assertTrue(ChatVoice.reply(answer.text, result).text.contains("Move “field notes” to 26 Oct 2026, 7:25 PM?"))
+        assertTrue(ChatVoice.actionDetail(result.proposals.single().action)!!.contains("Moved “field notes” to 26 Oct 2026, 7:25 PM"))
         val proposal = result.proposals.single()
         val mutation = (proposal.action as TaskAction).mutation as TaskMutation.Postpone
         assertEquals(selected?.target, mutation.target)

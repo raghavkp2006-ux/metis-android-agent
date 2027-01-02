@@ -51,7 +51,7 @@ class DecisionScreenTest {
         composeRule.onNodeWithTag("composer_input").performTextInput("What should I do with 30 minutes?")
         composeRule.onNodeWithTag("send_request").performClick()
         composeRule.awaitRequestText("Suggested task: $title", substring = true)
-        composeRule.onNodeWithText(composeRule.activity.getString(R.string.action_accept)).assertDoesNotExist()
+        composeRule.onNodeWithText("Accept proposal").assertDoesNotExist()
         val recommendation = runBlocking { repository.foundation.recommendation.observe().first().single() }
         assertEquals(before, runBlocking { repository.observeTasks().first() })
         assertTrue(runBlocking { repository.foundation.actionRun.observe().first().isEmpty() })

@@ -45,7 +45,7 @@ class ActionContactViewModelTest {
     @Before fun setUp() = Dispatchers.setMain(dispatcher)
     @After fun tearDown() = Dispatchers.resetMain()
 
-    @Test fun rationalePrecedesPermissionResultAndDenialFallsBackToProposal() {
+    @Test fun rationalePrecedesPermissionResultAndDenialUsesTypedName() {
         val contacts = FakeContactsResolver(listOf(contact("Rahul")), permitted = false)
         var mayAsk = true
         val agent = agent(contacts) { mayAsk }
@@ -59,10 +59,10 @@ class ActionContactViewModelTest {
         mayAsk = false
         model.onActionContactPermissionResult(questionId, false)
         model.awaitRequests()
-        assertEquals(AgentResultStatus.PROPOSAL, model.uiState.value.result?.status)
+        assertEquals(AgentResultStatus.ANSWER, model.uiState.value.result?.status)
         assertFalse(model.hasPendingActionContactPermission(questionId))
         model.submitAndWait("I owe Rahul the slides by Friday", origin)
-        assertEquals(AgentResultStatus.PROPOSAL, model.uiState.value.result?.status)
+        assertEquals(AgentResultStatus.ANSWER, model.uiState.value.result?.status)
     }
 
     @Test fun tappableAmbiguityDoesNotExposeContactNamesInStateString() {
@@ -76,7 +76,7 @@ class ActionContactViewModelTest {
         assertFalse(model.uiState.value.toString().contains("Contact C"))
         model.chooseActionPerson(1)
         model.awaitRequests()
-        assertEquals(AgentResultStatus.PROPOSAL, model.uiState.value.result?.status)
+        assertEquals(AgentResultStatus.ANSWER, model.uiState.value.result?.status)
         assertTrue(model.uiState.value.turns.first().result?.followUp?.suggestedChoices?.isEmpty() == true)
         model.reject()
         assertTrue(model.uiState.value.turns.last().result?.proposals?.isEmpty() == true)
@@ -96,7 +96,10 @@ class ActionContactViewModelTest {
                 conversationId = request.conversationId)
             override suspend fun matchingPeople(name: String) = emptyList<PromisePersonMatch>()
             override suspend fun accept(proposal: ActionProposal, confirmationId: UUID): ActionReceipt =
-                error("Unexpected accept")
+                ActionReceipt(UUID.randomUUID(), proposal.action.identity,
+                    dev.metis.agent.domain.agent.ActionType.CREATE_PROMISE,
+                    dev.metis.agent.domain.agent.ReceiptOutcome(dev.metis.agent.domain.agent.ActionStatus.SUCCEEDED,
+                        now, now, dev.metis.agent.domain.agent.OutcomeVerification.VERIFIED_LOCAL), "Saved promise")
         }, { zone }, clock, contacts, mayAsk)
 
     private fun contact(name: String) = ContactCandidate(UUID.randomUUID().toString(), name,

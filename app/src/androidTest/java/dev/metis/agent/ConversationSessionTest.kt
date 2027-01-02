@@ -57,7 +57,7 @@ class ConversationSessionTest {
         assertTrue(RequestViewModel(agent).uiState.value.turns.isEmpty())
     }
 
-    @Test fun staleActionsDuplicateAcceptAndResetDuringCommitCannotMutateSavedData() {
+    @Test fun resetDuringCommitAndDuplicateUndoAreGuarded() {
         StorageTestFixture().use { fixture ->
             val repository = fixture.repository
             val delegate = ConfirmedTaskAgent(LocalAgentReads(repository), repository.taskActions)
@@ -72,18 +72,12 @@ class ConversationSessionTest {
                 override suspend fun undo(receipt: ActionReceipt): UndoResult = delegate.undo(receipt)
             }
             val model = RequestViewModel(agent)
-            main { model.submit("add a task to Synthetic first", ConversationOrigin(Workspace.TODAY)) }
-            val stale = requireNotNull(await(model).result).proposals.single()
             main { model.submit("add a task to Synthetic second", ConversationOrigin(Workspace.PLAN)) }
-            val current = requireNotNull(await(model).result).proposals.single()
+            runBlocking { withTimeout(10_000) { model.uiState.first { it.accepting } } }
             main {
-                model.accept(stale)
-                assertFalse(model.uiState.value.busy)
-                model.accept(current)
-                model.accept(current)
                 model.dismiss()
                 assertTrue(model.uiState.value.accepting)
-                assertEquals(2, model.uiState.value.turns.size)
+                assertEquals(1, model.uiState.value.turns.size)
             }
             commitGate.complete(Unit)
             val completed = await(model)
@@ -93,7 +87,7 @@ class ConversationSessionTest {
             main { model.undo(receipt); model.undo(receipt) }
             await(model)
             assertTrue(runBlocking { repository.observeTasks().first().isEmpty() })
-            assertEquals(2, model.uiState.value.turns.last().outcomes.size)
+            assertTrue(model.uiState.value.result!!.completedActions.isEmpty())
             main { model.dismiss() }
             assertTrue(model.uiState.value.turns.isEmpty())
         }

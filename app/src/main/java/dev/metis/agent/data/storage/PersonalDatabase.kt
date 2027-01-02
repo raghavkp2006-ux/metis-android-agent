@@ -7,7 +7,7 @@ import androidx.room.RoomDatabase
 
 @Database(
     entities = [
-        TaskEntity::class, ScheduleEntity::class, MemoryEntity::class,
+        TrashedTask::class, TrashedBlock::class, TaskEntity::class, ScheduleEntity::class, MemoryEntity::class,
         TaskDependencyEntity::class, PreferenceEntity::class,
         ProjectEntity::class, GoalEntity::class,
         PersonEntity::class, RelationshipEntity::class, UserProfileEntity::class, ReminderEntity::class,
@@ -19,7 +19,7 @@ import androidx.room.RoomDatabase
         BlockCheckin::class, ScheduleBlockEntity::class, RoutineRuleEntity::class,
         ScheduleBlockBackupEntity::class, RoutineRuleBackupEntity::class,
     ],
-    version = PROGRESS_VERSION, exportSchema = true,
+    version = BLOCK_TRASH_VERSION, exportSchema = true,
 )
 abstract class PersonalDatabase : RoomDatabase(), FoundationGroupPeople, FoundationGroupTime,
     FoundationGroupLinks, FoundationGroupHistory, FoundationGroupAnalysis {
@@ -39,7 +39,8 @@ abstract class PersonalDatabase : RoomDatabase(), FoundationGroupPeople, Foundat
         ).addMigrations(PersonalMigrations.FROM_1_TO_2, PersonalMigrations.FROM_2_TO_3,
             PersonalMigrations.FROM_3_TO_4, PlanningMigration.FROM_4_TO_5, FoundationMigration.FROM_5_TO_6,
             DisciplineMigration.FROM_6_TO_7, PromiseActionMigration.FROM_7_TO_8,
-            ScheduleMigration.FROM_8_TO_9, dev.metis.agent.data.storage.ProgressMigration)
+            ScheduleMigration.FROM_8_TO_9, dev.metis.agent.data.storage.ProgressMigration, TrashMigration,
+            BlockTrashMigration)
             .addCallback(RecordConstraints).build()
     }
 }

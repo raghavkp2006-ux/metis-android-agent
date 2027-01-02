@@ -39,6 +39,11 @@ class AcceptedPromiseStoreTest {
             assertEquals("SUCCEEDED", run.status)
             assertEquals("VERIFIED_LOCAL", run.verification)
             assertEquals(2, fixture.repository.foundation.actionAudit.observe().first().size)
+            repeat(2) {
+                assertEquals(dev.metis.agent.domain.agent.UndoResult.UNDONE, agent.undo(accepted.completedActions.single()))
+            }
+            assertTrue(fixture.repository.foundation.promise.observe().first().isEmpty())
+            assertTrue(fixture.repository.foundation.person.observe().first().isEmpty())
         }
     }
 

@@ -44,8 +44,7 @@ class ActionPersonResolver(private val contacts: ContactsResolver?) {
                 val usable = found.candidates.mapNotNull { it.choice() }
                 when {
                     found.requiresRefinement -> ActionPersonResolution.Ambiguous(emptyList(), true)
-                    usable.isEmpty() -> ActionPersonResolution.Typed
-                    usable.size == 1 -> ActionPersonResolution.Resolved(usable.single())
+                    usable.size < 2 -> ActionPersonResolution.Ambiguous(emptyList(), true)
                     else -> ActionPersonResolution.Ambiguous(usable, false)
                 }
             }

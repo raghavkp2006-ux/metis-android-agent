@@ -25,6 +25,7 @@ class LocalAgentOrchestrator(
 
     private suspend fun processSafely(request: AgentRequest): AgentResult {
         val prediction = classifier.classify(request)
+        prediction.rephraseIfUnsafe(request)?.let { return it }
         return when {
             prediction.negated -> AgentResult(request.id, AgentResultStatus.DENIED,
                 "No action was proposed for a negated request.")
@@ -57,7 +58,13 @@ class LocalAgentOrchestrator(
                     response.question, response.fields))
             is SpecialistResult.Answer -> AgentResult(request.id, AgentResultStatus.ANSWER, response.message)
             is SpecialistResult.Unsupported -> AgentResult(request.id, AgentResultStatus.UNSUPPORTED, response.message)
-            is SpecialistResult.Suggestion -> propose(request, response, context)
+            is SpecialistResult.Suggestion -> {
+                // A future specialist must opt in with a complete inverse before ML can execute it.
+                val create = (response.action as? TaskAction)?.mutation as? TaskMutation.Create
+                if (prediction.isUnderstoodByLm && (prediction.intent != AgentIntent.CREATE_TASK ||
+                        create == null || create.projectName != null || create.projectId != null)) rephrase(request)
+                else propose(request, response, context)
+            }
         }
     }
 
@@ -90,3 +97,19 @@ class LocalAgentOrchestrator(
 }
 private const val HIGH_CONFIDENCE = 0.90
 const val REQUEST_UNSUPPORTED_MESSAGE = "Command understanding is not available yet. No action was taken."
+
+internal fun rephrase(request: AgentRequest): AgentResult {
+    val question = "Please rephrase the request with the exact action and details."
+    return AgentResult(request.id, AgentResultStatus.FOLLOW_UP, question,
+        followUp = FollowUpQuestion(UUID.randomUUID(), request.id, question, setOf("rephrase")))
+}
+
+internal fun IntentPrediction.rephraseIfUnsafe(request: AgentRequest): AgentResult? {
+    if (!isUnderstoodByLm || negated) return null
+    return when (intent) {
+        AgentIntent.COMPLETE_TASK, AgentIntent.DELETE_TASK, AgentIntent.UPDATE_TASK, AgentIntent.POSTPONE_TASK,
+        AgentIntent.CALL_PERSON, AgentIntent.SEND_MESSAGE, AgentIntent.CREATE_TIMER, AgentIntent.CREATE_ALARM,
+        AgentIntent.CREATE_PROMISE, AgentIntent.CREATE_REMINDER, AgentIntent.PLAN_DAY -> rephrase(request)
+        else -> null
+    }
+}

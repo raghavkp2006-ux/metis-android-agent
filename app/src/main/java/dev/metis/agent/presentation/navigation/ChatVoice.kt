@@ -49,7 +49,7 @@ internal object ChatVoice {
     fun reply(input: String, result: AgentResult, facts: ChatFacts? = null, turn: Int = 0): ChatReply {
         if (fallback(result)) return conversation(key(input), facts, turn)
         return when (result.status) {
-            AgentResultStatus.PROPOSAL -> proposal(result)
+            AgentResultStatus.PROPOSAL -> ChatReply("Please rephrase the request.")
             AgentResultStatus.FOLLOW_UP -> question(result)
             AgentResultStatus.ANSWER -> answer(result)
             AgentResultStatus.UNSUPPORTED -> ChatReply("${result.message} Try a local request instead.", explore)
@@ -163,7 +163,7 @@ internal object ChatVoice {
     }
 
     private fun details(field: String?, message: String, choices: List<String>) = when (field) {
-        "task" -> ChatReply("I need one open, nonrecurring task. Send your request with its exact title.",
+        "task" -> ChatReply("Which open task did you mean? Please use its exact title.",
             listOf(TASKS, HELP))
         "task_confirmation" -> ChatReply(message.substringBefore(" Use the exact title.") +
             " Send the full request with the exact title.", listOf(TASKS, HELP))
@@ -190,23 +190,19 @@ internal object ChatVoice {
         else -> ChatReply(message)
     }
 
-    private fun proposal(result: AgentResult): ChatReply {
-        val action = result.proposals.singleOrNull()?.action
-        val change = when (action) {
+    internal fun actionDetail(action: dev.metis.agent.domain.agent.Action): String? =
+        when (action) {
             is TaskAction -> taskChange(action)
-            is AcceptPlanAction -> "Save the plan for " + action.blockTitles.joinToString { "“$it”" }
+            is AcceptPlanAction -> "Saved the plan for " + action.blockTitles.joinToString { "“$it”" }
             is CreateReminderAction -> "Set a reminder for “${action.title}” on " +
                 dateTime.format(action.trigger.local)
-            is CreateAlarmAction -> "Set ${label(action.label, "alarm")} for ${dateTime.format(action.trigger.local)}"
-            is CreateTimerAction -> "Start ${label(action.label, "timer")} for ${duration(action.durationSeconds)}"
-            is CreatePromiseAction -> "Save “${action.description}” as a promise to ${action.personName}"
-            is CallAction -> "Open the dialer for ${action.targetLabel}"
-            is MessageAction -> "Open a message draft for ${action.recipient}"
+            is CreateAlarmAction -> "Requested ${label(action.label, "alarm")} for ${dateTime.format(action.trigger.local)}"
+            is CreateTimerAction -> "Requested ${label(action.label, "timer")} for ${duration(action.durationSeconds)}"
+            is CreatePromiseAction -> "Saved “${action.description}” as a promise to ${action.personName}"
+            is CallAction -> null
+            is MessageAction -> null
             else -> null
         }
-        return if (change == null) ChatReply("${result.message}\nReview the details before accepting.")
-        else ChatReply("$change? Review the details, then accept or cancel.")
-    }
 
     private fun label(value: String, kind: String) = when {
         value.equals(kind, true) -> if (kind == "alarm") "an alarm" else "a timer"
@@ -223,19 +219,19 @@ internal object ChatVoice {
     private fun taskChange(action: TaskAction): String {
         val name = action.targetTitle?.let { "“$it”" } ?: "the selected task"
         return when (val task = action.mutation) {
-            is TaskMutation.Create -> "Add “${task.title}” to your tasks"
-            is TaskMutation.Postpone -> "Move $name to ${dateTime.format(task.due.local)}"
-            is TaskMutation.Delete -> "Permanently delete $name"
+            is TaskMutation.Create -> "Added “${task.title}” to your tasks"
+            is TaskMutation.Postpone -> "Moved $name to ${dateTime.format(task.due.local)}"
+            is TaskMutation.Delete -> "Moved $name to Trash"
             is TaskMutation.Update -> {
                 val title = (task.patch.title as? FieldChange.Set)?.value
                 val priority = (task.patch.priority as? FieldChange.Set)?.value
                 when {
-                    title != null -> "Rename $name to “$title”"
+                    title != null -> "Renamed $name to “$title”"
                     priority != null -> "Set the priority of $name to $priority"
                     else -> "Update $name"
                 }
             }
-            is TaskMutation.Complete -> "Mark $name complete"
+            is TaskMutation.Complete -> "Marked $name complete"
         }
     }
 
@@ -254,7 +250,7 @@ internal object ChatVoice {
     private fun answer(result: AgentResult): ChatReply {
         val message = result.message
         return when {
-            result.completedActions.isNotEmpty() -> ChatReply("$message Review the receipt below.")
+            result.completedActions.isNotEmpty() -> ChatReply(message)
             message == "Contacts permission is needed to find this contact." ->
                 ChatReply("I need access to contacts to find that person. Check the app’s permissions and try again.",
                     listOf(TASKS, HELP))

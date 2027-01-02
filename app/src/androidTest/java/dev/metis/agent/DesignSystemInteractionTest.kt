@@ -66,19 +66,18 @@ class DesignSystemInteractionTest {
     @Test
     fun expiredProposalCannotBeAcceptedButCanBeCancelled() {
         var cancellations = 0
-        var acceptances = 0
         composeRule.setContent {
             AgentTheme {
                 ActionProposal(
-                    ProposalDisplay("Test reminder", listOf("Tomorrow at 08:00 AM"), "Local action", "Test", canAccept = false),
-                    { acceptances++ }, { cancellations++ },
+                    ProposalDisplay("Test reminder", listOf("Tomorrow at 08:00 AM"), "Local action", "Test"),
+                    { cancellations++ },
                 )
             }
         }
         composeRule.onNodeWithText("Tomorrow at 08:00 AM").assertIsDisplayed()
-        composeRule.onNodeWithText("Accept proposal").assertIsNotEnabled()
+        composeRule.onNodeWithText("Accept proposal").assertDoesNotExist()
         composeRule.onNodeWithText("Cancel").performClick()
-        composeRule.runOnIdle { assertEquals(0, acceptances); assertEquals(1, cancellations) }
+        composeRule.runOnIdle { assertEquals(1, cancellations) }
     }
 
     @Test
@@ -94,24 +93,21 @@ class DesignSystemInteractionTest {
     }
 
     @Test
-    fun confirmationShowsFullDetailsAndRequiresExplicitAcceptance() {
-        var acceptances = 0
+    fun detailsDoNotOfferAcceptance() {
         composeRule.setContent {
             AgentTheme {
                 ConfirmationSheet(
                     ProposalDisplay(
                         "Test confirmation", listOf("Target: Example", "08:00 AM · Asia/Kolkata"),
-                        "Local action", "Explicit test request", listOf("Synthetic evidence"), canAccept = true,
-                    ), { acceptances++ }, {},
+                        "Local action", "Explicit test request", listOf("Synthetic evidence"),
+                    ), {},
                 )
             }
         }
         composeRule.onNodeWithText("Target: Example").assertIsDisplayed()
         composeRule.onNodeWithText("08:00 AM · Asia/Kolkata").assertIsDisplayed()
         composeRule.onNodeWithText("Synthetic evidence").performScrollTo().assertIsDisplayed()
-        composeRule.runOnIdle { assertEquals(0, acceptances) }
-        composeRule.onNodeWithText("Accept proposal").performScrollTo().performClick()
-        composeRule.runOnIdle { assertEquals(1, acceptances) }
+        composeRule.onNodeWithText("Accept proposal").assertDoesNotExist()
     }
 
     @Test

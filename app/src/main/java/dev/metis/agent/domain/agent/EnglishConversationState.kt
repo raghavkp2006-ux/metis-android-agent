@@ -80,7 +80,8 @@ internal class EnglishConversationState(private val root: ConfirmableAgent?, pri
 
     private suspend fun prepare(part: Part) {
         val reference = EnglishConversationRules.question(part.request, history)
-        val hasSessionPerson = reference?.person == true && root?.workingMemory?.lastResolvedPerson() != null
+        val hasSessionPerson = reference?.person == true && reference.choices.isEmpty() &&
+            root?.workingMemory?.lastResolvedPerson() != null
         if (reference != null && reference.choices.size != 1 && !hasSessionPerson) {
             part.reference = reference
             part.result = question(part.request, reference.question,
@@ -152,7 +153,10 @@ internal class EnglishConversationState(private val root: ConfirmableAgent?, pri
                 current.originalRequestId, current.questionId, answer)
             else -> {
                 part.request = answer
-                prepare(part)
+                if (current.payload in setOf("am_pm", "person", "postpone", "project")) {
+                    part.result = part.agent.process(answer)
+                    track(part)
+                } else prepare(part)
                 return
             }
         }
@@ -230,6 +234,15 @@ internal class EnglishConversationState(private val root: ConfirmableAgent?, pri
         return results
     }
 
+    suspend fun executeReady(execute: suspend (AgentResult, ConfirmableAgent) -> AgentResult): List<AgentResult> {
+        parts.forEach { if (it.result.proposals.isNotEmpty()) it.result = execute(it.result, it.agent) }
+        return results
+    }
+
+    fun replaceReceipt(receipt: ActionReceipt, update: (AgentResult) -> AgentResult) {
+        parts.firstOrNull { it.result.completedActions.singleOrNull() === receipt }?.let { it.result = update(it.result) }
+    }
+
     suspend fun accept(proposal: ActionProposal): List<AgentResult> {
         val part = parts.firstOrNull { it.result.proposals.any { pending -> pending === proposal } } ?: return results
         part.result = part.agent.accept(proposal)
@@ -284,7 +297,8 @@ internal class EnglishConversationState(private val root: ConfirmableAgent?, pri
         val WRITE_INTENTS = setOf(
             AgentIntent.CREATE_TASK, AgentIntent.UPDATE_TASK, AgentIntent.COMPLETE_TASK,
             AgentIntent.DELETE_TASK, AgentIntent.POSTPONE_TASK, AgentIntent.CREATE_REMINDER,
-            AgentIntent.CREATE_PROMISE, AgentIntent.CALL_PERSON, AgentIntent.SEND_MESSAGE
+            AgentIntent.CREATE_PROMISE, AgentIntent.CALL_PERSON, AgentIntent.SEND_MESSAGE,
+            AgentIntent.CREATE_TIMER, AgentIntent.CREATE_ALARM, AgentIntent.PLAN_DAY
         )
     }
     private class Part(var request: AgentRequest, val agent: ConfirmableAgent, clock: Clock) {

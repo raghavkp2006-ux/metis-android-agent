@@ -80,7 +80,7 @@ internal class ReminderActionRecords(
                     "PENDING", at, "UNVERIFIED", entityType = "REMINDER", entityId = id,
                     metadata = RecordMetadata(id = proposal.action.identity.id.toString(), createdAt = at))
                 repository.foundation.actionRun.save(run)
-                audit(run, "CONFIRM", "The user explicitly accepted approximate reminder scheduling.")
+                audit(run, "CONFIRM", "The reminder request passed scheduling policy checks.")
             }
         }
     }

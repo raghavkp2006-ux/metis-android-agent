@@ -106,7 +106,7 @@ class LocalAcceptedExternalActionStore internal constructor(
                     metadata = RecordMetadata(id = action.identity.id.toString(), createdAt = now)
                 )
                 repository.foundation.actionRun.save(pending)
-                audit(pending, "CONFIRM", confirmationId, "The displayed action was explicitly accepted.")
+                audit(pending, "CONFIRM", confirmationId, "The request passed the external action policy check.")
 
                 val launchResult = when (action) {
                     is CreateTimerAction -> launcher.launchTimer(action.durationSeconds.toInt(), action.label)
@@ -219,7 +219,7 @@ class LocalAcceptedExternalActionStore internal constructor(
             permissionSnapshotJson = "{\"capabilities\":[\"${run.actionType}\"]}",
             decision = decision,
             reason = reason,
-            evidence = "{\"source\":\"EXPLICIT_USER_ACCEPTANCE\"}",
+            evidence = "{\"source\":\"USER_REQUEST\"}",
             confirmationId = confirmation.toString(),
             metadata = RecordMetadata(UUID.randomUUID().toString(), at, at, 0)
         ))

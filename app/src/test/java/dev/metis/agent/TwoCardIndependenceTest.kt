@@ -33,71 +33,25 @@ class TwoCardIndependenceTest {
     @Before fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())
     @After fun tearDown() = Dispatchers.resetMain()
 
-    @Test fun acceptCancelAndFailedRecheckAreIndependentForEachCard() {
-        data class Case(val name: String, val cancelA: Boolean = false,
-            val acceptBFirst: Boolean = false, val failB: Boolean = false)
-        listOf(
-            Case("accept A then accept B"),
-            Case("cancel A then accept B", cancelA = true),
-            Case("accept B then cancel A", cancelA = true, acceptBFirst = true),
-            Case("accept A then fail B recheck", failB = true),
-        ).forEach { case ->
+    @Test fun eachWriteRechecksPolicyEvenWhenTheOtherFails() {
+        for (denied in 1..2) {
             val clock = ConversationClock()
-            val store = RecheckingTwoCardStore(clock)
+            val store = RecheckingTwoCardStore(clock, denied)
             val model = RequestViewModel(ConfirmedTaskAgent(ConversationReads(), store, { clock.zone }), clock)
             model.submitAndWait("add a task to read and add a task to write", ConversationOrigin(Workspace.CHAT))
-            val a = requireNotNull(model.uiState.value.result).proposals.single()
-            val b = model.uiState.value.parts.single().proposals.single()
-            assertNotEquals(case.name, a.action.identity.id, b.action.identity.id)
-            assertTrue(case.name, store.receipts.isEmpty())
-            assertTrue(case.name, store.attempts.isEmpty())
-            if (case.acceptBFirst) {
-                model.accept(b)
-                assertEquals(case.name, listOf(b.action.identity.id), store.receipts.map { it.identity.id })
-                assertEquals(case.name, listOf(b.action.identity.id), store.attempts)
-                assertTrue(case.name, model.uiState.value.result?.proposals?.single() === a)
-                model.reject(a)
-            } else {
-                if (case.cancelA) model.reject(a) else model.accept(a)
-                assertEquals(case.name, if (case.cancelA) emptyList() else listOf(a.action.identity.id),
-                    store.receipts.map { it.identity.id })
-                assertEquals(case.name, if (case.cancelA) emptyList() else listOf(a.action.identity.id), store.attempts)
-                assertTrue(case.name, model.uiState.value.parts.single().proposals.single() === b)
-                if (case.failB) store.denied.add(b.action.identity.id)
-                model.accept(b)
-            }
-            val expected = buildList {
-                if (!case.cancelA) add(a.action.identity.id)
-                if (!case.failB) add(b.action.identity.id)
-            }
-            assertEquals(case.name, expected.toSet(), store.receipts.map { it.identity.id }.toSet())
-            assertEquals(case.name, expected.size, store.receipts.size)
-            assertEquals(case.name, store.receipts.size, store.receipts.map { it.id }.distinct().size)
-            val results = listOfNotNull(model.uiState.value.result) + model.uiState.value.parts
-            val renderedReceipts = results.flatMap { it.completedActions }
-            assertEquals(case.name, store.receipts.size, renderedReceipts.size)
-            assertEquals(case.name, store.receipts.toSet(), renderedReceipts.toSet())
-            results.forEachIndexed { index, result ->
-                val identity = if (index == 0) a.action.identity else b.action.identity
-                result.completedActions.forEach { assertEquals(case.name, identity, it.identity) }
-            }
-            if (case.failB) {
-                assertEquals(AgentResultStatus.DENIED, model.uiState.value.parts.single().status)
-                assertTrue(model.uiState.value.parts.single().completedActions.isEmpty())
-            }
-            if (case.cancelA) assertEquals(AgentResultStatus.DENIED, model.uiState.value.result?.status)
-            model.accept(a)
-            model.accept(b)
-            assertEquals(case.name, expected.size, store.receipts.size)
+            val state = model.uiState.value
+            val results = listOf(requireNotNull(state.result), state.parts.single())
+            assertEquals(2, store.attempts.distinct().size)
+            assertEquals(AgentResultStatus.DENIED, results[denied - 1].status)
+            assertEquals(store.receipts.single(), results[2 - denied].completedActions.single())
         }
     }
 }
 
-private class RecheckingTwoCardStore(private val clock: ConversationClock,
+private class RecheckingTwoCardStore(private val clock: ConversationClock, private val denied: Int,
     private val base: ConversationTaskStore = ConversationTaskStore(clock)) : AcceptedTaskStore by base {
     val receipts = mutableListOf<ActionReceipt>()
     val attempts = mutableListOf<UUID>()
-    val denied = mutableSetOf<UUID>()
     private val contexts = mutableMapOf<UUID, ResolvedContext>()
 
     override suspend fun context(request: AgentRequest) = base.context(request).also { contexts[request.id] = it }
@@ -105,7 +59,7 @@ private class RecheckingTwoCardStore(private val clock: ConversationClock,
     override suspend fun accept(proposal: ActionProposal, confirmationId: UUID): ActionReceipt {
         attempts.add(proposal.action.identity.id)
         val prior = requireNotNull(contexts[proposal.requestId])
-        val capabilities = if (proposal.action.identity.id in denied)
+        val capabilities = if (attempts.size == denied)
             prior.capabilities.available - Capability.LOCAL_WRITE else prior.capabilities.available
         val refreshed = ResolvedContext(clock.instant(), prior.zoneId, prior.autonomy,
             CapabilitySnapshot(clock.instant(), capabilities), screenContext = prior.screenContext,

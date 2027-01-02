@@ -1,6 +1,25 @@
 # Model card
 
-Legacy ML: RETIRED and archived. Production: deterministic only; no learned model packaged or enabled. New ML: METIS NLU v1, not trained. See [model registry](docs/ml_legacy/LEGACY_MODEL_INDEX.md) and [archive](archive/legacy_ml/README.md).
+## Android intent fallback
+
+English rules run first. For unknown input, the on-device classifier uses the bundled
+`nlu_intent_model.json` asset when available. Low confidence, missing assets and corrupt
+models grant no write authority. The confidence thresholds select a label only.
+The [legacy research models](docs/ml_legacy/LEGACY_MODEL_INDEX.md) remain archived.
+
+| Source and predicted action | Execution policy |
+| --- | --- |
+| Clear supported rule match | Run after current capability, policy, expiry and target checks. Return a receipt and Undo for reversible changes. |
+| ML completion, deletion, postponement, rename or priority | Ask for a fresh rephrasing before looking up a target. Rename and priority both map to UPDATE_TASK. No score overrides this rule. |
+| ML plain task creation | Permit only a resolved task with a revision-checked inverse and no project side effects. |
+| Other ML writes and Android handoffs | Ask for rephrasing. A new action needs an explicit inverse and safety tests before eligibility. |
+| Reads | Preserve existing scope and access checks. |
+
+Negation stops dispatch. Ambiguous times, targets and people require a question.
+The classifier can mislabel unfamiliar phrasing, and title extraction can retain extra words.
+Users can undo an unchanged task from its receipt. Later dependent changes can block reversal.
+These are runtime policy changes. Model weights and measured accuracy are unchanged.
+See [execution safeguards](SECURITY.md) and [known gaps](docs/ml_fallback_known_gaps.md).
 
 The previous model card is preserved byte-for-byte in private evidence/MODEL_CARD.md. The following is historical documentation, including preparation statements superseded by the frozen V16 first-result report.
 

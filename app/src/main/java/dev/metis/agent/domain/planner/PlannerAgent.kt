@@ -25,6 +25,7 @@ data class PlanDraft(val proposal: ActionProposal, val window: PlanningWindow,
 data class PlanPreparation(val result: AgentResult, val draft: PlanDraft? = null)
 interface PlannerPort {
     suspend fun prepare(request: AgentRequest): PlanPreparation
+    suspend fun undo(receipt: ActionReceipt): UndoResult = UndoResult.NOT_SUPPORTED
     suspend fun accept(draft: PlanDraft, confirmationId: UUID): ActionReceipt
 }
 
@@ -70,6 +71,6 @@ class PlannerAgent(private val fallback: ConfirmableAgent, private val planner: 
     }
 
     override suspend fun undo(receipt: ActionReceipt) = if (receipt.actionType ==
-        dev.metis.agent.domain.agent.ActionType.ACCEPT_PLAN) UndoResult.NOT_SUPPORTED else fallback.undo(receipt)
+        dev.metis.agent.domain.agent.ActionType.ACCEPT_PLAN) planner.undo(receipt) else fallback.undo(receipt)
     override fun discardProposal() { pending.set(null); fallback.discardProposal() }
 }

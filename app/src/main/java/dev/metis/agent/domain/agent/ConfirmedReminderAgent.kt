@@ -161,7 +161,8 @@ class ConfirmedReminderAgent(
                     }
                     else -> false
                 }
-                if (!stillAvailable) return processReminder(request, capturedZone)
+                if (!stillAvailable) return beginContactQuestion(request,
+                    ContactDetails(title, time.value, person, capturedZone, request.screenContext), ContactSlot.REFINE)
             }
             ActionPersonResolution.Resolved(selected)
         }

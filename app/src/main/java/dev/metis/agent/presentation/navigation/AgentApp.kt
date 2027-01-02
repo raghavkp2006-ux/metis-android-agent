@@ -152,10 +152,8 @@ fun AgentApp(viewModel: ShellViewModel = viewModel()) {
                         viewModel.selectWorkspace(Workspace.CHAT)
                     }
                 },
-                onAccept = requestModel::accept,
                 onUndo = requestModel::undo,
                 onReject = requestModel::reject,
-                onRejectProposal = requestModel::reject,
                 onBack = {
                     requestModel.cancelReminderClarification()
                     requestModel.cancelPromiseClarification()

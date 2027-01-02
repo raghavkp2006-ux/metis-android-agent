@@ -6,7 +6,6 @@ import dev.metis.agent.domain.agent.AgentOrchestrator
 import dev.metis.agent.domain.agent.AgentRequest
 import dev.metis.agent.domain.agent.AgentResult
 import dev.metis.agent.domain.agent.AgentResultStatus
-import dev.metis.agent.domain.agent.ActionProposal
 import dev.metis.agent.domain.agent.ActionReceipt
 import dev.metis.agent.domain.agent.ConfirmableAgent
 import dev.metis.agent.domain.agent.UndoResult
@@ -185,14 +184,31 @@ class RequestViewModel(
         text: String, context: ScreenContext, origin: ConversationOrigin, source: InputSource,
     ) {
         val rawRequest = AgentRequest(UUID.randomUUID(), text, source, clock.instant(), context, state.value.sessionId)
-        val resolved = referenceAnswer(rawRequest, origin) ?: return
+        val answer = text.trim().lowercase(java.util.Locale.ROOT)
+        val deadlineAnswer = answer in setOf("no deadline", "no due date", "without deadline", "no date") &&
+            (listOfNotNull(state.value.result) + state.value.parts).firstOrNull { it.followUp != null }
+                ?.followUp?.missingFields == setOf("due_date")
+        val negated = EnglishRules.isNegated(text) && !deadlineAnswer
+        val resolved = if (negated) rawRequest else referenceAnswer(rawRequest, origin) ?: return
         val request = resolved.copy(text = ChatLanguage.command(resolved.text))
         val currentGeneration = ++generation
-        state.value = state.value.copy(busy = true, accepting = false, result = null,
+        state.value = state.value.copy(busy = true, accepting = false, result = null, parts = emptyList(),
             activeRequestId = request.id,
             turns = state.value.turns.map { it.copy(result = it.result?.withoutTransientContact()) } +
                 ConversationTurn(request.id, resolved.text, origin))
         runOperation {
+            if (negated && EnglishRules().parse(request).negated) {
+                conversation.dropPending()
+                clarifications.clear()
+                reminderClarification?.cancelReminderClarification()
+                promiseClarification?.cancelPromiseClarification()
+                (orchestrator as? ConfirmableAgent)?.clarificationRegistry?.clear()
+                (orchestrator as? ConfirmableAgent)?.discardProposal()
+                publish(AgentResult(request.id, AgentResultStatus.DENIED,
+                    if (answer == "cancel") "Clarification cancelled. Nothing was saved."
+                    else "Nothing was done for this negated request."), outcome = false)
+                return@runOperation
+            }
             val activeSnapshot = conversation.active
             val historySnapshot = conversation.historySnapshot()
             val conversationRequest = withContext(computeDispatcher) {
@@ -271,7 +287,7 @@ class RequestViewModel(
             if (generation == currentGeneration) {
                 conversation.observeResult(request, result)
                 trackActionFollowUp(result, request, answering, pending)
-                publish(result, outcome = false, facts = facts)
+                publish(execute(result), outcome = false, facts = facts)
             }
         }
     }
@@ -367,7 +383,7 @@ class RequestViewModel(
                 "The request could not be processed. Try again.") }
             if (generation == currentGeneration) {
                 trackActionFollowUp(result, request, accepted, current)
-                publish(result, outcome = false)
+                publish(execute(result), outcome = false)
             }
         }
     }
@@ -396,12 +412,6 @@ class RequestViewModel(
         state.value = state.value.copy(result = null, activeRequestId = null,
             turns = state.value.turns.map { if (it.id == active)
                 it.copy(result = it.result?.withoutTransientContact(), dismissed = true) else it })
-    }
-
-    fun reject(proposal: ActionProposal) {
-        if (state.value.busy) return
-        if (conversation.active) publishConversation(conversation.reject(proposal))
-        else if (state.value.result?.proposals?.any { it === proposal } == true) reject()
     }
 
     fun cancelReminderClarification() {
@@ -562,51 +572,49 @@ class RequestViewModel(
                 question.missingFields))
     }
 
-    @Suppress("ReturnCount") // Each card must match a currently pending canonical proposal.
-    fun accept(proposal: ActionProposal) {
-        if (conversation.active) {
-            if (!state.value.busy && conversation.results.any { it.proposals.any { value -> value === proposal } })
-                updateConversation(accepting = true) { conversation.accept(proposal) }
-            return
-        }
-        val agent = orchestrator as? ConfirmableAgent ?: return
-        if (state.value.busy || state.value.result?.proposals?.singleOrNull() !== proposal) return
-        val currentGeneration = generation
-        state.value = state.value.copy(busy = true, accepting = true)
-        runOperation {
-            val result = try { agent.accept(proposal) } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (_: Exception) {
-                AgentResult(proposal.requestId, AgentResultStatus.FAILED,
-                    "The accepted action could not be verified. Review Activity before retrying.")
-            }
-            if (generation == currentGeneration) publish(result, outcome = true)
+    private suspend fun execute(result: AgentResult, agent: ConfirmableAgent? = orchestrator as? ConfirmableAgent): AgentResult {
+        val proposal = result.proposals.singleOrNull() ?: return result
+        if (agent == null) return AgentResult(result.requestId, AgentResultStatus.DENIED, "Action unavailable.")
+        currentCoroutineContext().ensureActive()
+        state.value = state.value.copy(accepting = true)
+        return try {
+            val outcome = agent.accept(proposal)
+            val receipt = outcome.completedActions.singleOrNull() ?: return outcome
+            val detail = ChatVoice.actionDetail(proposal.action)
+            if (detail == null) outcome else AgentResult(outcome.requestId, outcome.status,
+                "$detail. ${outcome.message}".take(4000), completedActions = listOf(receipt))
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            AgentResult(result.requestId, AgentResultStatus.FAILED,
+                "I couldn’t verify this action. Check Activity before retrying.")
         }
     }
 
-    @Suppress("ReturnCount") // Each receipt must belong to a current result before routing undo.
     fun undo(receipt: ActionReceipt) {
-        if (conversation.active) {
-            if (!state.value.busy && conversation.results.any {
-                    it.completedActions.any { value -> value === receipt }
-                })
-                updateConversation(accepting = true) { conversation.undo(receipt) }
-            return
-        }
         val agent = orchestrator as? ConfirmableAgent ?: return
-        if (state.value.busy || state.value.result?.completedActions?.singleOrNull() !== receipt) return
-        val currentGeneration = generation
+        fun matches(result: AgentResult?) = result?.completedActions?.singleOrNull() === receipt
+        if (state.value.busy || state.value.turns.none { turn ->
+                matches(turn.result) || turn.parts.any(::matches)
+            }) return
         state.value = state.value.copy(busy = true, accepting = true)
         runOperation {
             val result = try { agent.undo(receipt) } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (_: Exception) { UndoResult.FAILED }
-            val message = if (result == UndoResult.UNDONE) {
-                if (receipt.actionType == ActionType.CREATE_REMINDER) "Reminder registration cancelled and verified."
-                else "Task action undone and verified locally."
-            } else "This action could not be undone. Changes, delivery or current policy may prevent undo."
-            if (generation == currentGeneration) publish(
-                AgentResult(receipt.requestId, AgentResultStatus.ANSWER, message), outcome = true)
+            val undone = result == UndoResult.UNDONE
+            val message = if (undone) "Action undone and verified locally."
+                else "Could not undo. Check for changes, delivery, expiry or policy restrictions."
+            fun updated(old: AgentResult): AgentResult {
+                if (!matches(old)) return old
+                return AgentResult(old.requestId, AgentResultStatus.ANSWER, message,
+                    completedActions = if (undone) emptyList() else listOf(receipt))
+            }
+            conversation.replaceReceipt(receipt, ::updated)
+            val current = state.value
+            state.value = current.copy(busy = false, accepting = false,
+                result = current.result?.let(::updated), parts = current.parts.map(::updated),
+                turns = current.turns.map { it.copy(result = it.result?.let(::updated), parts = it.parts.map(::updated)) })
         }
     }
 
@@ -694,7 +702,10 @@ class RequestViewModel(
 
     private suspend fun runConversationOperation(accepting: Boolean, currentGeneration: Long,
         operation: suspend () -> List<AgentResult>) {
-        val results = try { operation() }
+        val results = try {
+            val prepared = operation()
+            if (prepared.any { it.proposals.isNotEmpty() }) conversation.executeReady(::execute) else prepared
+        }
         catch (cancelled: CancellationException) { throw cancelled }
         catch (_: Exception) {
             conversation.dropPending()

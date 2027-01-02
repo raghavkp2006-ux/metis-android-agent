@@ -26,7 +26,7 @@ class FrontendResponsiveTest {
             val request = remember { RequestUiState() }
             CompositionLocalProvider(LocalDensity provides Density(pixels / width.value)) {
                 AgentTheme {
-                    MetisAppShell(ShellUiState(), request, {}, {}, {}, {}, {}, {}, {}, {}, {},
+                    MetisAppShell(ShellUiState(), request, {}, {}, {}, {}, {}, {}, {}, {},
                         RecordsUiState(loading = false), {}, {}, {}, {}, {})
                 }
             }

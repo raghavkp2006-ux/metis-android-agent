@@ -2,7 +2,7 @@
 
 ## Overview
 External actions bridge Metis's conversational agent to Android platform intents. Following Metis's core privacy and safety principles:
-1. **Explicit Accept Only**: External actions are never dispatched automatically. The agent proposes the action with all resolved parameters; user must explicitly accept before the platform intent is launched.
+1. A clear rules-based request can open the requested Android app after current policy and capability checks. Ask for missing details. ML predictions require rephrasing because a launch cannot be fully undone.
 2. **Permission Boundary**: No dangerous call/SMS permissions (`CALL_PHONE`, `SEND_SMS`) or network permissions (`INTERNET`) are requested. `AlarmClock.ACTION_SET_TIMER` and `AlarmClock.ACTION_SET_ALARM` use the normal platform permission `com.android.alarm.permission.SET_ALARM`. No `SCHEDULE_EXACT_ALARM` is used.
 3. **Receipt and Audit Durability**: Every accepted external action records an entry in `action_runs` and `action_audit` via `AcceptedExternalActionStore`.
 4. **Graceful Failure Handling**: If no app is installed to handle the intent (`ActivityNotFoundException`), the launcher catches it and returns `ExternalLaunchResult.NoHandler`, producing an explicit `AgentResultStatus.FAILED` receipt outcome without crashing.
@@ -52,7 +52,7 @@ External actions bridge Metis's conversational agent to Android platform intents
 - **Platform Intent**: `Intent.ACTION_DIAL` with `tel:<phone_number>` URI constructed safely via `Uri.fromParts("tel", phoneNumber, null)`.
 - **Privacy & Redaction**: `CallAction.toString()` redacts `phoneNumber` and `targetLabel` as `[REDACTED]` to prevent PII leakage in logs and stringified representations.
 - **Permission Safety**: Strictly avoids `Intent.ACTION_CALL`. Requires **no** `android.permission.CALL_PHONE` dangerous runtime permission.
-- **Explicit Accept Requirement**: Launch never happens automatically; the phone dialer is only opened after the user explicitly accepts the proposal card. Pending proposals are atomically consumed via `compareAndSet(proposal, null)` to protect against double-tapping or replay.
+- The agent consumes the canonical request once after resolving the recipient. Android controls the final action.
 - **Outcome Verification**: `OutcomeVerification.HANDOFF_ONLY` with `ActionStatus.HANDED_OFF`. Recorded to `action_runs` and `action_audit`.
 
 ---
@@ -69,7 +69,7 @@ External actions bridge Metis's conversational agent to Android platform intents
 - **Platform Intent**: `Intent.ACTION_SENDTO` with `smsto:<phone_number>` URI constructed safely via `Uri.fromParts("smsto", phoneNumber, null)` and `putExtra("sms_body", body)`.
 - **Privacy & Redaction**: `MessageAction.toString()` redacts `recipient` and `body` as `[REDACTED]` to prevent PII leakage in logs and stringified representations.
 - **Permission Safety**: Opens the platform messaging composer only. Never sends messages automatically in the background. Requires **no** `android.permission.SEND_SMS` dangerous runtime permission.
-- **Explicit Accept Requirement**: Launch never occurs until user explicitly accepts the proposal card. Pending proposals are atomically consumed via `compareAndSet(proposal, null)` to prevent double-tapping or replay.
+- The agent consumes the canonical request once after resolving the recipient. Android controls the final action.
 - **Outcome Verification**: `OutcomeVerification.HANDOFF_ONLY` with `ActionStatus.HANDED_OFF`. Recorded to `action_runs` and `action_audit`.
 
 

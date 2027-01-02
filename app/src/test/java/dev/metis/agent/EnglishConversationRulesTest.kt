@@ -92,7 +92,7 @@ class EnglishConversationRulesTest {
             Case("add a task to read, then remind me tomorrow to study", 2),
             Case("add a task to read and create something", 2),
             Case("add a task to read and complete task: study and delete task: old", 0, true),
-            Case("add a task to read and message Rahul", 1),
+            Case("add a task to read and message Rahul", 2),
             Case("add a task to \"read and create notes\"", 1),
             Case(" and add a task to read", 1),
         ).forEach { case ->

@@ -152,9 +152,12 @@ internal class TaskActionMutation(
         return true
     }
 
+    private fun hasPlannedBlocks(id: String) =
+        PlannerPrivacy.taskBlocks(database.openHelper.writableDatabase, codec, id).isNotEmpty()
+
     private suspend fun undoCreation(run: SavedActionRun, task: SavedTask): Boolean {
         val taskId = task.metadata.id
-        if (database.records().taskUndoLinks(taskId, run.metadata.id) != 0) return false
+        if (database.records().taskUndoLinks(taskId, run.metadata.id) != 0 || hasPlannedBlocks(taskId)) return false
         repository.deleteTask(taskId, task.metadata.revision)
         check(database.records().task(taskId) == null)
         return true

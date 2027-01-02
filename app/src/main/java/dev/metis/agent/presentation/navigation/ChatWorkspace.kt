@@ -42,7 +42,6 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import dev.metis.agent.domain.agent.ActionProposal
 import dev.metis.agent.domain.agent.ActionReceipt
 import dev.metis.agent.domain.agent.AgentResult
 import dev.metis.agent.domain.agent.AgentResultStatus
@@ -59,11 +58,10 @@ import kotlinx.coroutines.launch
 @Composable
 internal fun ChatWorkspace(
     request: RequestUiState, onDraft: (String) -> Unit,
-    onAccept: (ActionProposal) -> Unit, onUndo: (ActionReceipt) -> Unit, onReject: () -> Unit,
+    onUndo: (ActionReceipt) -> Unit, onReject: () -> Unit,
     modifier: Modifier = Modifier, listState: LazyListState = rememberLazyListState(),
     onActionPersonChoice: (Int) -> Unit = {}, onActionContactPermission: (UUID) -> Unit = {},
     onActionContactSkip: (UUID) -> Unit = {},
-    onRejectProposal: ((ActionProposal) -> Unit)? = null,
     expanded: Boolean = false, onExpand: (Boolean) -> Unit = {},
 ) {
     val scope = rememberCoroutineScope()
@@ -101,19 +99,21 @@ internal fun ChatWorkspace(
                             }
                         }
                     }
-                    val results = listOfNotNull(turn.result) + turn.parts + turn.outcomes
+                    // A clarification can republish its completed sibling. Render each receipt once.
+                    val results = (listOfNotNull(turn.result) + turn.parts + turn.outcomes).filterNot { item ->
+                        val receipt = item.completedActions.singleOrNull()
+                        receipt != null && request.turns.take(index).any { prior ->
+                            (listOfNotNull(prior.result) + prior.parts).any { receipt in it.completedActions }
+                        }
+                    }
                     val firstQuestion = results.firstOrNull { it.followUp != null }?.followUp?.id
                     results.forEach { result ->
                         val eligible = request.activeRequestId == turn.id &&
                             (request.result === result || request.parts.any { it === result }) && !turn.dismissed
-                        val cancelCard = {
-                            val proposal = result.proposals.singleOrNull()
-                            if (proposal != null && onRejectProposal != null) onRejectProposal(proposal) else onReject()
-                        }
                         val reply = remember(turn.text, result, turn.facts, index) {
                             ChatVoice.reply(turn.text, result, turn.facts, index)
                         }
-                        ChatAgentMessage(result, reply, onDraft, eligible, request.busy, onAccept, onUndo, cancelCard,
+                        ChatAgentMessage(result, reply, onDraft, eligible, request.busy, onUndo, onReject,
                             onActionPersonChoice, onActionContactPermission, onActionContactSkip,
                             choiceEligible = result.followUp?.id == firstQuestion)
                     }
@@ -163,7 +163,7 @@ private fun ChatGreeting(onDraft: (String) -> Unit, expanded: Boolean, onExpand:
 @Suppress("CyclomaticComplexMethod") // Each result type has its own explicit controls.
 private fun ChatAgentMessage(
     result: AgentResult, reply: ChatReply, onDraft: (String) -> Unit, eligible: Boolean, busy: Boolean,
-    onAccept: (ActionProposal) -> Unit, onUndo: (ActionReceipt) -> Unit, onReject: () -> Unit,
+    onUndo: (ActionReceipt) -> Unit, onReject: () -> Unit,
     onActionPersonChoice: (Int) -> Unit, onActionContactPermission: (UUID) -> Unit,
     onActionContactSkip: (UUID) -> Unit,
     choiceEligible: Boolean,
@@ -175,11 +175,7 @@ private fun ChatAgentMessage(
                 color = if (result.status == AgentResultStatus.FAILED) MaterialTheme.colorScheme.error
                     else MaterialTheme.colorScheme.onSurface)
         }
-        if (!eligible && (result.proposals.isNotEmpty() || result.completedActions.isNotEmpty())) {
-            Text("This card is closed. Use the latest reply.", style = MaterialTheme.typography.bodySmall,
-                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
-        }
-        TaskRequestActions(result, busy, onAccept, onUndo, onReject, eligible)
+        TaskRequestActions(result, busy, onUndo)
         val followUp = result.followUp
         val canChoose = eligible && choiceEligible
         if (canChoose && reply.drafts.isNotEmpty()) ReplyChoices(reply.drafts, busy, onDraft)

@@ -19,6 +19,7 @@ interface AcceptedPromiseStore {
     suspend fun context(request: AgentRequest): ResolvedContext
     suspend fun matchingPeople(name: String): List<PromisePersonMatch>
     suspend fun savedProjects(): List<dev.metis.agent.domain.storage.SavedProject> = emptyList()
+    suspend fun undo(receipt: ActionReceipt): UndoResult = UndoResult.NOT_SUPPORTED
     suspend fun accept(proposal: ActionProposal, confirmationId: UUID): ActionReceipt
 }
 
@@ -109,7 +110,7 @@ class ConfirmedPromiseAgent(
                     }
                     else -> false
                 }
-                if (!valid) return proposeOrClarify(request, details, capturedZone, skipContacts = true)
+                if (!valid) return beginQuestion(request, details, capturedZone, Slot.PERSON)
             }
             ActionPersonResolution.Resolved(selected)
         } else people.resolve(person, matches, skipContacts)
@@ -248,7 +249,10 @@ class ConfirmedPromiseAgent(
         } else null
         val acceptable = value.isNotBlank() && value.length <= MAX_FIELD && value.none { it.isISOControl() } &&
             (selected != null || EnglishRules().parse(answer).intent == AgentIntent.UNKNOWN) &&
-            (current.slot != "selection" || selected != null) && current.slot != "contact_permission"
+            (current.slot != "selection" || selected != null) && current.slot != "contact_permission" &&
+            (current.slot != "due_date" || value.lowercase(java.util.Locale.ROOT) in
+                setOf("no deadline", "none", "skip", "no due date", "without deadline", "no date") ||
+                ReminderResolution.resolveDate(answer, value, payload.zone) != null)
         if (!acceptable) {
             if (current.turnsRemaining <= 1) {
                 clarificationRegistry.consume(current)
@@ -300,7 +304,7 @@ class ConfirmedPromiseAgent(
                 } else {
                     val resolvedDate = ReminderResolution.resolveDate(answer, value, payload.zone)
                     if (resolvedDate != null) payload.details.copy(dueDate = resolvedDate, noDeadline = false)
-                    else payload.details.copy(noDeadline = true, dueDate = null)
+                    else return stale(answer)
                 }
             }
             "project" -> {
@@ -365,7 +369,7 @@ class ConfirmedPromiseAgent(
     }
 
     override suspend fun undo(receipt: ActionReceipt) =
-        if (receipt.actionType == ActionType.CREATE_PROMISE) UndoResult.NOT_SUPPORTED else fallback.undo(receipt)
+        if (receipt.actionType == ActionType.CREATE_PROMISE) store.undo(receipt) else fallback.undo(receipt)
 
     @Suppress("MagicNumber", "ReturnCount")
     private fun resolveProjectChoice(text: String, choices: List<String>): String? {

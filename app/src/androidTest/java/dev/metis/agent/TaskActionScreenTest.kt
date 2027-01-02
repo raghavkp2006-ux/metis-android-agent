@@ -31,7 +31,7 @@ class TaskActionScreenTest {
 
 
     @Test
-    fun taskCompletionShowsExactTitleAndChangesStatusOnlyAfterAcceptance() {
+    fun taskCompletionShowsExactTitleAndChangesStatusImmediately() {
         val repository = PersonalStorage.repository(composeRule.activity)
         val title = "Synthetic completion ${UUID.randomUUID()}!"
         val task = SavedTask(title)
@@ -41,21 +41,12 @@ class TaskActionScreenTest {
             composeRule.enterFrontend()
             composeRule.onNodeWithTag("composer_input").performTextInput("complete task: $title")
             composeRule.onNodeWithTag("send_request").performClick()
-            composeRule.awaitRequestProposal("task_completion_proposal") {
-                (it.action as? TaskAction)?.mutation is TaskMutation.Complete
-            }
-            composeRule.onNodeWithText("Open → Completed").performScrollTo().assertIsDisplayed()
-            composeRule.onNodeWithText("Mark this task completed: $title", substring = true)
-                .performScrollTo().assertIsDisplayed()
-            assertTrue(runBlocking { repository.observeTasks().first()
-                .single { it.metadata.id == task.metadata.id }.status == TaskStatus.OPEN })
-            composeRule.onNodeWithText(composeRule.activity.getString(R.string.action_accept))
-                .performScrollTo().performClick()
-            composeRule.awaitRequestText("Task completion verified on this device.")
+            composeRule.onNodeWithText("Accept proposal").assertDoesNotExist()
+            composeRule.awaitRequestText("Task completion verified on this device.", substring = true)
             assertTrue(runBlocking { repository.observeTasks().first()
                 .single { it.metadata.id == task.metadata.id }.status == TaskStatus.COMPLETED })
             composeRule.onNodeWithTag("undo_created_task").performScrollTo().performClick()
-            composeRule.awaitRequestText("Task action undone and verified locally.")
+            composeRule.awaitRequestText("Action undone and verified locally.", substring = true)
             assertTrue(runBlocking { repository.observeTasks().first()
                 .single { it.metadata.id == task.metadata.id }.status == TaskStatus.OPEN })
         } finally {
@@ -71,7 +62,7 @@ class TaskActionScreenTest {
     }
 
     @Test
-    fun reviewingCancellingAcceptingAndUndoingUseOneVisibleTaskFlow() {
+    fun creatingAndUndoingUseOneVisibleTaskFlow() {
         val repository = PersonalStorage.repository(composeRule.activity)
         val title = "Synthetic task action ${UUID.randomUUID()}"
         val before = runBlocking { repository.foundation.actionRun.observe().first().map { it.metadata.id }.toSet() }
@@ -79,28 +70,14 @@ class TaskActionScreenTest {
             composeRule.enterFrontend()
             composeRule.onNodeWithTag("composer_input").performTextInput("add a task to $title")
             composeRule.onNodeWithTag("send_request").performClick()
-            composeRule.awaitRequestProposal("task_proposal") {
-                (it.action as? TaskAction)?.mutation is TaskMutation.Create
-            }
-            composeRule.onNodeWithTag("task_proposal").performScrollTo().assertIsDisplayed()
-            assertTrue(runBlocking { repository.observeTasks().first().none { it.title == title } })
-            composeRule.onNodeWithText("Cancel").performScrollTo().performClick()
-            assertTrue(runBlocking { repository.observeTasks().first().none { it.title == title } })
-            composeRule.enterFrontend()
-            composeRule.onNodeWithTag("composer_input").performTextInput("add a task to $title")
-            composeRule.onNodeWithTag("send_request").performClick()
-            composeRule.awaitRequestProposal("task_proposal") {
-                (it.action as? TaskAction)?.mutation is TaskMutation.Create
-            }
-            composeRule.onNodeWithText(composeRule.activity.getString(R.string.action_accept))
-                .performScrollTo().performClick()
-            composeRule.awaitRequestText("Task saved and verified on this device.")
-            composeRule.onNodeWithText("Task saved and verified on this device.").performScrollTo().assertIsDisplayed()
+            composeRule.onNodeWithText("Accept proposal").assertDoesNotExist()
+            composeRule.awaitRequestText("Task saved and verified on this device.", substring = true)
+            composeRule.onNodeWithText("Task saved and verified on this device.", substring = true).performScrollTo().assertIsDisplayed()
             composeRule.onNodeWithTag("undo_created_task").performScrollTo().performClick()
-            composeRule.awaitRequestText("Task action undone and verified locally.")
-            composeRule.onNodeWithText("Task action undone and verified locally.")
+            composeRule.awaitRequestText("Action undone and verified locally.", substring = true)
+            composeRule.onNodeWithText("Action undone and verified locally.", substring = true)
                 .performScrollTo().assertIsDisplayed()
-            composeRule.onNodeWithTag("inactive_undo").assertIsNotEnabled()
+            composeRule.onNodeWithTag("undo_created_task").assertDoesNotExist()
             assertTrue(runBlocking { repository.observeTasks().first().none { it.title == title } })
         } finally {
             runBlocking {

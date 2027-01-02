@@ -87,7 +87,7 @@ internal fun TaskActionHistory() {
     })
     val state by model.uiState.collectAsStateWithLifecycle()
     Text("Accepted task actions", style = MaterialTheme.typography.titleMedium)
-    Text("Task actions require acceptance. Undo rechecks task changes and dependencies.")
+    Text("Trash keeps deleted tasks for 30 days. Undo checks for changes and dependencies.")
     if (state.loading) {
         Text("Loading accepted task actions…")
     } else if (state.failed) {
@@ -95,7 +95,7 @@ internal fun TaskActionHistory() {
         SecondaryButton("Reload accepted task actions", model::reload)
     } else {
         if (state.entries.isEmpty()) Text("No accepted task actions yet.")
-        state.entries.take(MAX_HISTORY_ROWS).forEach { entry ->
+        state.entries.take(MAX_HISTORY_ROWS + state.entries.count { it.operation == "Trash" }).forEach { entry ->
             Text(entry.title)
             Text(entry.operation)
             Text(entry.status.name)
@@ -107,7 +107,7 @@ internal fun TaskActionHistory() {
             }
             if (entry.receipt != null) {
                 Text("Verified local action · ${entry.receipt.outcome.finishedAt}")
-                SecondaryButton("Undo task action", { model.undo(entry) }, enabled = !state.busy)
+                SecondaryButton(if (entry.operation == "Trash") "Restore from Trash" else "Undo task action", { model.undo(entry) }, enabled = !state.busy)
             }
         }
         if (state.entries.size > MAX_HISTORY_ROWS) Text("Showing the latest 20 accepted task actions.")

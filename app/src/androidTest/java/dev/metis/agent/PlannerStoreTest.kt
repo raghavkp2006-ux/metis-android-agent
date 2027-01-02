@@ -71,6 +71,9 @@ class PlannerStoreTest {
             val event = f.repository.foundation.event.observe().first().single()
             assertEquals("PLAN_ACCEPTED", event.type)
             assertEquals(receipt.identity.id.toString(), event.actionId)
+            repeat(2) { assertEquals(dev.metis.agent.domain.agent.UndoResult.UNDONE, store.undo(receipt)) }
+            assertTrue(f.repository.observeSchedules().first().isEmpty())
+            assertEquals(before, f.repository.observeTasks().first())
             assertTrue(f.repository.foundation.reminder.observe().first().isEmpty())
         }
     }
@@ -229,6 +232,11 @@ class PlannerStoreTest {
             assertTrue(f.repository.observeSchedules().first().isEmpty())
             assertTrue(f.repository.foundation.event.observe().first().filter { it.type == "PLAN_ACCEPTED" }
                 .all { it.payloadMetadata == null })
+            assertEquals(dev.metis.agent.domain.agent.UndoResult.UNDONE,
+                taskAgent.undo(result.completedActions.single()))
+            assertEquals(draft.blocks.single().metadata.id, f.repository.observeSchedules().first().single().metadata.id)
+            assertEquals("Synthetic task deletion after plan", f.repository.observeTasks().first().single().title)
+            assertTrue(f.database.records().trashedBlocks(proposal.action.identity.id.toString()).isEmpty())
         }
     }
 

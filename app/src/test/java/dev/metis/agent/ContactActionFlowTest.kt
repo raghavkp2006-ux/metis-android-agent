@@ -93,7 +93,7 @@ class ContactActionFlowTest {
         assertEquals(null, (revoked.proposals.single().action as CreatePromiseAction).contactLookupKey)
     }
 
-    @Test fun reminderAmbiguityAndRevocationNeverScheduleBeforeAcceptance(): Unit = runBlocking {
+    @Test fun revokedContactChoiceAsksAgainWithoutScheduling(): Unit = runBlocking {
         val contacts = FakeContactsResolver(listOf(contact("Contact C"), contact("Contact D")))
         val store = ReminderStore()
         val agent = ConfirmedReminderAgent(NoopAgent(), store, { zone }, clock, contacts)
@@ -105,10 +105,9 @@ class ContactActionFlowTest {
         assertEquals(0, store.writes)
         contacts.permitted = false
         val fallback = agent.answerReminderPerson(request.id, requireNotNull(question.followUp).id, request("1"))
-        assertEquals(AgentResultStatus.PROPOSAL, fallback.status)
-        val action = fallback.proposals.single().action as CreateReminderAction
-        assertEquals(null, action.personId)
-        assertEquals(null, action.contactLookupKey)
+        assertEquals(AgentResultStatus.FOLLOW_UP, fallback.status)
+        assertTrue(fallback.proposals.isEmpty())
+        assertEquals(setOf("reminder_contact_refine"), fallback.followUp?.missingFields)
         assertEquals(0, store.writes)
     }
 

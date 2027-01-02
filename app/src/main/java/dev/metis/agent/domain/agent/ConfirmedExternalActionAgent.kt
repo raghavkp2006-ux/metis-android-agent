@@ -78,6 +78,7 @@ class ConfirmedExternalActionAgent(
         }
 
         val prediction = rules.classify(request)
+        prediction.rephraseIfUnsafe(request)?.let { return it }
         return when (prediction.intent) {
             AgentIntent.CREATE_TIMER -> processTimer(request, capturedZone)
             AgentIntent.CREATE_ALARM -> processAlarm(request, capturedZone)
@@ -286,7 +287,7 @@ class ConfirmedExternalActionAgent(
                 "No contact found for \"$recipient\".")
             is ContactResolution.PermissionNeeded -> AgentResult(request.id, AgentResultStatus.ANSWER,
                 "Contacts permission is needed to find this contact.")
-            is ContactResolution.Ambiguous -> ambiguousClarification(request, recipient, resolution.candidates, resolution.requiresRefinement)
+            is ContactResolution.Ambiguous -> ambiguousClarification(request, recipient, resolution.candidates, resolution.requiresRefinement, body)
             is ContactResolution.Resolved -> proposeMessage(request, resolution.contact, body, prediction)
         }
     }
@@ -296,6 +297,7 @@ class ConfirmedExternalActionAgent(
         name: String,
         candidates: List<ContactCandidate>,
         requiresRefinement: Boolean = false,
+        messageBody: String? = null,
     ): AgentResult {
         val top = candidates.take(MAX_CANDIDATES)
         val names = top.joinToString(" or ") { it.displayName }
@@ -322,6 +324,7 @@ class ConfirmedExternalActionAgent(
                 sessionId = request.conversationId,
                 prompt = question,
                 suggestedChoices = choices,
+                payload = messageBody?.let(::PendingMessage),
             )
         )
         return AgentResult(
@@ -498,6 +501,10 @@ class ConfirmedExternalActionAgent(
         return name.length > 100 || name.any(Char::isISOControl)
     }
 
+    private class PendingMessage(val body: String) {
+        override fun toString() = "PendingMessage(redacted)"
+    }
+
     private suspend fun resolveCallPerson(
         request: AgentRequest,
         active: PendingClarificationState,
@@ -523,9 +530,14 @@ class ConfirmedExternalActionAgent(
                 request.id, AgentResultStatus.ANSWER, "Contacts permission is needed to find this contact."
             )
             is ContactResolution.Ambiguous -> ambiguousClarification(
-                request, cleanName, resolution.candidates, resolution.requiresRefinement
+                request, cleanName, resolution.candidates, resolution.requiresRefinement,
+                (active.payload as? PendingMessage)?.body
             )
-            is ContactResolution.Resolved -> proposeCall(request, resolution.contact)
+            is ContactResolution.Resolved -> {
+                val draft = active.payload as? PendingMessage
+                if (draft != null) proposeMessage(request, resolution.contact, draft.body)
+                else proposeCall(request, resolution.contact)
+            }
         }
     }
 

@@ -1,7 +1,6 @@
 package dev.metis.agent
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import androidx.test.core.app.ApplicationProvider
 import dev.metis.agent.data.storage.LocalAgentReads
 import dev.metis.agent.domain.agent.ActionRejectedException
 import dev.metis.agent.domain.agent.ActionStatus
@@ -28,14 +27,10 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import org.junit.After
 import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 class TaskEditStoreTest {
-    @After fun cleanup() = runBlocking {
-        PersonalStorage.repository(ApplicationProvider.getApplicationContext()).database.clearAllTables()
-    }
     @Test fun renameAndPriorityPreserveOtherFieldsAndSupportGuardedUndo(): Unit = runBlocking {
         StorageTestFixture().use { f ->
             val task = SavedTask("Synthetic study", notes = "Synthetic notes", priority = 2, estimatedSeconds = 600)
@@ -131,19 +126,40 @@ class TaskEditStoreTest {
             val create = a.process(request("add a task to Synthetic private study")).proposals.single()
             a.accept(create)
             val p = a.process(request("delete task: Synthetic private study")).proposals.single()
-            assertTrue(p.reason.contains("no undo"))
+            assertTrue(p.reason.contains("30 days"))
             val receipts = listOf(async { f.repository.taskActions.accept(p, UUID.randomUUID()) },
                 async { f.repository.taskActions.accept(p, UUID.randomUUID()) }).map { it.await() }
             assertEquals(receipts[0].id, receipts[1].id)
             assertEquals(ActionStatus.SUCCEEDED, receipts[0].outcome.status)
-            assertEquals(UndoCapability.NOT_SUPPORTED, receipts[0].outcome.undo)
+            assertEquals(UndoCapability.LOCAL_REVISION_CHECKED, receipts[0].outcome.undo)
             assertTrue(f.repository.observeTasks().first().isEmpty())
             val runs = f.repository.foundation.actionRun.observe().first()
             assertTrue(runs.none { it.payload.contains("Synthetic private") })
             assertTrue(runs.filter { it.safeErrorCode == "PERSONAL_DATA_REMOVED" }.all { it.payload == "{}" })
             assertFalse(f.repository.foundation.actionAudit.observe().first().any { it.reason.contains("Synthetic private") })
             assertEquals(receipts[0].id, f.repository.taskActions.retry(p.action.identity.id).id)
-            assertEquals(UndoResult.NOT_SUPPORTED, a.undo(receipts[0]))
+            val entry = f.repository.taskActions.observeHistory().first().single { it.operation == "Trash" }
+            assertEquals(UndoResult.UNDONE, a.undo(requireNotNull(entry.receipt)))
+            assertEquals(UndoResult.UNDONE, a.undo(receipts[0]))
+            assertEquals("Synthetic private study", f.repository.observeTasks().first().single().title)
+        }
+    }
+
+    @Test fun trashExpiresAtThirtyDaysEvenWithoutRestart(): Unit = runBlocking {
+        StorageTestFixture().use { f ->
+            val task = SavedTask("Synthetic expiring task", notes = "Synthetic notes")
+            f.repository.saveTask(task)
+            val a = agent(f)
+            val proposal = a.process(request("delete task: Synthetic expiring task")).proposals.single()
+            val receipt = a.accept(proposal).completedActions.single()
+            val expiry = requireNotNull(receipt.outcome.finishedAt).plus(java.time.Duration.ofDays(30))
+            val id = receipt.identity.id.toString()
+            assertEquals(expiry.toEpochMilli(), f.database.records().trashed(id)?.expiresAt)
+            val expired = dev.metis.agent.data.storage.LocalAcceptedTaskStore(f.repository, f.database,
+                dev.metis.agent.data.storage.RecordCodec(f.cipher), java.time.Clock.fixed(expiry, ZoneId.of("UTC")))
+            assertEquals(UndoResult.CONFLICT, expired.undo(receipt))
+            assertTrue(f.repository.observeTasks().first().isEmpty())
+            assertTrue(f.database.records().trashed(id) == null)
         }
     }
 

@@ -207,6 +207,33 @@ interface MemorySearchQueries {
 
 interface TaskDeletionQueries {
     @Query("""
+        SELECT (SELECT COUNT(*) FROM promises WHERE person_id = :id)
+        + (SELECT COUNT(*) FROM reminders WHERE person_id = :id)
+        + (SELECT COUNT(*) FROM relationships WHERE person_id = :id)
+    """)
+    suspend fun personLinks(id: String): Int
+
+    @Query("""
+        SELECT (SELECT COUNT(*) FROM memories WHERE entity_type = :type AND entity_id = :id)
+        + (SELECT COUNT(*) FROM events WHERE entity_type = :type AND entity_id = :id)
+        + (SELECT COUNT(*) FROM recommendations WHERE entity_type = :type AND entity_id = :id)
+        + (SELECT COUNT(*) FROM derived_insights WHERE entity_type = :type AND entity_id = :id)
+    """)
+    suspend fun linkedRecords(type: String, id: String): Int
+
+    @Insert suspend fun trashBlock(row: TrashedBlock)
+    @Query("SELECT * FROM task_trash_blocks WHERE actionId = :actionId")
+    suspend fun trashedBlocks(actionId: String): List<TrashedBlock>
+    @Insert suspend fun trash(row: TrashedTask)
+    @Query("SELECT * FROM task_trash WHERE actionId = :actionId")
+    suspend fun trashed(actionId: String): TrashedTask?
+    @Query("SELECT * FROM task_trash ORDER BY expiresAt DESC")
+    fun observeTrash(): Flow<List<TrashedTask>>
+    @Query("DELETE FROM task_trash WHERE actionId = :actionId OR expiresAt <= :now")
+    suspend fun purgeTrash(actionId: String, now: Long)
+
+
+    @Query("""
         SELECT (SELECT COUNT(*) FROM schedule_blocks WHERE task_id = :id)
         + (SELECT COUNT(*) FROM task_dependencies WHERE task_id = :id OR depends_on_task_id = :id)
         + (SELECT COUNT(*) FROM memories WHERE entity_type = 'TASK' AND entity_id = :id)

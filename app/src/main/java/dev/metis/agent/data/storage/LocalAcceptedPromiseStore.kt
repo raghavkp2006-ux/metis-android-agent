@@ -20,6 +20,7 @@ import dev.metis.agent.domain.agent.ProposalPolicy
 import dev.metis.agent.domain.agent.ReceiptOutcome
 import dev.metis.agent.domain.agent.ResolvedContext
 import dev.metis.agent.domain.agent.SafeErrorCode
+import dev.metis.agent.domain.agent.UndoCapability
 import dev.metis.agent.domain.agent.ValidationResult
 import dev.metis.agent.domain.storage.MemoryEntityType
 import dev.metis.agent.domain.storage.RecordMetadata
@@ -42,7 +43,7 @@ import org.json.JSONObject
 class LocalAcceptedPromiseStore internal constructor(
     private val repository: LocalPersonalRepository,
     private val database: PersonalDatabase,
-    codec: RecordCodec,
+    private val codec: RecordCodec,
     private val clock: Clock = Clock.systemUTC(),
 ) : AcceptedPromiseStore {
     private val runs = ActionRunCodec(codec)
@@ -118,7 +119,7 @@ class LocalAcceptedPromiseStore internal constructor(
                         confirmationId.toString()), "MEDIUM", "PENDING", now, "UNVERIFIED",
                     metadata = RecordMetadata(id = action.identity.id.toString(), createdAt = now))
                 repository.foundation.actionRun.save(pending)
-                audit(pending, "CONFIRM", confirmationId, "The displayed promise was explicitly accepted.")
+                audit(pending, "CONFIRM", confirmationId, "Promise requested and policy checked.")
                 if (action.contactLookupKey != null && byContact.isEmpty()) {
                     val existing = matchedByName.singleOrNull()
                     repository.foundation.person.save(existing?.copy(contactLookupKey = action.contactLookupKey)
@@ -139,13 +140,44 @@ class LocalAcceptedPromiseStore internal constructor(
                 )
                 val completed = pending.copy(status = "SUCCEEDED", verification = "VERIFIED_LOCAL", finishedAt = now,
                     entityType = "PROMISE", entityId = promiseId,
-                    receipt = JSONObject().put("id", UUID.randomUUID()).put("promiseId", promiseId).toString())
+                    receipt = JSONObject().put("id", UUID.randomUUID()).put("promiseId", promiseId)
+                        .put("createdPerson", people.none { it.metadata.id == personId })
+                        .put("linkedPerson", action.contactLookupKey != null && byContact.isEmpty())
+                        .put("personRevision", requireNotNull(database.person().find(personId)).metadata.revision)
+                        .toString())
                 repository.foundation.actionRun.save(completed)
                 audit(completed, "ALLOW", confirmationId,
                     "Promise, receipt and audit were verified and committed atomically.")
                 receipt(completed)
             }
         }
+
+    override suspend fun undo(receipt: ActionReceipt) = withContext(Dispatchers.IO) {
+        repository.undoCreation(receipt, ActionType.CREATE_PROMISE, codec, clock.millis(), ::receipt) { run ->
+            val data = JSONObject(requireNotNull(run.receipt))
+            val id = requireNotNull(run.entityId)
+            val promise = database.promise().find(id) ?: return@undoCreation false
+            val personId = promise.personId
+            val dao = database.records()
+            if (promise.metadata.revision != 0L || dao.linkedRecords("PROMISE", id) != 0)
+                return@undoCreation false
+            val created = data.getBoolean("createdPerson")
+            val linked = data.getBoolean("linkedPerson")
+            val revision = data.getLong("personRevision")
+            if ((created || linked) && database.person().find(personId)?.metadata?.revision != revision)
+                return@undoCreation false
+            if (created && dao.linkedRecords("PERSON", personId) != 0) return@undoCreation false
+            repository.foundation.promise.delete(id, 0)
+            if (created && dao.personLinks(personId) == 0) {
+                repository.foundation.person.delete(personId, revision)
+            } else if (linked && !created) {
+                val person = repository.foundation.person.observe().first().single { it.metadata.id == personId }
+                repository.foundation.person.save(person.copy(contactLookupKey = null))
+            }
+            check(database.promise().find(id) == null)
+            true
+        }
+    }
 
     private fun payload(proposal: ActionProposal, confirmation: String): String {
         val action = proposal.action as CreatePromiseAction
@@ -168,7 +200,9 @@ class LocalAcceptedPromiseStore internal constructor(
                 UUID.fromString(run.idempotencyKey)), ActionType.CREATE_PROMISE,
             ReceiptOutcome(ActionStatus.valueOf(run.status), Instant.ofEpochMilli(run.startedAt),
                 run.finishedAt?.let(Instant::ofEpochMilli),
-                if (success) OutcomeVerification.VERIFIED_LOCAL else OutcomeVerification.UNVERIFIED),
+                if (success) OutcomeVerification.VERIFIED_LOCAL else OutcomeVerification.UNVERIFIED,
+                if (success && JSONObject(requireNotNull(run.receipt)).has("createdPerson"))
+                    UndoCapability.LOCAL_REVISION_CHECKED else UndoCapability.NOT_SUPPORTED),
             if (success) "Promise saved and verified locally." else "Promise save is pending.",
             affectedEntities = if (success) listOf(EntityReference(MemoryEntityType.PROMISE,
                 UUID.fromString(requireNotNull(run.entityId)))) else emptyList())
@@ -180,7 +214,7 @@ class LocalAcceptedPromiseStore internal constructor(
             context(AgentRequest(UUID.randomUUID(), "accepted promise",
                 dev.metis.agent.domain.agent.InputSource.TEXT, clock.instant())).autonomy.ordinal,
             "{\"capabilities\":[\"LOCAL_READ\",\"LOCAL_WRITE\"]}", decision, reason,
-            "{\"source\":\"EXPLICIT_USER_ACCEPTANCE\"}", confirmation.toString()))
+            "{\"source\":\"USER_REQUEST\"}", confirmation.toString()))
     }
 
     private fun reject(): Nothing = throw ActionRejectedException(SafeErrorCode.DENIED,

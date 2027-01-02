@@ -98,15 +98,14 @@ class ChatVoiceTest {
         assertEquals(listOf("Noor", "Noor S"), choice.followUp?.suggestedChoices)
     }
 
-    @Test fun proposalStillRequiresCanonicalAcceptance() {
+    @Test fun internalProposalHasNoAcceptancePrompt() {
         val action = TaskAction(ActionIdentity(UUID.randomUUID(), id, UUID.randomUUID()), TaskMutation.Create("Read"))
         val proposal = ActionProposal(UUID.randomUUID(), action, RiskLevel.R1, "Review", emptyList(), true,
             Instant.EPOCH, Instant.EPOCH.plusSeconds(60))
         val result = AgentResult(id, AgentResultStatus.PROPOSAL, "Review", listOf(proposal))
         val reply = ChatVoice.reply("hi", result, facts)
         assertTrue(reply.drafts.isEmpty())
-        assertTrue(reply.text.contains("Read"))
-        assertTrue(reply.text.contains("accept or cancel"))
+        assertTrue(!reply.text.contains("accept"))
         assertSame(proposal, result.proposals.single())
         assertTrue(proposal.requiresConfirmation)
         assertTrue(result.completedActions.isEmpty())

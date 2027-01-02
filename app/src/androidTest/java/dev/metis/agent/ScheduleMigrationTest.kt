@@ -18,6 +18,30 @@ class ScheduleMigrationTest {
     private val fixture = StorageTestFixture()
     @After fun cleanup() = fixture.close()
 
+    @Test fun trashMigrationPreservesTasks() {
+        helper.createDatabase(fixture.name, 10).use { db ->
+            db.execSQL("INSERT INTO tasks(id,created_at,updated_at,revision,title,priority,status) " +
+                "VALUES ('a',1,2,3,X'1234',0,'OPEN')")
+        }
+        helper.runMigrationsAndValidate(fixture.name, 11, true,
+            dev.metis.agent.data.storage.TrashMigration).use { db ->
+            db.query("SELECT id FROM tasks WHERE revision=3 AND title=X'1234'").use { assertEquals(1, it.count) }
+            db.query("SELECT * FROM task_trash").use { assertEquals(0, it.count) }
+        }
+    }
+
+    @Test fun scheduleTrashMigrationKeepsExistingTrash() {
+        helper.createDatabase(fixture.name, 11).use { db ->
+            db.execSQL("INSERT INTO task_trash(actionId,expiresAt,id,created_at,updated_at,revision,title,priority,status) " +
+                "VALUES ('action',123,'a',1,2,3,X'1234',0,'OPEN')")
+        }
+        helper.runMigrationsAndValidate(fixture.name, 12, true,
+            dev.metis.agent.data.storage.BlockTrashMigration).use { db ->
+            db.query("SELECT id FROM task_trash WHERE expiresAt=123 AND title=X'1234'").use { assertEquals(1, it.count) }
+            db.query("SELECT * FROM task_trash_blocks").use { assertEquals(0, it.count) }
+        }
+    }
+
     @Test fun progressMigrationPreservesBlocksAndSeparatesDates() {
         helper.createDatabase(fixture.name, 9).use { db ->
             db.execSQL("INSERT INTO timetable_blocks VALUES ('a', 1, 60, 90, X'01', 'CLASS', 1, NULL)")

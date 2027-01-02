@@ -145,10 +145,9 @@ class ReminderOptionalTimeTest {
             assertEquals(AgentResultStatus.FOLLOW_UP, model.uiState.value.result?.status)
             assertTrue(model.uiState.value.result!!.proposals.isEmpty())
             model.submitAndWait("at 08:30", origin)
-            assertEquals(AgentResultStatus.PROPOSAL, model.uiState.value.result?.status)
-            assertEquals("call Rahul", (model.uiState.value.result!!.proposals.single().action as
-                CreateReminderAction).title)
-            assertEquals(0, store.accepts)
+            assertEquals(AgentResultStatus.ANSWER, model.uiState.value.result?.status)
+            assertTrue(model.uiState.value.result!!.message.contains("call Rahul"))
+            assertEquals(1, store.accepts)
         } finally {
             Dispatchers.resetMain()
         }
@@ -165,8 +164,8 @@ class ReminderOptionalTimeTest {
             model.submit("remind me tomorrow at 08:30 to study", origin)
             model.awaitRequests()
             assertEquals(listOf(AgentResultStatus.FOLLOW_UP, AgentResultStatus.DENIED,
-                AgentResultStatus.PROPOSAL), model.uiState.value.turns.map { it.result?.status })
-            assertEquals(0, store.accepts)
+                AgentResultStatus.ANSWER), model.uiState.value.turns.map { it.result?.status })
+            assertEquals(1, store.accepts)
         } finally {
             Dispatchers.resetMain()
         }
@@ -370,7 +369,9 @@ private class NoWriteReminderStore(private val zone: ZoneId) : AcceptedReminderS
         screenContext = request.screenContext, conversationId = request.conversationId)
     override suspend fun accept(proposal: ActionProposal, confirmationId: UUID): ActionReceipt {
         accepts++
-        error("The test never calls canonical accept")
+        return ActionReceipt(UUID.randomUUID(), proposal.action.identity, ActionType.CREATE_REMINDER,
+            ReceiptOutcome(ActionStatus.SUCCEEDED, proposal.createdAt, proposal.createdAt,
+                OutcomeVerification.VERIFIED_LOCAL), "Synthetic reminder")
     }
     override suspend fun retry(actionId: UUID): ActionReceipt = error("Unexpected retry")
     override suspend fun cancel(actionId: UUID): UndoResult = error("Unexpected cancellation")

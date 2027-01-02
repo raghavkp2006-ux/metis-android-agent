@@ -78,7 +78,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
-import dev.metis.agent.domain.agent.ActionProposal
 import dev.metis.agent.domain.agent.ActionReceipt
 import dev.metis.agent.domain.agent.EntityReference
 import dev.metis.agent.domain.agent.InputSource
@@ -91,7 +90,7 @@ import java.util.UUID
 internal fun MetisAppShell(
     state: ShellUiState, request: RequestUiState,
     onSelect: (Workspace) -> Unit, onDraft: (String) -> Unit, onSubmit: (InputSource) -> Unit,
-    onNewChat: () -> Unit, onAccept: (ActionProposal) -> Unit, onUndo: (ActionReceipt) -> Unit,
+    onNewChat: () -> Unit, onUndo: (ActionReceipt) -> Unit,
     onReject: () -> Unit, onBack: () -> Unit, onPrivacy: () -> Unit,
     records: RecordsUiState, onReload: () -> Unit, onSearch: (String) -> Unit, onSearchMore: () -> Unit,
     onMemoryFilter: (MemoryOrigin?) -> Unit, onEntity: (EntityReference?) -> Unit,
@@ -100,7 +99,6 @@ internal fun MetisAppShell(
     onContactSettings: () -> Unit = {},
     onActionPersonChoice: (Int) -> Unit = {}, onActionContactPermission: (UUID) -> Unit = {},
     onActionContactSkip: (UUID) -> Unit = {},
-    onRejectProposal: ((ActionProposal) -> Unit)? = null,
     draftState: MutableState<String>? = null,
 ) {
     val fallbackDraft = rememberSaveable { mutableStateOf(state.draft) }
@@ -193,10 +191,10 @@ internal fun MetisAppShell(
                                 targetState = state.workspace, animationSpec = tween(180),
                                 label = "workspace") { workspace ->
                             if (workspace == Workspace.CHAT && !state.privacyOpen) {
-                                ChatWorkspace(request, onDraft, onAccept, onUndo, onReject,
+                                ChatWorkspace(request, onDraft, onUndo, onReject,
                                     Modifier.widthIn(max = 800.dp).fillMaxSize(), chatScroll,
                                     onActionPersonChoice, onActionContactPermission, onActionContactSkip,
-                                    onRejectProposal, expanded, { expanded = it })
+                                    expanded, { expanded = it })
                             } else savedPages.SaveableStateProvider(workspace.name) {
                                 WorkspacePage(state.copy(workspace = workspace), records, onReload,
                                     onSearch, onSearchMore, onMemoryFilter,
