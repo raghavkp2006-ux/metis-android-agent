@@ -180,8 +180,12 @@ class PhoneProbeTest {
         val cases = JSONArray(source.open("conversations.json").bufferedReader().use { it.readText() })
         val output = File(ui.activity.filesDir, "turns.tsv")
         output.writeText("case\tinput\tstatus\tmessage\tactions\n")
+        // Keep the checker's device date, but run before all same-day fixture deadlines.
+        val zone = java.time.ZoneId.systemDefault()
+        val morning = LocalDate.now(zone).atTime(10, 0).atZone(zone)
+        val clock = java.time.Clock.fixed(morning.toInstant(), zone)
         for (i in 0 until cases.length()) {
-            vm = ui.runOnIdle { requestModelFor(context, ContactsPermissionPolicy(context), resolver) }
+            vm = ui.runOnIdle { requestModelFor(context, ContactsPermissionPolicy(context), resolver, clock) }
             val script = cases.getJSONArray(i)
             for (turn in 1..script.length()) {
                 val input = script.getString(turn - 1)

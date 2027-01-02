@@ -17,6 +17,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
 
+@Suppress("TooManyFunctions") // The store owns the platform and exposes separate boot and foreground recovery.
 class LocalAcceptedReminderStore internal constructor(
     repository: LocalPersonalRepository,
     database: PersonalDatabase,
@@ -78,6 +79,8 @@ class LocalAcceptedReminderStore internal constructor(
             ReminderActionEncoding.receipt(completed)
         }
     }
+
+    internal suspend fun restoreAfterBoot(): Long? = ReminderBootRecovery(records, platform).restore()
 
     override suspend fun undo(receipt: ActionReceipt) = cancellation.undo(receipt)
     override suspend fun cancel(actionId: UUID) = cancellation.cancel(actionId)

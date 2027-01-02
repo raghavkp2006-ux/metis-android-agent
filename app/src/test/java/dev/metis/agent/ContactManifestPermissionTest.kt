@@ -16,8 +16,23 @@ class ContactManifestPermissionTest {
             (nodes.item(index) as Element).getAttributeNS(ANDROID_NAMESPACE, "name")
         }.toSet()
         assertEquals(setOf("android.permission.POST_NOTIFICATIONS", "android.permission.RECORD_AUDIO",
-            "android.permission.READ_CONTACTS", "com.android.alarm.permission.SET_ALARM"), declared)
+            "android.permission.READ_CONTACTS", "android.permission.RECEIVE_BOOT_COMPLETED",
+            "com.android.alarm.permission.SET_ALARM"), declared)
         FORBIDDEN.forEach { assertFalse(it, it in declared) }
+    }
+
+    @Test fun bootRecoveryIsPrivateAndRunsOnlyAfterUnlock() {
+        val receivers = readManifest("src/main/AndroidManifest.xml").getElementsByTagName("receiver")
+        val receiver = (0 until receivers.length).map { receivers.item(it) as Element }.single {
+            it.getAttributeNS(ANDROID_NAMESPACE, "name") == ".platform.ReminderBootReceiver"
+        }
+        assertEquals("true", receiver.getAttributeNS(ANDROID_NAMESPACE, "enabled"))
+        assertEquals("false", receiver.getAttributeNS(ANDROID_NAMESPACE, "exported"))
+        assertFalse(receiver.getAttributeNS(ANDROID_NAMESPACE, "directBootAware").toBoolean())
+        val actions = receiver.getElementsByTagName("action")
+        assertEquals(1, actions.length)
+        assertEquals("android.intent.action.BOOT_COMPLETED",
+            (actions.item(0) as Element).getAttributeNS(ANDROID_NAMESPACE, "name"))
     }
 
     @Test fun syntheticDeviceVariantRemovesProviderPermission() {
