@@ -49,7 +49,7 @@ class ReminderScreenTest {
             composeRule.enterFrontend()
             composeRule.onNodeWithTag("composer_input")
                 .performTextInput("remind me tomorrow at 08:00 to $title")
-            composeRule.onNodeWithTag("send_request").performClick()
+            composeRule.sendComposerRequest()
             composeRule.awaitCondition("reminder proposal") {
                 composeRule.onAllNodesWithTag("reminder_proposal").fetchSemanticsNodes().isNotEmpty()
             }
@@ -61,7 +61,8 @@ class ReminderScreenTest {
             assertTrue(runBlocking { repository.foundation.reminder.observe().first()
                 .single { it.title == title }.schedulingState == "SCHEDULED" })
             composeRule.onNodeWithTag("undo_created_task").performScrollTo().performClick()
-            composeRule.awaitRequestText("Reminder registration cancelled and verified.")
+            composeRule.awaitRequestText("Reminder registration cancelled and verified.",
+                chatSuffix = "\nWhat would you like to check next?")
             assertTrue(runBlocking { repository.foundation.reminder.observe().first()
                 .single { it.title == title }.schedulingState == "CANCELLED" })
             composeRule.enterFrontend()

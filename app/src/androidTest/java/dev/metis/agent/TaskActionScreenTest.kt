@@ -40,7 +40,7 @@ class TaskActionScreenTest {
         try {
             composeRule.enterFrontend()
             composeRule.onNodeWithTag("composer_input").performTextInput("complete task: $title")
-            composeRule.onNodeWithTag("send_request").performClick()
+            composeRule.sendComposerRequest()
             composeRule.awaitRequestProposal("task_completion_proposal") {
                 (it.action as? TaskAction)?.mutation is TaskMutation.Complete
             }
@@ -51,11 +51,13 @@ class TaskActionScreenTest {
                 .single { it.metadata.id == task.metadata.id }.status == TaskStatus.OPEN })
             composeRule.onNodeWithText(composeRule.activity.getString(R.string.action_accept))
                 .performScrollTo().performClick()
-            composeRule.awaitRequestText("Task completion verified on this device.")
+            composeRule.awaitRequestText("Task completion verified on this device.",
+                chatSuffix = " Review the receipt below.")
             assertTrue(runBlocking { repository.observeTasks().first()
                 .single { it.metadata.id == task.metadata.id }.status == TaskStatus.COMPLETED })
             composeRule.onNodeWithTag("undo_created_task").performScrollTo().performClick()
-            composeRule.awaitRequestText("Task action undone and verified locally.")
+            composeRule.awaitRequestText("Task action undone and verified locally.",
+                chatSuffix = "\nWhat would you like to check next?")
             assertTrue(runBlocking { repository.observeTasks().first()
                 .single { it.metadata.id == task.metadata.id }.status == TaskStatus.OPEN })
         } finally {
@@ -78,7 +80,7 @@ class TaskActionScreenTest {
         try {
             composeRule.enterFrontend()
             composeRule.onNodeWithTag("composer_input").performTextInput("add a task to $title")
-            composeRule.onNodeWithTag("send_request").performClick()
+            composeRule.sendComposerRequest()
             composeRule.awaitRequestProposal("task_proposal") {
                 (it.action as? TaskAction)?.mutation is TaskMutation.Create
             }
@@ -88,18 +90,17 @@ class TaskActionScreenTest {
             assertTrue(runBlocking { repository.observeTasks().first().none { it.title == title } })
             composeRule.enterFrontend()
             composeRule.onNodeWithTag("composer_input").performTextInput("add a task to $title")
-            composeRule.onNodeWithTag("send_request").performClick()
+            composeRule.sendComposerRequest()
             composeRule.awaitRequestProposal("task_proposal") {
                 (it.action as? TaskAction)?.mutation is TaskMutation.Create
             }
             composeRule.onNodeWithText(composeRule.activity.getString(R.string.action_accept))
                 .performScrollTo().performClick()
-            composeRule.awaitRequestText("Task saved and verified on this device.")
-            composeRule.onNodeWithText("Task saved and verified on this device.").performScrollTo().assertIsDisplayed()
+            composeRule.awaitRequestText("Task saved and verified on this device.",
+                chatSuffix = " Review the receipt below.")
             composeRule.onNodeWithTag("undo_created_task").performScrollTo().performClick()
-            composeRule.awaitRequestText("Task action undone and verified locally.")
-            composeRule.onNodeWithText("Task action undone and verified locally.")
-                .performScrollTo().assertIsDisplayed()
+            composeRule.awaitRequestText("Task action undone and verified locally.",
+                chatSuffix = "\nWhat would you like to check next?")
             composeRule.onNodeWithTag("inactive_undo").assertIsNotEnabled()
             assertTrue(runBlocking { repository.observeTasks().first().none { it.title == title } })
         } finally {

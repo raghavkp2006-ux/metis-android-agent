@@ -11,11 +11,19 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import org.json.JSONObject
 
 /** Delivery is a separate durable outcome; a schedule receipt never means a notification was posted. */
 internal class ReminderDelivery(private val records: ReminderActionRecords, private val platform: ReminderPlatform) {
     suspend fun deliver(reminderId: UUID): Boolean = withContext(Dispatchers.IO + NonCancellable) {
+        // A worker and a boot recheck can race between the durable claim and notification readback.
+        dispatch.withLock { claimAndPost(reminderId) }
+    }
+
+    @Suppress("ReturnCount") // Missing work is complete, premature work needs retry, claimed work may post.
+    private suspend fun claimAndPost(reminderId: UUID): Boolean {
         val claim = records.database.withTransaction {
             val reminder = records.reminder(reminderId.toString()) ?: return@withTransaction null
             if (reminder.schedulingState != "SCHEDULED") return@withTransaction null
@@ -36,11 +44,11 @@ internal class ReminderDelivery(private val records: ReminderActionRecords, priv
                     metadata = RecordMetadata(id = id.toString(), createdAt = at)))
                 original to true
             } else original to false
-        } ?: return@withContext true
+        } ?: return true
         if (claim.first.status != "SUCCEEDED" || records.clock.millis() <
-            ReminderActionEncoding.data(claim.first).getLong("triggerAt")) return@withContext false
+            ReminderActionEncoding.data(claim.first).getLong("triggerAt")) return false
         finish(reminderId, claim.first, claim.second)
-        true
+        return true
     }
 
     private suspend fun finish(id: UUID, original: SavedActionRun, newClaim: Boolean) {
@@ -81,6 +89,7 @@ internal class ReminderDelivery(private val records: ReminderActionRecords, priv
             else "Delivery denied or uncertain; an uncertain interrupted post is not automatically repeated.")
     }
     private companion object {
+        val dispatch = Mutex()
         const val POST_CHECKS = 10
         const val POST_CHECK_DELAY = 50L
     }

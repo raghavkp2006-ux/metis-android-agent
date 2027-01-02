@@ -45,7 +45,8 @@ class LocalPersonalRepository(
     val timetable = LocalTimetableRepository(database, cipher)
     val foundation = FoundationRepositories(database, cipher, behavioralConsent)
     val outcomes = FoundationOutcomes(database, foundation)
-    val taskActions = LocalAcceptedTaskStore(this, database, codec)
+    internal fun taskActionsFor(clock: java.time.Clock) = LocalAcceptedTaskStore(this, database, codec, clock)
+    val taskActions = taskActionsFor(java.time.Clock.systemUTC())
     val promiseActions = LocalAcceptedPromiseStore(this, database, codec)
     fun externalActions(launcher: dev.metis.agent.domain.agent.ExternalActionLauncher) =
         LocalAcceptedExternalActionStore(this, database, codec, launcher)
